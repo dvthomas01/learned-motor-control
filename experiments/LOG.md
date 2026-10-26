@@ -14,6 +14,22 @@ Template:
 - Next step:
 ```
 
+## 2026-10-26  M3: linear closed-loop stability of oracle gains (diagnostic)
+- Commit: 64b5a4f
+- Config: plant defaults; for the linear plant, saturation and Coulomb friction off (as in B1). Variant: friction replaced by its tanh slope at rest (b_m + tau_c/omega_eps).
+- Seeds: none (uses saved oracle gains)
+- Question: Why do the B2 bin-2 gains fail only for J_L of 0.033 to 0.035 (a 2.6% error that never settles, while neighbouring loads settle in 0.1 s)? And does the same mechanism affect oracle gains in general?
+- Result: The bin-2 failure is a limit cycle at about 350 rad/s. With saturation off it diverges at all three bin loads; with friction off it never settles. On the frictionless linear plant, the full discrete PID loop is unstable for 199 of 200 range-check cases, all 143 passing cases included (median spectral radius 1.026, max 1.154), for 30 of 30 light-load cases, and for 13 of the 15 B2 bin-load points. The unstable mode is the compliance mode (0.87 to 1.02 times its frequency). Even the rigid-body rule gains go unstable on that plant above a bandwidth of about 45 rad/s (radius 1.034 at 60 rad/s). With the tanh slope at rest added as viscous damping (0.05 N·m·s/rad motor side, 5,000x b_m), 138 of the 143 passing cases are locally stable. So the oracle's successes depend on friction damping the lightly damped compliance mode (zeta 0.04 to 0.09). Larger motions, where the tanh saturates, can sustain a limit cycle, as in the B2 window. Output: experiments/results/m3_linear_stability.csv.
+- Next step: report to Dami before M4; the decision is his. Nothing changed.
+
+## 2026-10-26  M3: B2 gain table
+- Commit: 29bc9b6 (build and check script); results committed in 64b5a4f
+- Config: configs/baselines.yaml gain_table (5 bins, check: 50 reference loads, 200 near cases, factor 1.25); oracle budget A; reference spec from experiments/results/m3_b2_reference_spec.yaml (T_r 0.1330, T_s 0.4, OS 0.13, A 0.57)
+- Seeds: scripts/m3_b2_table.py --seed 0 (build and check rngs spawned from SeedSequence(0))
+- Question: Build B2 (each bin tuned for its worst of lower edge, center, upper edge). How does it do at and near the reference spec?
+- Result: All 5 bins pass at all three of their loads; worst-case objectives 1.741, 1.672, 1.564, 1.385, 1.085 (lightest bin to heaviest). Gains (K_p, K_i, K_d): (169, 0.021, 2.41), (104, 0.050, 2.02), (88, 0.033, 2.33), (105, 0.017, 3.54), (187, 0.49, 8.40). Reference spec on 50 log-spaced loads: 48/50 pass; it fails at 0.0328 and 0.036 kg·m² (bin 2, a limit cycle; see the stability entry). Near-reference specs (200 cases, each spec within x1.25, random training loads): oracle-feasible 99.5%; B2 success 91.0% on all cases and 91.5% on oracle-feasible ones; B1 ZN 0% (overshoot). Per bin, on feasible cases: 85, 95, 92, 100, 85%. Not the M6 evaluation (no test splits yet). Outputs: experiments/results/m3_b2_table.yaml, m3_b2_check.csv.
+- Next step: score B2 in M6.
+
 ## 2026-10-26  M3: B1 Ziegler-Nichols
 - Commit: 9cf48ba (run from the working tree on parent 2a5fb2b; the code was committed unchanged)
 - Config: configs/baselines.yaml zn (classic rule 0.6 / 1.2 / 0.075; 200,000 frequency points; sweep horizon 6 s, 30 bisection steps); plant defaults with saturation and Coulomb friction off for tuning
