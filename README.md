@@ -4,8 +4,9 @@ A learned module that takes a requested step-response spec and a load estimate
 and outputs PID gains for one simulated actuator. The research brief and the
 build order are in [the project notes](the project notes).
 
-Status: milestone M0 (plant, controller, batch simulation) is done and tested.
-Metrics, specs, rewards, the environment, baselines, and training come next.
+Status: milestones M0 (plant, controller, batch simulation) and M1 (step-response
+metrics) are done and tested. Specs, rewards, the environment, baselines, and
+training come next.
 
 ## Install
 
@@ -25,6 +26,7 @@ exact versions the M0 tests passed with.
 ```bash
 .venv/bin/pytest                      # full test suite
 .venv/bin/python -m gaingen.config    # derived quantities from configs/plant.yaml
+.venv/bin/python scripts/check_metrics.py 30   # metrics at min/nominal/max load, writes figures/m1_metrics_check.png
 ```
 
 The second command prints the compliance-mode frequency and damping ratio at
@@ -55,6 +57,24 @@ that step.
   the comments in `configs/plant.yaml`), so they update when the plant
   parameters change.
 
+## Metrics
+
+`gaingen.metrics.compute_metrics` scores every method, learned or baseline.
+Everything is computed on `y / A`, so the step direction does not matter.
+Rise time (first 10% to first 90% crossing) and settling time (last exit from
+the ±2% band) are linearly interpolated between samples. At 150 rad/s bandwidth
+the rise time is only about 12 ms, and rounding to 1 ms samples would cost up
+to about 6%. A response that never reaches 10% or 90% gets `t_r = horizon` and
+a `never_rose` flag. One that ends outside the band gets `t_s = horizon` and
+is marked `unsettled`. Diverged runs (non-finite, or beyond 10 |A|) get
+infinity for `t_r`, `t_s`, overshoot, and `e_ss`. Rewards must check the
+`diverged` and `unsettled` flags before using any value.
+
+`sat_frac`, `effort`, and `i_peak` are for logging and evaluation only and
+never enter a reward. They use only the current samples actually applied to
+the plant (the last sample is computed at the horizon and never applied), and
+for diverged runs only the periods before divergence.
+
 All physical parameters are placeholders until the industry partner's actuator
 data arrives. Each one is marked `# PLACEHOLDER` in `configs/plant.yaml`.
 
@@ -77,6 +97,8 @@ src/gaingen/config.py  config loading, validation, derived gain ranges
 src/gaingen/plant.py   two-mass dynamics and RK4 (Numba kernels)
 src/gaingen/controller.py  discrete PID and the normalized-gain mapping
 src/gaingen/sim.py     batch step-response simulation
+src/gaingen/metrics.py step-response metrics (t_r, t_s, OS, e_ss, flags, current)
+scripts/               sanity-check scripts
 tests/                 pytest suite
 experiments/LOG.md     one entry per training or evaluation run
 ```
