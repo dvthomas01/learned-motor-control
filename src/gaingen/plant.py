@@ -1,0 +1,144 @@
+"""Two-mass actuator dynamics, vectorized over a batch of environments.
+
+State x has shape (batch, 4): [theta_m, omega_m, theta_L, omega_L], with
+theta_m, omega_m on the motor side (rad, rad/s) and theta_L, omega_L on the
+output side. Input is the commanded current i_cmd (A), shape (batch,).
+
+Energy bookkeeping: gearbox efficiency eta scales only the motor's driving
+torque. The spring reaction flowing back through the gearbox is not scaled,
+so with zero input the mechanism is passive and losses come only from tau_c,
+b_m, b_L, and c_s.
+
+With compliance off the coupling is rigid (theta_m = N theta_L) and the state
+must start consistent; the derivative keeps it consistent.
+
+The per-environment math lives in Numba scalar kernels (``deriv_scalar``,
+``rk4_scalar``) shared by the batch functions here and the fused loop in
+``gaingen.sim``, so there is one copy of the physics.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import NamedTuple
+
+import numpy as np
+from numba import njit, prange
+
+from gaingen.config import PlantParams
+
+
+class PlantTuple(NamedTuple):
+    """PlantParams in a form Numba kernels accept. Same fields, same units."""
+
+    J_m: float
+    K_t: float
+    b_m: float
+    i_max: float
+    N: float
+    eta: float
+    tau_c: float
+    omega_eps: float
+    k_s: float
+    c_s: float
+    b_L: float
+    friction: bool
+    compliance: bool
+    saturation: bool
+
+
+def pack(plant: PlantParams) -> PlantTuple:
+    return PlantTuple(**asdict(plant))
+
+
+@njit(cache=True)
+def clip_current(i_cmd: float, p: PlantTuple) -> float:
+    """Current the driver actually delivers, A."""
+    if p.saturation:
+        return min(max(i_cmd, -p.i_max), p.i_max)
+    return i_cmd
+
+
+@njit(cache=True)
+def deriv_scalar(theta_m, omega_m, theta_L, omega_L, i_cmd, J_L, p):
+    """State derivative for one environment, returned as a 4-tuple."""
+    tau_motor = p.eta * p.K_t * clip_current(i_cmd, p) - p.b_m * omega_m
+    if p.friction:
+        tau_motor -= p.tau_c * np.tanh(omega_m / p.omega_eps)
+
+    if p.compliance:
+        tau_s = p.k_s * (theta_m / p.N - theta_L) + p.c_s * (omega_m / p.N - omega_L)
+        alpha_m = (tau_motor - tau_s / p.N) / p.J_m
+        alpha_L = (tau_s - p.b_L * omega_L) / J_L
+    else:
+        J_tot = J_L + p.J_m * p.N * p.N
+        alpha_L = (p.N * tau_motor - p.b_L * omega_L) / J_tot
+        alpha_m = p.N * alpha_L
+    return omega_m, alpha_m, omega_L, alpha_L
+
+
+@njit(cache=True)
+def rk4_scalar(x0, x1, x2, x3, i_cmd, J_L, p, dt):
+    """One classical RK4 step of length dt (s) for one environment, i_cmd held constant."""
+    a0, a1, a2, a3 = deriv_scalar(x0, x1, x2, x3, i_cmd, J_L, p)
+    h = 0.5 * dt
+    b0, b1, b2, b3 = deriv_scalar(x0 + h * a0, x1 + h * a1, x2 + h * a2, x3 + h * a3, i_cmd, J_L, p)
+    c0, c1, c2, c3 = deriv_scalar(x0 + h * b0, x1 + h * b1, x2 + h * b2, x3 + h * b3, i_cmd, J_L, p)
+    d0, d1, d2, d3 = deriv_scalar(x0 + dt * c0, x1 + dt * c1, x2 + dt * c2, x3 + dt * c3, i_cmd, J_L, p)
+    s = dt / 6.0
+    return (
+        x0 + s * (a0 + 2.0 * b0 + 2.0 * c0 + d0),
+        x1 + s * (a1 + 2.0 * b1 + 2.0 * c1 + d1),
+        x2 + s * (a2 + 2.0 * b2 + 2.0 * c2 + d2),
+        x3 + s * (a3 + 2.0 * b3 + 2.0 * c3 + d3),
+    )
+
+
+@njit(cache=True, parallel=True)
+def _derivatives_batch(x, i_cmd, J_L, p):
+    out = np.empty_like(x)
+    for b in prange(x.shape[0]):
+        out[b, 0], out[b, 1], out[b, 2], out[b, 3] = deriv_scalar(
+            x[b, 0], x[b, 1], x[b, 2], x[b, 3], i_cmd[b], J_L[b], p
+        )
+    return out
+
+
+@njit(cache=True, parallel=True)
+def _rk4_batch(x, i_cmd, J_L, p, dt):
+    out = np.empty_like(x)
+    for b in prange(x.shape[0]):
+        out[b, 0], out[b, 1], out[b, 2], out[b, 3] = rk4_scalar(
+            x[b, 0], x[b, 1], x[b, 2], x[b, 3], i_cmd[b], J_L[b], p, dt
+        )
+    return out
+
+
+def applied_current(i_cmd: np.ndarray, plant: PlantParams) -> np.ndarray:
+    """Current the driver actually delivers, A (clipped at ±i_max if saturation is on)."""
+    if not plant.saturation:
+        return i_cmd
+    return np.clip(i_cmd, -plant.i_max, plant.i_max)
+
+
+def derivatives(x: np.ndarray, i_cmd: np.ndarray, J_L: np.ndarray, plant: PlantParams) -> np.ndarray:
+    """Time derivative of the state, shape (batch, 4)."""
+    return _derivatives_batch(_f64(x), _f64(i_cmd), _f64(J_L), pack(plant))
+
+
+def rk4_step(x: np.ndarray, i_cmd: np.ndarray, J_L: np.ndarray, plant: PlantParams, dt: float) -> np.ndarray:
+    """One classical RK4 step of length dt (s) with i_cmd held constant. Returns a new array."""
+    return _rk4_batch(_f64(x), _f64(i_cmd), _f64(J_L), pack(plant), float(dt))
+
+
+def energy(x: np.ndarray, J_L: np.ndarray, plant: PlantParams) -> np.ndarray:
+    """Total mechanical energy (kinetic plus spring), J, shape (batch,)."""
+    theta_m, omega_m, theta_L, omega_L = x.T
+    if not plant.compliance:
+        return 0.5 * (J_L + plant.J_m_reflected) * omega_L**2
+    deflection = theta_m / plant.N - theta_L
+    return 0.5 * plant.J_m * omega_m**2 + 0.5 * J_L * omega_L**2 + 0.5 * plant.k_s * deflection**2
+
+
+def _f64(a: np.ndarray) -> np.ndarray:
+    return np.ascontiguousarray(a, dtype=np.float64)
