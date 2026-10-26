@@ -40,6 +40,11 @@ gain_table:
     T_s_max: 0.4       # s
     OS_max: 0.13
     A: 0.57            # rad
+  # M3 sanity check of the built table (not the M6 evaluation).
+  check:
+    reference_loads: 50       # log-spaced loads over the training range, reference spec
+    near_cases: 200           # specs near the reference, random training-range loads
+    near_factor: 1.25         # each of T_r_max, T_s_max, OS_max, A log-uniform in [ref / f, ref * f]
   rise_search:
     step_ratio: 1.05   # T_r_max multiplied by this per step
     extra_steps: 1     # steps looser than the first all-pass T_r_max, for margin

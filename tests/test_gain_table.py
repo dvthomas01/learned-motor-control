@@ -2,10 +2,15 @@ import numpy as np
 import pytest
 
 from gaingen.baselines.gain_table import (
+    GainTable,
     bin_loads,
+    build_table,
     load_gain_table_config,
     search_reference_rise_time,
 )
+from gaingen.baselines.oracle import OracleBudget, load_oracle_config
+from gaingen.rewards import load_reward_config
+from gaingen.specs import Specs, load_spec_config
 from tests.conftest import REPO_ROOT
 
 
@@ -76,3 +81,57 @@ def test_search_rejects_margin_beyond_limit():
     with pytest.raises(RuntimeError, match="limit"):
         search_reference_rise_time(feasible, np.array([1.0]), T_r_start=0.09, T_s_center=0.4, settle_ratio=2.0,
                                    step_ratio=1.05, extra_steps=1, T_r_limit=0.4)
+
+
+# ---------- table ----------
+
+def _table():
+    edges = np.array([0.01, 0.1, 1.0])
+    gains = np.array([[1.0, 2.0, 3.0], [10.0, 20.0, 30.0]])
+    return GainTable(edges=edges, gains=gains)
+
+
+def test_lookup_picks_containing_bin_and_nearest_outside():
+    t = _table()
+    J = np.array([0.001, 0.01, 0.05, 0.1, 0.5, 1.0, 5.0])
+    np.testing.assert_array_equal(t.bin_index(J), [0, 0, 0, 1, 1, 1, 1])
+    np.testing.assert_array_equal(t.lookup(J)[2], [1.0, 2.0, 3.0])
+    np.testing.assert_array_equal(t.lookup(J)[4], [10.0, 20.0, 30.0])
+
+
+def test_lookup_rejects_bad_loads():
+    with pytest.raises(ValueError):
+        _table().lookup(np.array([0.0]))
+
+
+def test_table_rejects_inconsistent_shapes():
+    with pytest.raises(ValueError):
+        GainTable(edges=np.array([0.01, 0.1]), gains=np.ones((2, 3)))
+    with pytest.raises(ValueError):
+        GainTable(edges=np.array([0.1, 0.01, 1.0]), gains=np.ones((2, 3)))
+
+
+def test_table_yaml_roundtrip(tmp_path):
+    t = _table()
+    p = tmp_path / "table.yaml"
+    t.save(p, meta={"commit": "abc"})
+    u = GainTable.load(p)
+    np.testing.assert_array_equal(u.edges, t.edges)
+    np.testing.assert_array_equal(u.gains, t.gains)
+
+
+def test_build_table_tunes_each_bin_for_its_worst_load(cfg):
+    spec_cfg = load_spec_config(REPO_ROOT / "configs" / "specs.yaml", cfg)
+    rcfg = load_reward_config(REPO_ROOT / "configs" / "rewards.yaml", spec_cfg)
+    ocfg = load_oracle_config(REPO_ROOT / "configs" / "baselines.yaml")
+    s = Specs(T_r_max=np.array([0.4]), T_s_max=np.array([1.0]), OS_max=np.array([0.25]),
+              A=np.array([0.5]), e_ss_max=np.array([0.005]))
+    budget = OracleBudget(popsize=8, max_generations=10, restarts=1, sigma0=0.3)
+    table, results = build_table(cfg, spec_cfg, rcfg, ocfg.m_cap, budget, s, n_bins=2,
+                                 rng=np.random.default_rng(0))
+    lo, center, hi = bin_loads(cfg, 2)
+    np.testing.assert_allclose(table.edges, np.append(lo, hi[-1]))
+    assert table.gains.shape == (2, 3)
+    for b, r in enumerate(results):
+        assert r.per_load_objective.shape == (3,)
+        np.testing.assert_array_equal(table.gains[b], r.gains)

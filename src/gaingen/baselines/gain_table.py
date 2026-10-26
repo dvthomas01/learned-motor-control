@@ -17,8 +17,10 @@ from typing import Callable
 import numpy as np
 import yaml
 
-from gaingen.baselines.oracle import DEFAULT_BASELINES_PATH
+from gaingen.baselines.oracle import DEFAULT_BASELINES_PATH, OracleBudget, OracleResult, tune
 from gaingen.config import Config, _get, _positive
+from gaingen.rewards import RewardConfig
+from gaingen.specs import SpecConfig, Specs
 
 # feasible(T_r_max s, T_s_max s, loads kg·m²) -> bool per load
 FeasibilityFn = Callable[[float, float, np.ndarray], np.ndarray]
@@ -33,6 +35,9 @@ class GainTableConfig:
     A: float           # rad
     step_ratio: float
     extra_steps: int
+    check_reference_loads: int
+    check_near_cases: int
+    check_near_factor: float
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,18 @@ def load_gain_table_config(path: str | Path = DEFAULT_BASELINES_PATH) -> GainTab
     if ratio <= 1.0:
         raise ValueError(f"gain_table.rise_search.step_ratio must be > 1, got {ratio}")
     ref = {"reference_spec": gt}
+    chk = _get(raw, "gain_table", "check")
+    if not isinstance(chk, dict):
+        raise ValueError("gain_table.check must be a mapping")
+    counts = {}
+    for key in ("reference_loads", "near_cases"):
+        v = _get({"check": chk}, "check", key)
+        if not isinstance(v, int) or isinstance(v, bool) or v < 1:
+            raise ValueError(f"gain_table.check.{key} must be a positive integer, got {v!r}")
+        counts[key] = v
+    near_factor = _positive({"check": chk}, "check", "near_factor")
+    if near_factor <= 1.0:
+        raise ValueError(f"gain_table.check.near_factor must be > 1, got {near_factor}")
     return GainTableConfig(
         n_bins=n_bins,
         T_r_start=_positive(ref, "reference_spec", "T_r_max"),
@@ -77,7 +94,67 @@ def load_gain_table_config(path: str | Path = DEFAULT_BASELINES_PATH) -> GainTab
         A=_positive(ref, "reference_spec", "A"),
         step_ratio=ratio,
         extra_steps=extra,
+        check_reference_loads=counts["reference_loads"],
+        check_near_cases=counts["near_cases"],
+        check_near_factor=near_factor,
     )
+
+
+@dataclass(frozen=True)
+class GainTable:
+    """Gains per load bin. Bin b covers [edges[b], edges[b+1]); loads outside use the nearest bin."""
+
+    edges: np.ndarray  # (n_bins + 1,) kg·m², increasing
+    gains: np.ndarray  # (n_bins, 3) physical (K_p, K_i, K_d)
+
+    def __post_init__(self):
+        e, g = np.asarray(self.edges, dtype=float), np.asarray(self.gains, dtype=float)
+        if e.ndim != 1 or g.shape != (len(e) - 1, 3) or len(e) < 2:
+            raise ValueError(f"need edges (n+1,) and gains (n, 3), got {e.shape} and {g.shape}")
+        if np.any(np.diff(e) <= 0) or e[0] <= 0:
+            raise ValueError("edges must be positive and strictly increasing")
+        object.__setattr__(self, "edges", e)
+        object.__setattr__(self, "gains", g)
+
+    def bin_index(self, J_L: np.ndarray) -> np.ndarray:
+        J_L = np.asarray(J_L, dtype=float)
+        if not np.all(np.isfinite(J_L)) or np.any(J_L <= 0):
+            raise ValueError("J_L must be finite and positive")
+        return np.clip(np.searchsorted(self.edges, J_L, side="right") - 1, 0, len(self.gains) - 1)
+
+    def lookup(self, J_L: np.ndarray) -> np.ndarray:
+        """Gains (batch, 3) for loads J_L (batch,) kg·m². B2 sees the load estimate, never the spec."""
+        return self.gains[self.bin_index(J_L)]
+
+    def save(self, path: str | Path, meta: dict | None = None) -> None:
+        Path(path).write_text(yaml.safe_dump({
+            **(meta or {}), "edges": self.edges.tolist(), "gains": self.gains.tolist(),
+        }, sort_keys=False))
+
+    @classmethod
+    def load(cls, path: str | Path) -> "GainTable":
+        raw = yaml.safe_load(Path(path).read_text())
+        return cls(edges=np.array(raw["edges"]), gains=np.array(raw["gains"]))
+
+
+def build_table(
+    cfg: Config,
+    spec_cfg: SpecConfig,
+    rcfg: RewardConfig,
+    m_cap: float,
+    budget: OracleBudget,
+    reference: Specs,
+    n_bins: int,
+    rng: np.random.Generator,
+) -> tuple[GainTable, list[OracleResult]]:
+    """Tune each bin with the oracle, scored by its worst of lower edge, center, upper edge."""
+    lo, center, hi = bin_loads(cfg, n_bins)
+    results = [
+        tune(reference, np.array([lo[b], center[b], hi[b]]), cfg, spec_cfg, rcfg, m_cap, budget, rng)
+        for b in range(n_bins)
+    ]
+    table = GainTable(edges=np.append(lo, hi[-1]), gains=np.array([r.gains for r in results]))
+    return table, results
 
 
 def bin_loads(cfg: Config, n_bins: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
