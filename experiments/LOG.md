@@ -15,7 +15,7 @@ Template:
 ```
 
 ## 2026-10-26  M3: creep diagnostic for the light-load check
-- Commit: see the commit adding scripts/m3_creep_check.py (deterministic resimulation, no oracle rerun)
+- Commit: e2a8dad (deterministic resimulation, no oracle rerun)
 - Config: plant defaults; gains from experiments/results/m3_light_load.csv (seed 0 oracle)
 - Seeds: none needed (no noise)
 - Question (Dami): Does light-load success with e_ss <= 1% depend on slow creep through the tanh friction, which true stiction might not allow? "Late" means entering the 1% band for good after 1.7 s (the last 300 ms).
