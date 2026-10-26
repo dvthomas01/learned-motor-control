@@ -42,6 +42,20 @@ def pid_scalar(integral, deriv, y_prev, r, y, kp, ki, kd, dt, N_d, i_max):
     return u, integral, deriv
 
 
+def validate_gains(gains: np.ndarray) -> np.ndarray:
+    """Check gains have shape (batch, 3), are finite and non-negative, with K_p > 0.
+
+    K_p > 0 is required because the derivative filter time constant divides by it.
+    Returns a contiguous float64 copy.
+    """
+    gains = np.ascontiguousarray(gains, dtype=np.float64)
+    if gains.ndim != 2 or gains.shape[1] != 3:
+        raise ValueError(f"gains must have shape (batch, 3), got {gains.shape}")
+    if not np.all(np.isfinite(gains)) or np.any(gains[:, 0] <= 0) or np.any(gains < 0):
+        raise ValueError("gains must be finite, non-negative, with K_p > 0")
+    return gains
+
+
 def pid_init(y0: np.ndarray) -> PIDState:
     """Zero integrator and derivative, previous measurement set to y0 (rad)."""
     zeros = np.zeros_like(y0, dtype=float)
@@ -63,7 +77,7 @@ def pid_step(
     """
     u, integral, deriv = _pid_batch(
         state.integral, state.deriv, state.y_prev,
-        np.asarray(r, dtype=float), np.asarray(y, dtype=float), np.asarray(gains, dtype=float),
+        np.asarray(r, dtype=float), np.asarray(y, dtype=float), validate_gains(gains),
         float(dt), float(N_d), float(i_max),
     )
     return u, PIDState(integral=integral, deriv=deriv, y_prev=np.asarray(y, dtype=float).copy())

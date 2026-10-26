@@ -89,6 +89,12 @@ def test_batch_rows_use_their_own_gains():
     np.testing.assert_allclose(u, [1.0, 2.0, 5.0])
 
 
+@pytest.mark.parametrize("gains", [_gains(0.0, kd=0.5), _gains(-1.0), _gains(1.0, ki=-1.0), _gains(np.nan)])
+def test_invalid_gains_are_rejected(gains):
+    with pytest.raises(ValueError, match="gains"):
+        pid_step(pid_init(np.zeros(1)), np.ones(1), np.zeros(1), gains, DT, N_D, NO_LIMIT)
+
+
 RANGES = GainRanges(low=np.array([0.1, 1e-3, 1e-3]), high=np.array([1e4, 1e5, 1e2]))
 
 

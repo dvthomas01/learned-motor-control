@@ -21,13 +21,17 @@ import numpy as np
 from numba import njit, prange
 
 from gaingen.config import Config
-from gaingen.controller import pid_scalar
+from gaingen.controller import pid_scalar, validate_gains
 from gaingen.plant import applied_current, pack, rk4_scalar
 
 
 @dataclass(frozen=True)
 class StepResponse:
-    """Sampled at the control rate, n = n_steps + 1 samples from 0 to horizon."""
+    """Sampled at the control rate, n = n_steps + 1 samples from 0 to horizon.
+
+    i_cmd[:, k] and i_applied[:, k] are held over [t[k], t[k+1]). The last
+    column is computed at the horizon but never applied to the plant.
+    """
 
     t: np.ndarray          # (n,) s
     y: np.ndarray          # (batch, n) rad, true output angle
@@ -121,12 +125,8 @@ def _validate(
     cfg: Config,
     rng: np.random.Generator | None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    gains = np.ascontiguousarray(gains, dtype=np.float64)
+    gains = validate_gains(gains)
     J_L = np.ascontiguousarray(J_L, dtype=np.float64)
-    if gains.ndim != 2 or gains.shape[1] != 3:
-        raise ValueError(f"gains must have shape (batch, 3), got {gains.shape}")
-    if not np.all(np.isfinite(gains)) or np.any(gains[:, 0] <= 0) or np.any(gains < 0):
-        raise ValueError("gains must be finite, non-negative, with K_p > 0")
     if J_L.shape != (len(gains),):
         raise ValueError(f"J_L must have shape ({len(gains)},), got {J_L.shape}")
     if not np.all(np.isfinite(J_L)) or np.any(J_L <= 0):
