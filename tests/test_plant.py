@@ -114,6 +114,29 @@ def test_energy_non_increasing_with_losses_and_no_input(cfg):
     assert np.all(E[-1] < 0.5 * E[0])  # and it actually dissipates
 
 
+@pytest.mark.parametrize("fn", [derivatives, rk4_step], ids=["derivatives", "rk4_step"])
+@pytest.mark.parametrize("J_L", [0.0, -0.05, np.inf, np.nan], ids=["zero", "negative", "inf", "nan"])
+def test_non_positive_or_non_finite_load_inertia_is_rejected(cfg, fn, J_L):
+    args = (np.zeros((1, 4)), np.zeros(1), np.array([J_L]), cfg.plant)
+    with pytest.raises(ValueError, match="J_L"):
+        fn(*args, 1e-4) if fn is rk4_step else fn(*args)
+
+
+@pytest.mark.parametrize("fn", [derivatives, rk4_step], ids=["derivatives", "rk4_step"])
+@pytest.mark.parametrize("field", ["J_m", "k_s", "N"])
+@pytest.mark.parametrize("value", [0.0, -1.0, np.inf])
+def test_non_positive_plant_divisor_is_rejected(cfg, fn, field, value):
+    p = replace(cfg.plant, **{field: value})
+    args = (np.zeros((1, 4)), np.zeros(1), np.array([0.05]), p)
+    with pytest.raises(ValueError, match=field):
+        fn(*args, 1e-4) if fn is rk4_step else fn(*args)
+
+
+def test_load_inertia_shape_must_match_batch(cfg):
+    with pytest.raises(ValueError, match="J_L"):
+        derivatives(np.zeros((2, 4)), np.zeros(2), np.array([0.05]), cfg.plant)
+
+
 def test_compliance_mode_matches_linearized_plant_eigenvalues(cfg):
     p = replace(cfg.plant, friction=False)
     for J_L in _loads(cfg):

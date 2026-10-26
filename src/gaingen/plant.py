@@ -19,6 +19,7 @@ The per-environment math lives in Numba scalar kernels (``deriv_scalar``,
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict
 from typing import NamedTuple
 
@@ -121,14 +122,37 @@ def applied_current(i_cmd: np.ndarray, plant: PlantParams) -> np.ndarray:
     return np.clip(i_cmd, -plant.i_max, plant.i_max)
 
 
+def validate_plant_inputs(J_L: np.ndarray, plant: PlantParams, batch: int) -> np.ndarray:
+    """Check every quantity the dynamics divide by is finite and strictly positive.
+
+    J_L (kg·m²) must have shape (batch,). J_m, k_s, and N come from the plant;
+    load_config already checks them, but dataclasses.replace can bypass it.
+    Returns J_L as a contiguous float64 copy.
+    """
+    for name in ("J_m", "k_s", "N"):
+        value = getattr(plant, name)
+        if not (math.isfinite(value) and value > 0):
+            raise ValueError(f"plant.{name} must be finite and positive, got {value}")
+    J_L = _f64(J_L)
+    if J_L.shape != (batch,):
+        raise ValueError(f"J_L must have shape ({batch},), got {J_L.shape}")
+    if not np.all(np.isfinite(J_L)) or np.any(J_L <= 0):
+        raise ValueError("J_L must be finite and positive")
+    return J_L
+
+
 def derivatives(x: np.ndarray, i_cmd: np.ndarray, J_L: np.ndarray, plant: PlantParams) -> np.ndarray:
     """Time derivative of the state, shape (batch, 4)."""
-    return _derivatives_batch(_f64(x), _f64(i_cmd), _f64(J_L), pack(plant))
+    x = _f64(x)
+    J_L = validate_plant_inputs(J_L, plant, len(x))
+    return _derivatives_batch(x, _f64(i_cmd), J_L, pack(plant))
 
 
 def rk4_step(x: np.ndarray, i_cmd: np.ndarray, J_L: np.ndarray, plant: PlantParams, dt: float) -> np.ndarray:
     """One classical RK4 step of length dt (s) with i_cmd held constant. Returns a new array."""
-    return _rk4_batch(_f64(x), _f64(i_cmd), _f64(J_L), pack(plant), float(dt))
+    x = _f64(x)
+    J_L = validate_plant_inputs(J_L, plant, len(x))
+    return _rk4_batch(x, _f64(i_cmd), J_L, pack(plant), float(dt))
 
 
 def energy(x: np.ndarray, J_L: np.ndarray, plant: PlantParams) -> np.ndarray:

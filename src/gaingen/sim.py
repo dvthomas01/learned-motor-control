@@ -22,7 +22,7 @@ from numba import njit, prange
 
 from gaingen.config import Config
 from gaingen.controller import pid_scalar, validate_gains
-from gaingen.plant import applied_current, pack, rk4_scalar
+from gaingen.plant import applied_current, pack, rk4_scalar, validate_plant_inputs
 
 
 @dataclass(frozen=True)
@@ -126,11 +126,7 @@ def _validate(
     rng: np.random.Generator | None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     gains = validate_gains(gains)
-    J_L = np.ascontiguousarray(J_L, dtype=np.float64)
-    if J_L.shape != (len(gains),):
-        raise ValueError(f"J_L must have shape ({len(gains)},), got {J_L.shape}")
-    if not np.all(np.isfinite(J_L)) or np.any(J_L <= 0):
-        raise ValueError("J_L must be finite and positive")
+    J_L = validate_plant_inputs(J_L, cfg.plant, len(gains))
     r = np.broadcast_to(np.asarray(amplitude, dtype=np.float64), J_L.shape).copy()
     if not np.all(np.isfinite(r)) or np.any(r == 0):
         raise ValueError("amplitude must be finite and nonzero")
