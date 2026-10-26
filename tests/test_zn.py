@@ -9,6 +9,8 @@ from gaingen.baselines.zn import (
     linear_plant,
     linear_zn_config,
     load_zn_config,
+    pid_closed_loop,
+    pid_closed_loop_radius,
     sweep_ultimate,
     ultimate_from_frequency,
     zn_gains,
@@ -76,6 +78,28 @@ def test_ultimate_period_matches_closed_loop_pole_angle(lin):
     p = poles[np.argmax(np.abs(poles))]
     dt = 1.0 / lin.sim.control_rate_hz
     assert 2 * np.pi * dt / abs(np.angle(p)) == pytest.approx(T_u, rel=1e-3)
+
+
+def test_pid_closed_loop_matches_simulator(lin):
+    # Full discrete PID (derivative on measurement, filtered) on the linear plant vs RK4 sim.
+    gains = np.array([60.0, 40.0, 1.5])
+    J_L, A_step = 0.05, 0.3
+    M, N_r, out = pid_closed_loop(lin, J_L, gains)
+    # 40 RK4 substeps: the remaining gap is RK4 error (falls 16x per substep doubling).
+    fine = replace(lin, sim=replace(lin.sim, substeps=40))
+    resp = simulate_step(gains[None], np.array([J_L]), A_step, fine)
+    s = np.zeros(M.shape[0])
+    y = []
+    for _ in range(len(resp.t)):
+        y.append(out @ s)
+        s = M @ s + N_r * A_step
+    np.testing.assert_allclose(y, resp.y[0], atol=5e-9)
+
+
+def test_pid_radius_reduces_to_p_only(lin):
+    K = 20.0
+    r_pid = pid_closed_loop_radius(lin, 0.05, np.array([K, 0.0, 0.0]))
+    assert r_pid == pytest.approx(closed_loop_radius(lin, 0.05, K), abs=1e-9)
 
 
 def test_zn_rule(zcfg):

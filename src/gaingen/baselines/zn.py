@@ -96,6 +96,39 @@ def closed_loop_radius(lin: Config, J_L: float, K_p: float) -> float:
     return float(np.max(np.abs(np.linalg.eigvals(Ad - K_p * np.outer(Bd, C)))))
 
 
+def pid_closed_loop(lin: Config, J_L: float, gains: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Discrete closed loop of the PID in gaingen.controller on the linear plant (no saturation, so no windup).
+
+    State s = [x (4), I, D, y_prev]; s[k+1] = M s[k] + N_r r, y = out @ s. gains (K_p, K_i, K_d).
+    """
+    Ad, Bd, C = discretize(lin, J_L)
+    kp, ki, kd = (float(v) for v in gains)
+    dt = 1.0 / lin.sim.control_rate_hz
+    tf = kd / (kp * lin.controller.N_d)
+    a, b = tf / (tf + dt), kd / (tf + dt)
+    # u = kp r - (kp + b) C x + I + a D + b y_prev
+    u_x, u_I, u_D, u_y, u_r = -(kp + b) * C, 1.0, a, b, kp
+    M = np.zeros((7, 7))
+    M[:4, :4] = Ad + np.outer(Bd, u_x)
+    M[:4, 4], M[:4, 5], M[:4, 6] = Bd * u_I, Bd * u_D, Bd * u_y
+    M[4, :4], M[4, 4] = -ki * dt * C, 1.0
+    M[5, :4], M[5, 5], M[5, 6] = -b * C, a, b
+    M[6, :4] = C
+    N_r = np.zeros(7)
+    N_r[:4], N_r[4] = Bd * u_r, ki * dt
+    out = np.zeros(7)
+    out[:4] = C
+    return M, N_r, out
+
+
+def pid_closed_loop_radius(lin: Config, J_L: float, gains: np.ndarray) -> float:
+    """Spectral radius of the linear discrete PID loop. With K_i = 0 the (uncontrollable) integrator is dropped."""
+    M = pid_closed_loop(lin, J_L, gains)[0]
+    if gains[1] == 0:
+        M = np.delete(np.delete(M, 4, axis=0), 4, axis=1)
+    return float(np.max(np.abs(np.linalg.eigvals(M))))
+
+
 def ultimate_from_frequency(lin: Config, J_L: float, n_points: int) -> tuple[float, float, list[tuple[float, float]]]:
     """(K_u A/rad, T_u s, all crossings [(omega rad/s, gain margin A/rad)]) from the first -180 deg crossing."""
     Ad, Bd, C = discretize(lin, J_L)
