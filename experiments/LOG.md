@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-26  M3: creep diagnostic for the light-load check
+- Commit: see the commit adding scripts/m3_creep_check.py (deterministic resimulation, no oracle rerun)
+- Config: plant defaults; gains from experiments/results/m3_light_load.csv (seed 0 oracle)
+- Seeds: none needed (no noise)
+- Question (Dami): Does light-load success with e_ss <= 1% depend on slow creep through the tanh friction, which true stiction might not allow? "Late" means entering the 1% band for good after 1.7 s (the last 300 ms).
+- Result: 0 of 26 passing cases are late. The time to enter and stay in the 1% band: min load 0.04 to 0.15 s, nominal 0.12 to 0.30 s, max 0.21 to 0.57 s. Entry happens during the transient, not through end-of-horizon creep. With K_i = 0 and the same K_p and K_d, entry time is unchanged in 24 of 26 cases. The integral term is mostly idle; the one exception is nominal, A 0.57, loose spec, where without K_i the error reaches the band only at the horizon. Risk that remains: in 11 of 26 cases the P-only friction deadband tau_c/(K_t K_p) exceeds e_ss_max (up to 4.4x, at nominal A 0.2). Those responses enter the band while still moving, so a real stiction plant might stop them earlier, outside the band. Output: experiments/results/m3_creep_check.csv.
+- Next step: no change to the plant. Light-load results are not driven by late creep, but the 11 deadband > e_ss_max cases are candidates for the post-M6 stiction robustness check.
+
 ## 2026-10-26  M3: B2 reference spec search
 - Commit: ff4f4c8
 - Config: configs/baselines.yaml (gain_table: 5 bins; reference A 0.57, OS 0.13; rise_search step_ratio 1.05, extra_steps 1), oracle budget A

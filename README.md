@@ -93,9 +93,11 @@ data arrives. Each one is marked `# PLACEHOLDER` in `configs/plant.yaml`.
 - Gearbox efficiency is a single constant that does not depend on direction.
   Real gearboxes are less efficient when back-driven, and some will not
   back-drive at all. The model ignores this.
-- The tanh friction model has no true stiction. Near zero speed it behaves like
-  a large viscous term (`tau_c / omega_eps` on the motor side), so the load
-  creeps toward the setpoint instead of sticking.
+- Coulomb friction is smoothed with tanh, so the model has no true stiction and
+  small steady errors can creep to zero. Near zero speed the friction acts like
+  a large viscous term (`tau_c / omega_eps` on the motor side). This one goes
+  in the paper's limitations list. A stiction plant may come later as an
+  evaluation-only robustness check (never trained on); Dami decides after M6.
 - Backlash and the voltage-driven motor model (`R`, `L`, `K_e`) are not
   implemented yet.
 
