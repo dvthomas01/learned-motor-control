@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import yaml
 
-from gaingen.specs import Specs, is_feasible, load_spec_config, sample_specs
+from gaingen.specs import Specs, bang_bang_time, is_feasible, load_spec_config, sample_specs
 from tests.conftest import REPO_ROOT
 
 SPECS_YAML = REPO_ROOT / "configs" / "specs.yaml"
@@ -36,28 +36,55 @@ def write_specs(tmp_path):
 def test_ranges_derived_from_plant_match_dami_values(spec_cfg):
     r = spec_cfg.ranges
     assert (r.T_r_max_lo, r.T_r_max_hi) == pytest.approx((0.02, 0.4), rel=1e-12)
-    assert (r.T_s_max_lo, r.T_s_max_hi) == pytest.approx((0.05, 1.0), rel=1e-12)
+    assert (r.T_s_max_lo, r.T_s_max_hi) == pytest.approx((0.04, 1.0), rel=1e-12)
     assert (r.OS_max_lo, r.OS_max_hi) == pytest.approx((0.01, 0.25), rel=1e-12)
-    assert (r.A_lo, r.A_hi) == pytest.approx((0.2, 1.5), rel=1e-12)
+    assert (r.A_lo, r.A_hi) == pytest.approx((0.2, 1.6), rel=1e-12)
     assert spec_cfg.e_ss_fraction == pytest.approx(0.01)
 
 
-def test_rise_time_range_follows_bandwidth_range(cfg, raw_specs, write_specs):
-    # Halving the bandwidth floor doubles the slowest rise time (0.36 -> 0.72 s, rounds up to 0.8).
+def test_amplitude_ceiling_is_saturated_move_within_slowest_rise_spec(cfg, spec_cfg):
+    # Unrounded: a_max * T_r_max_hi^2 / 4 = 1.619 rad at J_L max; rounds down to 1.6.
+    assert bang_bang_time(cfg, cfg.load.J_L_train_max, spec_cfg.ranges.A_hi) <= spec_cfg.ranges.T_r_max_hi
+
+
+def test_amplitude_ceiling_follows_current_limit(cfg, raw_specs, write_specs):
+    # Halving i_max halves the max acceleration: 1.619 -> 0.8095 rad, rounds down to 0.80.
     from dataclasses import replace
 
-    slower = replace(cfg, gain_rule=replace(cfg.gain_rule, bandwidth_min=2.5))
+    weak = replace(cfg, plant=replace(cfg.plant, i_max=5.0))
+    assert load_spec_config(write_specs(raw_specs), weak).ranges.A_hi == pytest.approx(0.80)
+
+
+def test_settling_floor_is_ratio_times_rise_floor(spec_cfg):
+    r = spec_cfg.ranges
+    assert r.T_s_max_lo == pytest.approx(spec_cfg.settle_to_rise_ratio * r.T_r_max_lo, rel=1e-12)
+
+
+def test_rise_time_range_follows_bandwidth_range(cfg, raw_specs, write_specs):
+    # bandwidth_min 4 rad/s: slowest rise time 1.8 / 4 = 0.45 s, rounds up to 0.5.
+    from dataclasses import replace
+
+    slower = replace(cfg, gain_rule=replace(cfg.gain_rule, bandwidth_min=4.0))
     r = load_spec_config(write_specs(raw_specs), slower).ranges
-    assert r.T_r_max_hi == pytest.approx(0.8)
+    assert r.T_r_max_hi == pytest.approx(0.5)
 
 
-def test_slower_bandwidth_ceiling_flags_the_chosen_settling_floor(cfg, raw_specs, write_specs):
-    # bandwidth_max 60 rad/s: T_r_max lower 0.03 s, so 2 * 0.03 > settling.lower 0.05 s.
+def test_settling_floor_tracks_slower_bandwidth_ceiling(cfg, raw_specs, write_specs):
+    # bandwidth_max 60 rad/s: T_r_max lower 0.03 s, so T_s_max lower becomes 0.06 s.
     from dataclasses import replace
 
     slower = replace(cfg, gain_rule=replace(cfg.gain_rule, bandwidth_max=60.0))
-    with pytest.raises(ValueError, match="settling.lower"):
-        load_spec_config(write_specs(raw_specs), slower)
+    r = load_spec_config(write_specs(raw_specs), slower).ranges
+    assert r.T_s_max_lo == pytest.approx(0.06)
+
+
+def test_rejects_horizon_too_short_for_slowest_rise_spec(cfg, raw_specs, write_specs):
+    # Horizon 1.4 s: T_s_max upper 0.7 s < 2 * T_r_max upper 0.8 s, so slow-rise specs have no T_s_max.
+    from dataclasses import replace
+
+    short = replace(cfg, sim=replace(cfg.sim, horizon_s=1.4))
+    with pytest.raises(ValueError, match="horizon"):
+        load_spec_config(write_specs(raw_specs), short)
 
 
 def test_settling_ceiling_follows_horizon(cfg, raw_specs, write_specs):
@@ -75,19 +102,13 @@ def test_amplitude_floor_follows_friction(cfg, raw_specs, write_specs):
     assert load_spec_config(write_specs(raw_specs), sticky).ranges.A_lo == pytest.approx(0.3)
 
 
-def test_rejects_amplitude_ceiling_unreachable_at_max_load(cfg, raw_specs, write_specs):
-    # A saturated bang-bang move of 2 rad at J_L max takes about 0.44 s, longer than T_r_max_hi.
-    data = copy.deepcopy(raw_specs)
-    data["amplitude"]["upper"] = 2.0
-    with pytest.raises(ValueError, match="amplitude.upper"):
-        load_spec_config(write_specs(data), cfg)
+def test_rejects_amplitude_range_inverted_by_plant(cfg, raw_specs, write_specs):
+    # Very high friction pushes the deadband-derived A floor above the saturation-derived ceiling.
+    from dataclasses import replace
 
-
-def test_rejects_settling_floor_below_feasible_ratio(cfg, raw_specs, write_specs):
-    data = copy.deepcopy(raw_specs)
-    data["settling"]["lower"] = 0.03  # below 2 * T_r_max_lo = 0.04
-    with pytest.raises(ValueError, match="settling.lower"):
-        load_spec_config(write_specs(data), cfg)
+    sticky = replace(cfg, plant=replace(cfg.plant, tau_c=2.0))
+    with pytest.raises(ValueError, match="amplitude"):
+        load_spec_config(write_specs(raw_specs), sticky)
 
 
 def test_rejects_inverted_overshoot_range(cfg, raw_specs, write_specs):
@@ -151,16 +172,31 @@ def test_e_ss_limit_is_fraction_of_amplitude(spec_cfg):
     np.testing.assert_allclose(s.e_ss_max, spec_cfg.e_ss_fraction * s.A, rtol=1e-15)
 
 
-def test_log_uniform_and_uniform_marginals(spec_cfg):
-    # Amplitude is independent of the feasibility rule, so its marginal is exactly log-uniform.
-    s = sample_specs(50_000, spec_cfg, np.random.default_rng(1))
+def _unit(x, lo, hi, log):
+    return (np.log(x) - np.log(lo)) / (np.log(hi) - np.log(lo)) if log else (x - lo) / (hi - lo)
+
+
+@pytest.mark.parametrize("field, lo, hi, log", [
+    ("T_r_max", "T_r_max_lo", "T_r_max_hi", True),
+    ("A", "A_lo", "A_hi", True),
+    ("OS_max", "OS_max_lo", "OS_max_hi", False),
+])
+def test_marginals_are_uniform_on_their_scale(spec_cfg, field, lo, hi, log):
+    # Conditional sampling keeps T_r_max log-uniform: each log-quintile gets 20% of draws.
     r = spec_cfg.ranges
-    u = (np.log(s.A) - np.log(r.A_lo)) / (np.log(r.A_hi) - np.log(r.A_lo))
-    assert abs(np.mean(u) - 0.5) < 0.01
-    assert abs(np.var(u) - 1 / 12) < 0.005
-    v = (s.OS_max - r.OS_max_lo) / (r.OS_max_hi - r.OS_max_lo)
-    assert abs(np.mean(v) - 0.5) < 0.01
-    assert abs(np.var(v) - 1 / 12) < 0.005
+    s = sample_specs(100_000, spec_cfg, np.random.default_rng(1))
+    u = _unit(getattr(s, field), getattr(r, lo), getattr(r, hi), log)
+    shares, _ = np.histogram(u, bins=5, range=(0.0, 1.0))
+    np.testing.assert_allclose(shares / len(u), 0.2, atol=0.01)
+
+
+def test_settling_is_log_uniform_given_rise(spec_cfg):
+    r = spec_cfg.ranges
+    s = sample_specs(100_000, spec_cfg, np.random.default_rng(2))
+    lo = np.maximum(r.T_s_max_lo, spec_cfg.settle_to_rise_ratio * s.T_r_max)
+    u = (np.log(s.T_s_max) - np.log(lo)) / (np.log(r.T_s_max_hi) - np.log(lo))
+    shares, _ = np.histogram(u, bins=5, range=(0.0, 1.0))
+    np.testing.assert_allclose(shares / len(u), 0.2, atol=0.01)
 
 
 def test_zero_samples(spec_cfg):

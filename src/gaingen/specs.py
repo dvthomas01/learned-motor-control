@@ -58,6 +58,12 @@ def round_up_1sf(x: float) -> float:
     return math.ceil(x / scale - 1e-9) * scale
 
 
+def round_down_2sf(x: float) -> float:
+    """Round a positive number down to two significant figures (1.619 -> 1.6, 0.8095 -> 0.80)."""
+    scale = 10.0 ** (math.floor(math.log10(x)) - 1)
+    return math.floor(x / scale + 1e-9) * scale
+
+
 def friction_deadband(cfg: Config, K_p: float) -> float:
     """Output error (rad) below which proportional action alone cannot overcome Coulomb friction."""
     return cfg.plant.tau_c / (cfg.plant.K_t * K_p)
@@ -68,10 +74,14 @@ def rule_K_p(cfg: Config, J_L: float, bandwidth: float) -> float:
     return (J_L + cfg.plant.J_m_reflected) * bandwidth**2 / cfg.plant.torque_per_amp
 
 
+def max_acceleration(cfg: Config, J_L: float) -> float:
+    """Output acceleration (rad/s²) at full current, rigid body, no friction."""
+    return cfg.plant.torque_per_amp * cfg.plant.i_max / (J_L + cfg.plant.J_m_reflected)
+
+
 def bang_bang_time(cfg: Config, J_L: float, A: float) -> float:
     """Minimum time (s) to move A rad at full current with J_L, rigid body, no friction."""
-    a_max = cfg.plant.torque_per_amp * cfg.plant.i_max / (J_L + cfg.plant.J_m_reflected)
-    return 2.0 * math.sqrt(A / a_max)
+    return 2.0 * math.sqrt(A / max_acceleration(cfg, J_L))
 
 
 def load_spec_config(path: str | Path, cfg: Config) -> SpecConfig:
@@ -85,34 +95,32 @@ def load_spec_config(path: str | Path, cfg: Config) -> SpecConfig:
 
     coeff = _positive(raw, "rise_time", "coeff")
     horizon_fraction = _positive(raw, "settling", "horizon_fraction")
-    T_s_lo = _positive(raw, "settling", "lower")
     os_floor = _positive(raw, "overshoot", "floor")
     os_upper = _positive(raw, "overshoot", "upper")
-    A_hi = _positive(raw, "amplitude", "upper")
     e_ss_fraction = _positive(raw, "steady_state", "e_ss_fraction")
     ratio = _positive(raw, "feasibility", "settle_to_rise_ratio")
 
     rule = cfg.gain_rule
     T_r_lo = round_up_1sf(coeff / rule.bandwidth_max)
     T_r_hi = round_up_1sf(coeff / rule.bandwidth_min)
+    T_s_lo = ratio * T_r_lo
     T_s_hi = horizon_fraction * cfg.sim.horizon_s
     K_p_stiff = rule_K_p(cfg, cfg.load.J_L_nominal, rule.bandwidth_max)
     A_lo = round_up_1sf(friction_deadband(cfg, K_p_stiff) / e_ss_fraction)
+    A_hi = round_down_2sf(max_acceleration(cfg, cfg.load.J_L_train_max) * T_r_hi**2 / 4.0)
 
     if not os_floor < os_upper < 1.0:
         raise ValueError(f"overshoot: need 0 < floor < upper < 1, got {os_floor}, {os_upper}")
-    if not ratio * T_r_lo <= T_s_lo < T_s_hi:
+    if ratio * T_r_hi > T_s_hi:
         raise ValueError(
-            f"settling.lower = {T_s_lo} s must be in [settle_to_rise_ratio * T_r_max lower "
-            f"= {ratio * T_r_lo:.3g}, settling upper = {T_s_hi:.3g}) s"
+            f"settling upper bound {T_s_hi:.3g} s (horizon_fraction * horizon) is below "
+            f"settle_to_rise_ratio * T_r_max upper = {ratio * T_r_hi:.3g} s; lengthen the horizon "
+            "or the slowest rise-time specs have no feasible T_s_max"
         )
     if not A_lo < A_hi:
-        raise ValueError(f"amplitude.upper = {A_hi} rad must exceed the derived lower bound {A_lo:.3g} rad")
-    t_move = bang_bang_time(cfg, cfg.load.J_L_train_max, A_hi)
-    if t_move > T_r_hi:
         raise ValueError(
-            f"amplitude.upper = {A_hi} rad: a saturated move at J_L_train_max takes {t_move:.3f} s, "
-            f"longer than the T_r_max upper bound {T_r_hi:.3g} s"
+            f"amplitude: friction-derived lower bound {A_lo:.3g} rad is not below the "
+            f"saturation-derived upper bound {A_hi:.3g} rad"
         )
 
     ranges = SpecRanges(
@@ -130,28 +138,24 @@ def is_feasible(specs: Specs, spec_cfg: SpecConfig) -> np.ndarray:
 
 
 def sample_specs(n: int, spec_cfg: SpecConfig, rng: np.random.Generator) -> Specs:
-    """Draw n feasible specs by rejection: T_r_max, T_s_max, A log-uniform, OS_max uniform."""
+    """Draw n feasible specs.
+
+    T_r_max log-uniform over its range; T_s_max log-uniform on
+    [max(T_s_max lower, ratio * T_r_max), T_s_max upper]; OS_max uniform and A
+    log-uniform, independently. Every draw is feasible, so nothing is rejected and
+    T_r_max keeps its full log-uniform marginal.
+    """
     r = spec_cfg.ranges
-    chunks: list[np.ndarray] = []
-    have = 0
-    while have < n:
-        m = max(2 * (n - have), 64)
-        cand = np.column_stack([
-            _log_uniform(rng, r.T_r_max_lo, r.T_r_max_hi, m),
-            _log_uniform(rng, r.T_s_max_lo, r.T_s_max_hi, m),
-            rng.uniform(r.OS_max_lo, r.OS_max_hi, m),
-            _log_uniform(rng, r.A_lo, r.A_hi, m),
-        ])
-        keep = cand[cand[:, 1] >= spec_cfg.settle_to_rise_ratio * cand[:, 0]]
-        chunks.append(keep)
-        have += len(keep)
-    s = np.concatenate(chunks)[:n] if chunks else np.empty((0, 4))
-    return Specs(T_r_max=s[:, 0], T_s_max=s[:, 1], OS_max=s[:, 2], A=s[:, 3],
-                 e_ss_max=spec_cfg.e_ss_fraction * s[:, 3])
+    T_r = _log_uniform(rng, r.T_r_max_lo, r.T_r_max_hi, n)
+    T_s_lo = np.maximum(r.T_s_max_lo, spec_cfg.settle_to_rise_ratio * T_r)
+    T_s = _log_uniform(rng, T_s_lo, r.T_s_max_hi, n)
+    OS = rng.uniform(r.OS_max_lo, r.OS_max_hi, n)
+    A = _log_uniform(rng, r.A_lo, r.A_hi, n)
+    return Specs(T_r_max=T_r, T_s_max=T_s, OS_max=OS, A=A, e_ss_max=spec_cfg.e_ss_fraction * A)
 
 
-def _log_uniform(rng: np.random.Generator, lo: float, hi: float, m: int) -> np.ndarray:
-    return np.exp(rng.uniform(math.log(lo), math.log(hi), m))
+def _log_uniform(rng: np.random.Generator, lo, hi, n: int) -> np.ndarray:
+    return np.exp(rng.uniform(np.log(lo), np.log(hi), n))
 
 
 def summarize(spec_cfg: SpecConfig, cfg: Config) -> str:
@@ -162,10 +166,10 @@ def summarize(spec_cfg: SpecConfig, cfg: Config) -> str:
     return "\n".join([
         "Spec ranges:",
         f"  T_r_max in [{r.T_r_max_lo:g}, {r.T_r_max_hi:g}] s   (derived from bandwidth {rule.bandwidth_min:g} to {rule.bandwidth_max:g} rad/s)",
-        f"  T_s_max in [{r.T_s_max_lo:g}, {r.T_s_max_hi:g}] s   (upper derived from horizon {cfg.sim.horizon_s:g} s; lower chosen)",
+        f"  T_s_max in [{r.T_s_max_lo:g}, {r.T_s_max_hi:g}] s   (lower = ratio * T_r_max lower; upper from horizon {cfg.sim.horizon_s:g} s)",
         f"  OS_max  in [{r.OS_max_lo:g}, {r.OS_max_hi:g}]       (chosen)",
-        f"  A       in [{r.A_lo:g}, {r.A_hi:g}] rad (lower derived: deadband {friction_deadband(cfg, K_p):.2e} rad at "
-        f"K_p {K_p:.0f} A/rad; upper chosen, saturated move at J_L max {t_move:.3f} s)",
+        f"  A       in [{r.A_lo:g}, {r.A_hi:g}] rad (lower: deadband {friction_deadband(cfg, K_p):.2e} rad at "
+        f"K_p {K_p:.0f} A/rad; upper: saturated move at J_L max takes {t_move:.3f} s)",
         f"  feasibility: T_s_max >= {spec_cfg.settle_to_rise_ratio:g} T_r_max; e_ss_max = {spec_cfg.e_ss_fraction:g} A",
     ])
 

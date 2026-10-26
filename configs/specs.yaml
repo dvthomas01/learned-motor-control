@@ -1,15 +1,19 @@
 # Step-response spec sampling for training. SI units (s, rad).
 #
-# Ranges are derived from the plant config (configs/plant.yaml) where a physical
-# relation exists, so they recompute when real actuator data arrives. Values
-# marked PLACEHOLDER are choices; confirm them with Kamal and Abhishek. Ask Dami
-# before changing any range.
+# Ranges are derived from the plant config (configs/plant.yaml), so they
+# recompute when real actuator data arrives. Values marked PLACEHOLDER are the
+# rule constants; confirm them with Kamal and Abhishek. Ask Dami before
+# changing any range.
 #
 # Expected ranges for the current plant placeholders (Dami, 2026-10-26):
-#   T_r_max 0.02 to 0.4 s (log-uniform)   T_s_max 0.05 to 1.0 s (log-uniform)
-#   OS_max  0.01 to 0.25  (uniform)       A       0.2 to 1.5 rad (log-uniform)
+#   T_r_max 0.02 to 0.4 s    T_s_max 0.04 to 1.0 s    OS_max 0.01 to 0.25    A 0.2 to 1.6 rad
 #
-# Derived bounds are rounded up to one significant figure, toward a looser spec.
+# Derived bounds are rounded toward a looser spec: rise-time bounds up to one
+# significant figure, the amplitude floor up to one, the amplitude ceiling down to two.
+#
+# Sampling: T_r_max log-uniform; then T_s_max log-uniform on
+# [max(T_s_max lower, ratio * T_r_max), T_s_max upper]; OS_max uniform and A
+# log-uniform, independently. T_r_max stays log-uniform over its full range.
 
 rise_time:
   # T_r_max in [coeff / bandwidth_max, coeff / bandwidth_min], with t_r ≈ coeff / w_n,
@@ -18,21 +22,20 @@ rise_time:
 
 settling:
   # Upper bound = horizon_fraction * horizon, so settled runs leave a clean e_ss window.
+  # Lower bound = settle_to_rise_ratio * T_r_max lower bound.
   horizon_fraction: 0.5   # PLACEHOLDER
-  # Chosen, not derived. Must be >= settle_to_rise_ratio * T_r_max lower bound.
-  lower: 0.05             # s. PLACEHOLDER
 
 overshoot:
   floor: 0.01             # OS_max lower bound, equal to the v_os denominator floor. PLACEHOLDER
   upper: 0.25             # PLACEHOLDER
 
-amplitude:
-  # Lower bound: smallest A whose e_ss limit (e_ss_fraction * A) exceeds the friction
-  # deadband tau_c / (K_t K_p), with K_p from the gain rule at the nominal load and
-  # bandwidth_max (the stiffest proportional gain the rule allows there).
-  # Upper bound: chosen, not derived. A saturated bang-bang move of this size at the
-  # maximum training load must fit within the T_r_max upper bound.
-  upper: 1.5              # rad. PLACEHOLDER
+# Amplitude A has no constants of its own; both bounds come from the plant.
+#   Lower: smallest A whose e_ss limit (e_ss_fraction * A) exceeds the friction
+#   deadband tau_c / (K_t K_p), with K_p from the gain rule at the nominal load and
+#   bandwidth_max (the stiffest proportional gain the rule allows there).
+#   Upper: largest A whose saturated bang-bang move at the maximum training load
+#   fits within the T_r_max upper bound (conservative: rise time covers only 10 to
+#   90 percent of the move).
 
 steady_state:
   e_ss_fraction: 0.01     # e_ss_max = e_ss_fraction * A. PLACEHOLDER
