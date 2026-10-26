@@ -14,6 +14,22 @@ Template:
 - Next step:
 ```
 
+## 2026-10-26  M3: B1 Ziegler-Nichols
+- Commit: 9cf48ba (run from the working tree on parent 2a5fb2b; the code was committed unchanged)
+- Config: configs/baselines.yaml zn (classic rule 0.6 / 1.2 / 0.075; 200,000 frequency points; sweep horizon 6 s, 30 bisection steps); plant defaults with saturation and Coulomb friction off for tuning
+- Seeds: none (deterministic)
+- Question: K_u and T_u at the nominal load (0.05 kg·m²) from the discrete loop's frequency response, cross-checked with a P-only simulation sweep. Are the ZN gains inside the policy's ranges?
+- Result: There is one phase crossover below Nyquist, at 30.31 rad/s. Frequency response: K_u 32.171 A/rad, T_u 0.2073 s. Sweep: K_u 32.171 A/rad (+0.00%), T_u 0.2073 s (-0.02%). The crossover comes from the zero-order-hold lag against the viscous-damping lead, not from the compliance mode. ZN gains: K_p 19.30, K_i 186.2, K_d 0.500, all inside the ranges. Sanity run on the full nonlinear plant, A in {0.2, 0.57, 1.6}: the min and nominal loads settle, except nominal at A 0.2, but overshoot is 20 to 64%. The max load is unsettled at every A (current saturated 32 to 65% of the time). Output: experiments/results/m3_zn.yaml.
+- Next step: score B1 in M6 with the full protocol.
+
+## 2026-10-26  M3: gain-range check (oracle gains vs configured bounds)
+- Commit: 9cf48ba (same note as above)
+- Config: oracle budget A; gain ranges K_p [0.1, 1e4], K_i [1e-3, 1e5], K_d [1e-3, 1e2]
+- Seeds: the same 200 cases and per-case seeds as the budget check (--seed 0)
+- Question: Do oracle gains press against the gain bounds? (Rule: report, never widen.)
+- Result: 143 of 200 cases pass, versus 71.5% (143) in the budget check, so the runs are consistent. No upper-bound hit (|action| > 0.99) on any gain. K_p spans 75 to 2,060, well inside. K_i sits at its lower "off" bound in 9 cases (6 passed, 3 failed), which is the intended "term off". K_d comes closest to its upper bound: max 93.1 (action 0.988), 7 cases above action 0.9 (3 passed), all at J_L 0.17 to 0.42. The K_d action correlates with log J_L at 0.73. The 4 near-bound failures are tight-rise-time specs at heavy loads (T_r_max 0.03 to 0.09 s), probably current-limited, but not tested with a wider K_d bound. Output: experiments/results/m3_gain_range_check.csv.
+- Next step: report to Dami. Ranges unchanged.
+
 ## 2026-10-26  M3: creep diagnostic for the light-load check
 - Commit: e2a8dad (deterministic resimulation, no oracle rerun)
 - Config: plant defaults; gains from experiments/results/m3_light_load.csv (seed 0 oracle)
