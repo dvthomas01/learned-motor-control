@@ -4,9 +4,9 @@ A learned module that takes a requested step-response spec and a load estimate
 and outputs PID gains for one simulated actuator. The research brief and the
 build order are in [the project notes](the project notes).
 
-Status: milestones M0 (plant, controller, batch simulation) and M1 (step-response
-metrics) are done and tested. Specs, rewards, the environment, baselines, and
-training come next.
+Status: milestones M0 (plant, controller, batch simulation), M1 (step-response
+metrics), and M2 (specs, rewards, Gymnasium environment) are done and tested.
+Baselines and training come next.
 
 ## Install
 
@@ -76,6 +76,15 @@ never enter a reward. They use only the current samples actually applied to
 the plant (the last sample is computed at the horizon and never applied), and
 for diverged runs only the periods before divergence.
 
+## Rewards
+
+The spec-envelope reward is the requirement itself: pass/fail (1 if every spec is
+met, else 0) or graded (pass bonus minus capped, weighted normalized violations).
+Diverged or unsettled runs get `r_fail`, one below the lowest reward a settled run
+can get (-1 for pass/fail, -9 for graded with the defaults), so a response that
+never settles always ranks last. The hand-shaped baseline B3 is spec-normalized
+but keeps a dense IAE term and no hinge at the target. See the project notes 6.2 and 6.3.
+
 All physical parameters are placeholders until the industry partner's actuator
 data arrives. Each one is marked `# PLACEHOLDER` in `configs/plant.yaml`.
 
@@ -101,6 +110,9 @@ src/gaingen/sim.py     batch step-response simulation
 src/gaingen/metrics.py step-response metrics (t_r, t_s, OS, e_ss, flags, current)
 src/gaingen/specs.py   spec ranges (derived from the plant), feasibility, seeded sampling
 configs/specs.yaml     spec-range rules and chosen bounds (PLACEHOLDERs flagged)
+src/gaingen/rewards.py spec-envelope reward (pass/fail, graded) and hand-shaped B3
+configs/rewards.yaml   reward variant, weights, cap; B3 weights (PLACEHOLDERs until M5)
+src/gaingen/env.py     one-step Gymnasium env: observe spec + load estimate, act = gains
 scripts/               sanity-check scripts
 tests/                 pytest suite
 experiments/LOG.md     one entry per training or evaluation run
