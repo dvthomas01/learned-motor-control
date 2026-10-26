@@ -1,0 +1,26 @@
+# Baselines B1 (Ziegler-Nichols), B2 (gain table), B4 (per-case oracle). See the project notes section 7.
+
+oracle:
+  # CMA-ES in the policy's normalized action box [-1, 1]^3 (log-scaled gains).
+  # Objective (maximized; oracle only, the RL rewards are unchanged):
+  #   graded envelope reward if the run fails the spec,
+  #   else 1 + min(min_i margin_i, m_cap), margin_i = (T_i - m_i) / T_i with the OS floor.
+  popsize: 16
+  max_generations: 60
+  restarts: 3          # first starts at the rigid-body-rule gains, the rest at random points
+  sigma0: 0.3          # initial step size in action units
+  m_cap: 1.0
+  # Larger budget used once to validate the default (Dami: < 1% of cases may flip).
+  validation_budget:
+    popsize: 32
+    max_generations: 100
+    restarts: 5
+
+gain_table:
+  n_bins: 5            # log spaced over the training load range
+  # Center of the spec ranges (Dami 2026-10-26). PLACEHOLDER: follows specs.yaml ranges.
+  reference_spec:
+    T_r_max: 0.09      # s
+    T_s_max: 0.4       # s
+    OS_max: 0.13
+    A: 0.57            # rad

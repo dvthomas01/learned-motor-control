@@ -12,6 +12,7 @@ dependencies = [
     "scipy>=1.11",
     "pyyaml>=6.0",
     "gymnasium>=1.0",
+    "cma>=3.3",
     "numba>=0.62,<0.63",  # newer numba resolves to llvmlite without a py3.11 macOS wheel
 ]
 

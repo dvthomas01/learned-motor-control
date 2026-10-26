@@ -39,6 +39,7 @@ class SpecConfig:
     ranges: SpecRanges
     e_ss_fraction: float
     settle_to_rise_ratio: float
+    rise_coeff: float  # rad, rise time ~ rise_coeff / bandwidth
 
 
 @dataclass(frozen=True)
@@ -129,7 +130,7 @@ def load_spec_config(path: str | Path, cfg: Config) -> SpecConfig:
         OS_max_lo=os_floor, OS_max_hi=os_upper,
         A_lo=A_lo, A_hi=A_hi,
     )
-    return SpecConfig(ranges=ranges, e_ss_fraction=e_ss_fraction, settle_to_rise_ratio=ratio)
+    return SpecConfig(ranges=ranges, e_ss_fraction=e_ss_fraction, settle_to_rise_ratio=ratio, rise_coeff=coeff)
 
 
 def is_feasible(specs: Specs, spec_cfg: SpecConfig) -> np.ndarray:
