@@ -16,6 +16,20 @@ oracle:
     max_generations: 100
     restarts: 5
 
+zn:
+  # Classic closed-loop Ziegler-Nichols PID rule: K_p = kp K_u, K_i = ki K_u / T_u, K_d = kd K_u T_u.
+  rule:
+    kp: 0.6
+    ki: 1.2
+    kd: 0.075
+  # Frequency grid for the phase-crossover search, points over (0, Nyquist).
+  frequency_points: 200000
+  # P-only simulation sweep (cross-check): bisect K_p on the sign of the oscillation growth rate.
+  sweep:
+    horizon_s: 6.0
+    bisection_steps: 30
+    bracket: [0.2, 5.0]   # search K_p in [bracket[0], bracket[1]] times the frequency-response K_u
+
 gain_table:
   n_bins: 5            # log spaced over the training load range
   # Center of the spec ranges (Dami 2026-10-26). PLACEHOLDER: follows specs.yaml ranges.
