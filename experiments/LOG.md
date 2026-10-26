@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-26  M3: B2 reference spec search
+- Commit: ff4f4c8
+- Config: configs/baselines.yaml (gain_table: 5 bins; reference A 0.57, OS 0.13; rise_search step_ratio 1.05, extra_steps 1), oracle budget A
+- Seeds: scripts/m3_b2_reference_search.py --seed 0 (oracle seeds spawned per step from SeedSequence(0))
+- Question: The center reference spec (T_r 0.09 s) is infeasible at the heaviest bin. What is the smallest T_r_max (on the ×1.05 grid from 0.09 s, with T_s_max = max(0.4, 2 T_r_max)) that the oracle meets at the lower edge, center, and upper edge of every bin? Procedure from Dami, recorded in the project notes section 7.
+- Result: 11 unique loads (bin edges 0.005, 0.01256, 0.03155, 0.07924, 0.1991, 0.5 kg·m² plus 5 centers). Trace: T_r 0.0900 and 0.0945 fail at 0.3155 and 0.5. Steps 0.0992, 0.1042, 0.1094, 0.1149, and 0.1206 fail only at 0.5. All 11 pass at 0.1266. The binding load is 0.5 kg·m², the upper edge of the heaviest bin. Reference spec, one step looser: T_r_max 0.1330 s, T_s_max 0.400 s (the 2·T_r rule never binds), OS_max 0.13, A 0.57 rad. 93 s on 8 workers. Outputs: experiments/results/m3_b2_reference_search.csv (per step and load), m3_b2_reference_spec.yaml.
+- Next step: build the B2 table (worst-case oracle per bin) for this spec, after the gain-range check and B1.
+
 ## 2026-10-26  M3: B4 oracle budget check (default vs larger budget)
 - Commit: 55efdd8 (run from the working tree on parent 8387e3b; the code was committed unchanged as 55efdd8)
 - Config: configs/baselines.yaml (A: pop 16, 60 gens, 3 restarts; B: pop 32, 100 gens, 5 restarts; sigma0 0.3, m_cap 1), plant/specs/rewards defaults

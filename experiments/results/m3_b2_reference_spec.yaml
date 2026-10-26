@@ -1,0 +1,10 @@
+commit: ff4f4c8
+seed: 0
+first_pass_T_r_max: 0.12663903803906254
+binding_loads:
+- 0.5
+reference_spec:
+  T_r_max: 0.13297098994101567
+  T_s_max: 0.4
+  OS_max: 0.13
+  A: 0.57
