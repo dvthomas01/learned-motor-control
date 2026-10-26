@@ -26,6 +26,7 @@ exact versions the M0 tests passed with.
 ```bash
 .venv/bin/pytest                      # full test suite
 .venv/bin/python -m gaingen.config    # derived quantities from configs/plant.yaml
+.venv/bin/python -m gaingen.specs     # spec sampling ranges derived from configs/specs.yaml + plant
 .venv/bin/python scripts/check_metrics.py 30   # metrics at min/nominal/max load, writes figures/m1_metrics_check.png
 ```
 
@@ -98,6 +99,8 @@ src/gaingen/plant.py   two-mass dynamics and RK4 (Numba kernels)
 src/gaingen/controller.py  discrete PID and the normalized-gain mapping
 src/gaingen/sim.py     batch step-response simulation
 src/gaingen/metrics.py step-response metrics (t_r, t_s, OS, e_ss, flags, current)
+src/gaingen/specs.py   spec ranges (derived from the plant), feasibility, seeded sampling
+configs/specs.yaml     spec-range rules and chosen bounds (PLACEHOLDERs flagged)
 scripts/               sanity-check scripts
 tests/                 pytest suite
 experiments/LOG.md     one entry per training or evaluation run
