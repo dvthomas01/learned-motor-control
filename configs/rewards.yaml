@@ -1,0 +1,29 @@
+# Rewards (the project notes sections 6.2 and 6.3). Ask Dami before changing any definition.
+#
+# r_fail is not set here. It is computed as (reward floor of the active variant) - 1,
+# so a diverged or unsettled run always scores below every settled run:
+#   pass_fail: floor 0                     -> r_fail = -1
+#   graded:    floor -sum(weights) * v_cap -> r_fail = -9 with the defaults
+# The overshoot denominator floor comes from configs/specs.yaml (overshoot.floor).
+
+spec_envelope:
+  variant: pass_fail        # pass_fail or graded
+  # Graded only. Fixed defaults, never tuned (the envelope reward gets no tuning budget).
+  weights:                  # order: rise, settle, overshoot, steady_state
+    rise: 1.0
+    settle: 1.0
+    overshoot: 1.0
+    steady_state: 1.0
+  v_cap: 2.0
+
+# Baseline B3: dense, hand-weighted, spec-normalized. Kept deliberately different from
+# the envelope reward: a dense IAE term that is not a spec, and no hinge at the target,
+# so it keeps rewarding improvement past the spec.
+#   r = -(w_iae * IAE / (|A| T_r_max) + w_os * OS / max(OS_max, floor) + w_ts * t_s / T_s_max)
+# Weights are hand-picked on the nominal load with a small fixed budget on the
+# validation split only (M5). Every setting tried goes in experiments/LOG.md.
+hand_shaped:
+  w_iae: 1.0                # PLACEHOLDER until M5
+  w_os: 1.0                 # PLACEHOLDER until M5
+  w_ts: 1.0                 # PLACEHOLDER until M5
+  diverged_penalty: -10.0   # reward for a diverged run. PLACEHOLDER until M5
