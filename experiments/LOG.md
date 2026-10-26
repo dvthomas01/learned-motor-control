@@ -14,6 +14,22 @@ Template:
 - Next step:
 ```
 
+## 2026-10-26  M3: B4 oracle budget check (default vs larger budget)
+- Commit: 55efdd8 (run from the working tree on parent 8387e3b; the code was committed unchanged as 55efdd8)
+- Config: configs/baselines.yaml (A: pop 16, 60 gens, 3 restarts; B: pop 32, 100 gens, 5 restarts; sigma0 0.3, m_cap 1), plant/specs/rewards defaults
+- Seeds: scripts/m3_oracle_budget_check.py --seed 0, 200 cases (sample_specs + log-uniform loads over the full training range), each case's CMA-ES seeded from the same per-case seed for A and B
+- Question: Is budget A enough? Dami's rule: fewer than 1% of cases may flip pass/fail between A and B.
+- Result: 0 of 200 flips. Both budgets find 71.5% of random cases oracle-feasible. On cases both pass, the median objective gain from B is 0.0000 (max 0.129). Mean wall time per case on 8 single-thread workers: A 5.5 s, B 32.3 s. Output: experiments/results/m3_oracle_budget.csv.
+- Next step: use budget A for B4 and B2. The gain-range check and B1 come next.
+
+## 2026-10-26  M3: B4 light-load check
+- Commit: 55efdd8 (same note as above)
+- Config: configs/baselines.yaml budget A; specs "loose" (T_r 0.4, T_s 1.0, OS 0.25) and "reference" (T_r 0.09, T_s 0.4, OS 0.13, from configs/baselines.yaml)
+- Seeds: scripts/m3_light_load_check.py --seed 0
+- Question: Is e_ss <= 1% of A reachable at the min, nominal, and max training loads for A in {0.2, 0.4, 0.57, 0.8, 1.6} rad, and how much K_i does it need?
+- Result: Under the loose spec, all 15 cases pass, with e_ss/A <= 0.17%. K_i is mostly near its "off" end; the only bound hit is K_i at the lower bound (nominal, A 0.2). The friction deadband tau_c/(K_t K_p) reaches 4.4x e_ss_max, yet e_ss still goes to about 0. Check: with K_i = 0 exactly, the error creeps from 0.17% at 0.5 s to 0.01% at 2 s. The tanh friction has no breakaway, so near zero speed it acts as viscous damping (tau_c/omega_eps = 0.05 N·m·s/rad, motor side). The deadband never appears, so the derived A lower bound is conservative under this model. Plant not changed. Under the reference spec, all min-load and nominal-load cases pass. At the max load (0.5 kg·m²), it fails for A >= 0.4, including the reference A of 0.57 (best t_r 0.121 s against 0.09 s), so the current limit bounds the rise time. Output: experiments/results/m3_light_load.csv.
+- Next step: B2 is blocked by Dami's rule (the reference spec must be oracle-feasible in every bin), pending his decision. Ask whether a stiction model (behind a flag) is wanted.
+
 ## 2026-10-26  Reward-definition change: r_fail below the variant floor
 - Commit: de9d6d8
 - Config: configs/rewards.yaml (new), configs/specs.yaml (overshoot floor)
