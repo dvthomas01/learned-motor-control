@@ -19,8 +19,13 @@ oracle:
 gain_table:
   n_bins: 5            # log spaced over the training load range
   # Center of the spec ranges (Dami 2026-10-26). PLACEHOLDER: follows specs.yaml ranges.
+  # The center T_r_max is infeasible at the heaviest bin, so the reference T_r_max
+  # comes from rise_search below; T_s_max = max(center T_s_max, settle_to_rise_ratio * T_r_max).
   reference_spec:
-    T_r_max: 0.09      # s
+    T_r_max: 0.09      # s, search start
     T_s_max: 0.4       # s
     OS_max: 0.13
     A: 0.57            # rad
+  rise_search:
+    step_ratio: 1.05   # T_r_max multiplied by this per step
+    extra_steps: 1     # steps looser than the first all-pass T_r_max, for margin
