@@ -57,6 +57,7 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
         def __init__(self):
             super().__init__()
             self._last_block = 0
+            self._last_eval_t = None
             self.best_feasible = -1.0
             self.best_all = float("nan")
             self.eval_path = out_dir / "eval.csv"
@@ -75,6 +76,9 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
             return True
 
         def eval_now(self, t: int) -> None:
+            if self._last_eval_t == int(t):
+                return
+            self._last_eval_t = int(t)
             passed = evaluate_policy(self.model, cfg, rcfg, specs, J_L, obs)
             n_all = int(passed.sum())
             n_feas = int(passed[feasible].sum())
@@ -152,11 +156,17 @@ def plot_curves(train_cfg, commit: str) -> Path:
         series = []
         for seed in train_cfg["seeds"]:
             path = ROOT / train_cfg["out_dir"] / variant / f"seed{seed}" / "eval.csv"
+            if not path.exists():
+                continue
             rows = list(csv.DictReader(l for l in path.open() if not l.startswith("#")))
+            if not rows:
+                continue
             t = np.array([int(r["timestep"]) for r in rows])
             y = np.array([float(r["success_feasible"]) for r in rows])
             series.append((t, y))
             ax.plot(t, y, color=colors[variant], alpha=0.35, lw=1)
+        if not series:
+            continue
         t0 = series[0][0]
         mean = np.mean([np.interp(t0, t, y) for t, y in series], axis=0)
         ax.plot(t0, mean, color=colors[variant], lw=2, label=variant.replace("_", "/"))
