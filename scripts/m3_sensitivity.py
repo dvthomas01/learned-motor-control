@@ -158,7 +158,6 @@ def main() -> None:
     reference = Specs(**{k: np.array([ref[k]]) for k in ("T_r_max", "T_s_max", "OS_max", "A")},
                       e_ss_max=np.array([spec_cfg.e_ss_fraction * ref["A"]]))
     build_seq, check_seq = np.random.SeedSequence(args.seed).spawn(2)
-    os.environ["NUMBA_NUM_THREADS"] = str(args.workers)
     table, b2_results = build_table(cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, reference, g.n_bins,
                                     np.random.default_rng(build_seq))
     table.save(out_dir / "b2_table.yaml", meta={"variant": args.variant, "commit": commit,
