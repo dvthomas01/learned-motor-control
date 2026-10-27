@@ -23,6 +23,7 @@ import cma
 import numpy as np
 import yaml
 
+from gaingen.baselines.zn import linear_zn_config, pid_closed_loop_radius
 from gaingen.config import Config, _get, _positive
 from gaingen.controller import gains_from_normalized, normalized_from_gains
 from gaingen.metrics import StepMetrics, metrics_from_response
@@ -119,6 +120,7 @@ def rule_action(cfg: Config, J_L: float, bandwidth: float) -> np.ndarray:
 def evaluate(
     actions: np.ndarray, specs: Specs, loads: np.ndarray, cfg: Config, rcfg: RewardConfig, m_cap: float,
     rng: np.random.Generator | None = None,
+    require_linear_stability: bool = False,
 ) -> tuple[np.ndarray, StepMetrics]:
     """Objective (n_actions, n_loads) and metrics (rows action-major) for one spec at every load."""
     n_a, n_l = len(actions), len(loads)
@@ -127,7 +129,12 @@ def evaluate(
     rows = specs_repeat(specs, n_a * n_l)
     resp = simulate_step(gains, J_L, rows.A, cfg, rng)
     m = metrics_from_response(resp, rows.A, cfg)
-    return oracle_objective(m, rows, rcfg, m_cap).reshape(n_a, n_l), m
+    obj = oracle_objective(m, rows, rcfg, m_cap).reshape(n_a, n_l)
+    if require_linear_stability:
+        lin = linear_zn_config(cfg)
+        rad = np.array([pid_closed_loop_radius(lin, float(J), g) for J, g in zip(J_L, gains)])
+        obj = np.where(rad.reshape(n_a, n_l) >= 1.0, np.minimum(obj, 0.0), obj)
+    return obj, m
 
 
 def specs_repeat(specs: Specs, n: int) -> Specs:
@@ -146,6 +153,7 @@ def tune(
     m_cap: float,
     budget: OracleBudget,
     rng: np.random.Generator,
+    require_linear_stability: bool = False,
 ) -> OracleResult:
     """Best gains for one spec, scored by the worst of `loads` (kg·m²).
 
@@ -172,7 +180,8 @@ def tune(
         r_best = -np.inf
         while not es.stop():
             X = np.clip(np.asarray(es.ask()), -1.0, 1.0)
-            obj = evaluate(X, specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None)[0].min(axis=1)
+            obj = evaluate(X, specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None,
+                           require_linear_stability)[0].min(axis=1)
             n_evals += len(X)
             es.tell(list(X), list(-obj))
             i = int(np.argmax(obj))
@@ -183,7 +192,8 @@ def tune(
             if r_best >= target:
                 break
         restart_best.append(r_best)
-    per_load, m = evaluate(best_a[None], specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None)
+    per_load, m = evaluate(best_a[None], specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None,
+                          require_linear_stability)
     per_load = per_load[0]
     return OracleResult(
         action=best_a,

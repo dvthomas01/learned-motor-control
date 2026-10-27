@@ -69,6 +69,7 @@ def simulate_step(
     y, y_meas, i_cmd, x_final = _simulate_kernel(
         gains, J_L, r, noise, sensor.noise, quant_res, pack(p),
         sim.dt_control, sim.dt_sub, sim.substeps, cfg.controller.N_d, i_limit, n,
+        cfg.controller.feedback == "motor",
     )
     return StepResponse(
         t=np.arange(n) * sim.dt_control,
@@ -81,7 +82,7 @@ def simulate_step(
 
 
 @njit(cache=True, parallel=True)
-def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, substeps, N_d, i_limit, n):
+def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, substeps, N_d, i_limit, n, motor_feedback):
     batch = J_L.shape[0]
     y = np.empty((batch, n))
     y_meas = np.empty((batch, n))
@@ -94,7 +95,7 @@ def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, 
         deriv = 0.0
         y_prev = 0.0
         for k in range(n):
-            meas = x2
+            meas = x0 / p.N if motor_feedback else x2
             if quant_res > 0.0:
                 meas = np.round(meas / quant_res) * quant_res
             if use_noise:

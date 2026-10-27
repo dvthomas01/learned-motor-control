@@ -1,0 +1,42 @@
+variant: omega_eps_x4
+commit: 54821d5
+seed: 0
+omega_eps: 4.0
+c_s: 0.5
+substeps: 10
+flips_to_fail: 0
+flips_to_pass: 0
+oracle_feasible_rate: 0.715
+flips_vs_default: 0
+b2_bins_passed: 5
+b2_reference_grid_pass_rate: 0.94
+b2_near_reference_pass_rate: 0.91
+b2_gains:
+- - 171.14278693447025
+  - 0.26508826602762436
+  - 2.430943913385641
+- - 104.55158683567778
+  - 0.0021533466200712938
+  - 2.025133778273301
+- - 88.15556045136367
+  - 0.013575955278223717
+  - 2.3288596328798588
+- - 104.96996153889475
+  - 0.005928946789026403
+  - 3.5443709182997636
+- - 187.66493320096168
+  - 0.0011337522698311527
+  - 8.408351719722095
+linear_unstable_oracle_all: 0.995
+linear_unstable_oracle_passed: 0.993006993006993
+linear_radius_oracle_passed_median: 1.0243618872618465
+linear_unstable_b2: 0.8666666666666667
+light_load_passed: 26
+light_load_cases: 30
+creep_t_in_band_median: 0.14450000000000002
+creep_t_in_band_max: 0.587
+creep_late: 0
+creep_t_in_band_max_min: 0.151
+creep_t_in_band_max_nominal: 0.298
+creep_t_in_band_max_max: 0.587
+seconds: 359.7369251246564

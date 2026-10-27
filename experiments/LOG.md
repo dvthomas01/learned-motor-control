@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-26  M3: stability sensitivity study (no defaults changed)
+- Commit: working tree on 54821d5 (helpers: variant_config, motor feedback flag defaulting to output, oracle require_linear_stability; plant.yaml default still output, 10 substeps)
+- Config: configs/baselines.yaml stability_study (omega_eps x 0.25/0.5/2/4, c_s x 0.5/2, n 200, seed 0). Smaller omega_eps raises substeps so friction stiffness stays < 1 (21 and 11 vs 10).
+- Seeds: same 200 cases and per-case CMA seeds as m3_gain_range_check.py --seed 0
+- Question: How much do oracle feasibility, B2, and frictionless linear instability depend on omega_eps and c_s? What does requiring linear stability cost? Does motor-side feedback change the picture? Is B2's tiny K_i doing the e_ss work, or is it creep?
+- Result: Tanh slope at rest, output side, is N² tau_c / omega_eps = 125 N·m·s/rad (confirmed). Oracle feasible rate stays 70.0–71.5% across all omega_eps and c_s (default 71.5%); pass/fail flips vs default are 0–3 of 200. Frictionless spectral radius ≥ 1 remains ~99% of oracle gains and 87% of B2 (lo, center, hi); c_s x0.5 makes all 15 B2 points unstable. Constrained oracle (must have radius < 1): feasible 67.5% (8 losses, no gains), passing gains smaller (median K_p 78 vs 197, K_d 1.77 vs 3.04), 0% of passers unstable. Motor-side feedback: same 71.5% feasible, 0 flips, but only 48.5% have radius ≥ 1; median K_p 779, K_d 17.6. Light-load creep: 15/15 pass at every omega_eps; median time to stay in the 1% band 0.13–0.15 s, none after 1.7 s. Default B2 on the 50-load reference grid: 48/50 with the table gains, and 48/50 with K_i set to 0; bins 0–3 have K_i 0.017–0.050, so e_ss is met by creep, not integral action. Outputs: experiments/results/m3_stability_study_summary.csv, _cases.csv, _creep.csv.
+- Next step: stop and wait for Dami. Defaults unchanged.
+
 ## 2026-10-26  M3: linear closed-loop stability of oracle gains (diagnostic)
 - Commit: 64b5a4f
 - Config: plant defaults; for the linear plant, saturation and Coulomb friction off (as in B1). Variant: friction replaced by its tanh slope at rest (b_m + tau_c/omega_eps).

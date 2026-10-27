@@ -16,6 +16,13 @@ oracle:
     max_generations: 100
     restarts: 5
 
+# Study only (Dami 2026-10-26). Does not change plant.yaml or the default oracle.
+stability_study:
+  omega_eps_factors: [0.25, 0.5, 2.0, 4.0]
+  c_s_factors: [0.5, 2.0]
+  n_cases: 200
+  seed: 0
+
 zn:
   # Classic closed-loop Ziegler-Nichols PID rule: K_p = kp K_u, K_i = ki K_u / T_u, K_d = kd K_u T_u.
   rule:

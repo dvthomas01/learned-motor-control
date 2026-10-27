@@ -146,11 +146,13 @@ def build_table(
     reference: Specs,
     n_bins: int,
     rng: np.random.Generator,
+    require_linear_stability: bool = False,
 ) -> tuple[GainTable, list[OracleResult]]:
     """Tune each bin with the oracle, scored by its worst of lower edge, center, upper edge."""
     lo, center, hi = bin_loads(cfg, n_bins)
     results = [
-        tune(reference, np.array([lo[b], center[b], hi[b]]), cfg, spec_cfg, rcfg, m_cap, budget, rng)
+        tune(reference, np.array([lo[b], center[b], hi[b]]), cfg, spec_cfg, rcfg, m_cap, budget, rng,
+             require_linear_stability)
         for b in range(n_bins)
     ]
     table = GainTable(edges=np.append(lo, hi[-1]), gains=np.array([r.gains for r in results]))

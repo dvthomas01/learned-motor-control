@@ -22,10 +22,11 @@ import yaml
 from scipy.linalg import expm
 from scipy.optimize import brentq
 
-from gaingen.baselines.oracle import DEFAULT_BASELINES_PATH
 from gaingen.config import Config, _get, _positive
 from gaingen.plant import derivatives
 from gaingen.sim import simulate_step
+
+DEFAULT_BASELINES_PATH = Path(__file__).resolve().parents[3] / "configs" / "baselines.yaml"
 
 
 @dataclass(frozen=True)
@@ -77,7 +78,11 @@ def linear_plant(lin: Config, J_L: float) -> tuple[np.ndarray, np.ndarray, np.nd
     J = np.full(4, J_L)
     A = derivatives(np.eye(4), np.zeros(4), J, lin.plant).T
     B = derivatives(np.zeros((1, 4)), np.ones(1), J[:1], lin.plant)[0]
-    return A, B, np.array([0.0, 0.0, 1.0, 0.0])
+    if lin.controller.feedback == "motor":
+        C = np.array([1.0 / lin.plant.N, 0.0, 0.0, 0.0])
+    else:
+        C = np.array([0.0, 0.0, 1.0, 0.0])
+    return A, B, C
 
 
 def discretize(lin: Config, J_L: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

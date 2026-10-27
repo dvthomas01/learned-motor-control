@@ -46,6 +46,7 @@ sim:
 
 controller:
   N_d: 20.0             # derivative filter coefficient, filter time constant = (K_d / K_p) / N_d
+  feedback: output      # output = theta_L (default); motor = theta_m / N (study flag only)
 
 # Gain ranges are derived from the plant, not set by hand (see gaingen.config).
 # Rigid-body approximation: J_tot = J_L + J_m * N^2, output torque per amp K_t * N * eta.

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -96,9 +96,15 @@ class SimParams:
         return int(round(self.horizon_s * self.control_rate_hz))
 
 
+FEEDBACK_OUTPUT = "output"
+FEEDBACK_MOTOR = "motor"
+FEEDBACK_MODES = (FEEDBACK_OUTPUT, FEEDBACK_MOTOR)
+
+
 @dataclass(frozen=True)
 class ControllerParams:
     N_d: float  # derivative filter coefficient
+    feedback: str = FEEDBACK_OUTPUT  # "output" = theta_L; "motor" = theta_m / N (study flag)
 
 
 @dataclass(frozen=True)
@@ -208,7 +214,11 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> Config:
         substeps=int(_positive(raw, "sim", "substeps")),
         horizon_s=_positive(raw, "sim", "horizon_s"),
     )
-    controller = ControllerParams(N_d=_positive(raw, "controller", "N_d"))
+    ctrl_block = raw.get("controller") if isinstance(raw.get("controller"), dict) else {}
+    feedback = ctrl_block.get("feedback", FEEDBACK_OUTPUT)
+    if feedback not in FEEDBACK_MODES:
+        raise ValueError(f"controller.feedback must be one of {FEEDBACK_MODES}, got {feedback!r}")
+    controller = ControllerParams(N_d=_positive(raw, "controller", "N_d"), feedback=feedback)
     rule = GainRangeRule(
         bandwidth_min=_positive(raw, "gain_ranges", "bandwidth_min"),
         bandwidth_max=_positive(raw, "gain_ranges", "bandwidth_max"),
@@ -232,6 +242,38 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> Config:
 def friction_stiffness(plant: PlantParams, sim: SimParams) -> float:
     """dt * (tau_c / omega_eps) / J_m, the RK4 step size relative to the friction slope."""
     return sim.dt_sub * (plant.tau_c / plant.omega_eps) / plant.J_m
+
+
+def friction_slope_output(plant: PlantParams) -> float:
+    """Near-zero tanh slope reflected to the output, N·m·s/rad: N² tau_c / omega_eps."""
+    return plant.N**2 * plant.tau_c / plant.omega_eps
+
+
+def substeps_for_stiffness(plant: PlantParams, sim: SimParams) -> int:
+    """Smallest substep count at or above sim.substeps with friction stiffness strictly below the limit."""
+    need = sim.dt_control * (plant.tau_c / plant.omega_eps) / plant.J_m / FRICTION_STIFFNESS_LIMIT
+    return max(sim.substeps, math.floor(need) + 1)
+
+
+def variant_config(
+    cfg: Config,
+    omega_eps_factor: float = 1.0,
+    c_s_factor: float = 1.0,
+    feedback: str | None = None,
+) -> Config:
+    """Study-only plant/controller variant. Does not write plant.yaml. Stiffness stays below the limit."""
+    if omega_eps_factor <= 0 or c_s_factor <= 0:
+        raise ValueError("variant factors must be positive")
+    plant = replace(cfg.plant, omega_eps=cfg.plant.omega_eps * omega_eps_factor, c_s=cfg.plant.c_s * c_s_factor)
+    sub = substeps_for_stiffness(plant, cfg.sim)
+    sim = replace(cfg.sim, substeps=sub)
+    stiffness = friction_stiffness(plant, sim)
+    if stiffness >= FRICTION_STIFFNESS_LIMIT:
+        raise ValueError(f"variant stiffness {stiffness:.3g} is not below {FRICTION_STIFFNESS_LIMIT}")
+    ctrl = cfg.controller if feedback is None else replace(cfg.controller, feedback=feedback)
+    if ctrl.feedback not in FEEDBACK_MODES:
+        raise ValueError(f"controller.feedback must be one of {FEEDBACK_MODES}, got {ctrl.feedback!r}")
+    return replace(cfg, plant=plant, sim=sim, controller=ctrl)
 
 
 def _check_consistency(plant: PlantParams, load: LoadRange, sim: SimParams, rule: GainRangeRule) -> None:

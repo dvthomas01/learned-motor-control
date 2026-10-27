@@ -1,0 +1,34 @@
+variant: c_s_x2
+commit: 54821d5
+seed: 0
+omega_eps: 1.0
+c_s: 1.0
+substeps: 10
+flips_to_fail: 1
+flips_to_pass: 0
+oracle_feasible_rate: 0.71
+flips_vs_default: 1
+b2_bins_passed: 5
+b2_reference_grid_pass_rate: 0.96
+b2_near_reference_pass_rate: 0.915
+b2_gains:
+- - 222.68095346605654
+  - 22.720625743433573
+  - 3.1736757416920343
+- - 181.21239561411093
+  - 1.4676160295140097
+  - 3.1160351775293225
+- - 130.2755474869108
+  - 0.0068299004746750075
+  - 3.0072639455071593
+- - 148.3326167938809
+  - 0.016630235800359387
+  - 4.7480998855290215
+- - 852.8988607080562
+  - 0.048858991025165804
+  - 37.308318822493376
+linear_unstable_oracle_all: 0.985
+linear_unstable_oracle_passed: 0.9929577464788732
+linear_radius_oracle_passed_median: 1.0293030309423852
+linear_unstable_b2: 0.8666666666666667
+seconds: 228.36609462462366
