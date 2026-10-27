@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-27  correction: stability margin 1e-9, drop integrator at K_i = 0
+- Commit: (this change; corrects dbf5650)
+- Config: configs/plant.yaml `stability.radius_margin: 1e-9` (was 1e-6). Plant parameter defaults unchanged.
+- Seeds: none (definition correction)
+- Question: The 1e-6 margin was flagging slow but stable integrator poles (K_i ≈ 0.02, K_p ≈ 50–100 → pole about 1 − 2e-7 to 4e-7). K_i = 0 PD was failing on a disconnected pole at 1.
+- Result: Margin is numerical only (1e-9). K_i == 0 drops the integrator from the closed-loop matrix (same as the study's pid_closed_loop_radius). Tests: small-K_i PI passes, K_i = 0 PD passes, B2 bin-2 high-gain case still fails.
+- Next step: rerun oracle 200, light-load, ZN R, and B2 under the corrected check.
+
 ## 2026-10-27  study rerun under stability-as-pass
 - Commit: dbf5650 (definition); results on that commit
 - Config: plant defaults unchanged; `stability.radius_margin` 1e-6; oracle budget A; B2 search/table as in baselines.yaml
