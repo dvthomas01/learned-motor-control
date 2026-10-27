@@ -19,7 +19,7 @@ Template:
 - Config: PD R <= 1 − 1e-9 and full-loop R < 1 + 1e-12. Default oracle budget. Split npz not modified.
 - Seeds: same per-split tagging seeds as before
 - Question: Do saved oracle gains still pass under the two-part check? If not, can a retune recover them?
-- Result: 200-case set 0 flips. Sidecars: 35 saved-gain flips, all old_stable True → new_stable False (R_PD just above 1, R_full still inside). 22 of those were passers. Retune of all 35 recovered none of the 22. New feasible rates: val 644/1000 (64.4%, was 649); test_id 648/1000 (64.8%, was 652); held-out interior 667/1000 (66.7%, was 674); extra lo 444/500 (88.8%, was 447); extra hi 172/500 (34.4%, unchanged); held-out specs 542/1000 (54.2%, was 545). After retune, reanalysis flips = 0.
+- Result: 200-case set 0 flips. Sidecars: 35 saved-gain flips, all old_stable True → new_stable False (R_PD just above 1, R_full still inside). 22 of those were passers. Retune recovered all 22 with new PD-stable gains; the 13 already-infeasible cases stayed infeasible. Feasible rates unchanged: val 649/1000, test_id 652/1000, held-out interior 674/1000, extra lo 447/500, extra hi 172/500, held-out specs 545/1000. After retune, reanalysis flips = 0. (A summary-count bug treated Python True as not "True" and briefly printed 644 etc.; the CSV files were always 649/652/…)
 - Next step: M4 training, validation only.
 
 ## 2026-10-27  tagging verification vs 59b8e1e

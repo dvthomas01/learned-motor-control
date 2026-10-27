@@ -35,7 +35,7 @@ def load_validation(cfg, spec_cfg):
     specs = Specs(**{k: np.asarray(data[k]) for k in ("T_r_max", "T_s_max", "OS_max", "A", "e_ss_max")})
     J_L = np.asarray(data["J_L"])
     obs = normalize_context(specs, J_L, spec_cfg, cfg)
-    feasible = np.array([r["passed"] == "True" for r in rows])
+    feasible = np.array([str(r["passed"]) == "True" for r in rows])
     if not np.any(feasible):
         raise RuntimeError("validation split has no oracle-feasible cases")
     return specs, J_L, obs, feasible

@@ -133,7 +133,7 @@ def tag_split(name: str, seed: int, workers: int, commit: str, retry: set[int] |
     else:
         rows = list(csv.DictReader(l for l in out.open() if not l.startswith("#")))
     elapsed = time.perf_counter() - t0
-    n_pass = sum(r["passed"] == "True" for r in rows)
+    n_pass = sum(str(r["passed"]) == "True" for r in rows)
     print(f"  {name} feasible {n_pass}/{len(rows)} ({n_pass / len(rows):.1%}) in {elapsed:.0f} s", flush=True)
     return {"n": len(rows), "feasible": n_pass, "rate": n_pass / len(rows), "seconds": elapsed}
 

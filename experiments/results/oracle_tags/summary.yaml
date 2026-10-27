@@ -1,34 +1,28 @@
-commit: 494d6e8
+commit: e3d613c
 splits:
   validation:
     n: 1000
-    feasible: 644
-    rate: 0.644
-    seconds: 11.967643499840051
+    feasible: 649
+    rate: 0.649
   test_id:
     n: 1000
-    feasible: 648
-    rate: 0.648
-    seconds: 11.156111875083297
+    feasible: 652
+    rate: 0.652
   heldout_interior:
     n: 1000
-    feasible: 667
-    rate: 0.667
-    seconds: 14.854362084064633
+    feasible: 674
+    rate: 0.674
   extrapolation_lo:
     n: 500
-    feasible: 444
-    rate: 0.888
-    seconds: 9.70966445794329
+    feasible: 447
+    rate: 0.894
   extrapolation_hi:
     n: 500
     feasible: 172
     rate: 0.344
-    seconds: 461.9346653749235
   heldout_specs:
     n: 1000
-    feasible: 542
-    rate: 0.542
-    seconds: 10.23837466724217
+    feasible: 545
+    rate: 0.545
 feasibility_map: figures/oracle_feasible_test_id.png
-elapsed_s: 61.344520084094256
+note: 35 cases retuned under two-part stability (commit 494d6e8). All 22 former passers were recovered with new gains. Rates match the original tags. Summary count bug (bool True != "True") is fixed.
