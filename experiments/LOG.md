@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-27  study rerun under stability-as-pass
+- Commit: dbf5650 (definition); results on that commit
+- Config: plant defaults unchanged; `stability.radius_margin` 1e-6; oracle budget A; B2 search/table as in baselines.yaml
+- Seeds: `--seed 0`, same 200 cases as m3_gain_range_check.py
+- Question: With frictionless linear stability required to pass, what are oracle feasibility, B2's reference spec and table, ZN's R, and light-load e_ss reachability?
+- Result: Oracle 134/200 (67.0%) feasible; passer median (K_p, K_i, K_d) = (73.1, 0.427, 1.78); 3/200 cases hit a gain bound, none of them passers. B2 reference spec unchanged: T_r 0.1330 s, T_s 0.400 s, OS 0.13, A 0.57, binding load 0.5 kg·m². The table itself is weak: only bin 0 finds one gain set stable at all three bin loads (1/5 bins); 14/50 on the reference grid; near-reference B2 20.5% (19.8% on oracle-feasible). ZN R = 0.9875 / 0.9979 / 1.0024 at min/nominal/max (unstable at max); near-reference ZN 0%. Light-load: 25/30 official passes (all 15 loose; 10/15 on the tight T_r=0.09 reference). e_ss ≤ 1% is reachable at min, nominal, and max across the A grid. With K_i=0, e_ss ≤ 1% still holds 30/30, but official pass is 0/30 because the integrator pole at 1 is not stable. Outputs: experiments/results/m3_stable_*.
+- Next step: report to Dami. No real training. Splits remain a proposal only.
+
 ## 2026-10-27  reward definition: frictionless linear stability is required to pass
 - Commit: (this change; study it cites is d454e8c)
 - Config: configs/plant.yaml `stability.radius_margin: 1e-6` (new). Plant parameter defaults unchanged. Output-side feedback remains the default; motor-side stays a config option.

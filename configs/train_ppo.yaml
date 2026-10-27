@@ -1,0 +1,18 @@
+# PPO smoke-test budget. Real training waits for Dami's go; do not treat these
+# as the paper's training hyperparameters.
+seed: 0
+n_envs: 8
+n_steps: 8          # rollout size = n_steps * n_envs; SB3 requires this > 1
+batch_size: 8
+n_epochs: 1
+total_timesteps: 64
+learning_rate: 3.0e-4
+gamma: 1.0          # one-step episodes
+gae_lambda: 1.0
+ent_coef: 0.0
+vf_coef: 0.5
+max_grad_norm: 0.5
+clip_range: 0.2
+policy: MlpPolicy
+tensorboard_log: experiments/tb
+reward: spec        # spec_envelope from rewards.yaml

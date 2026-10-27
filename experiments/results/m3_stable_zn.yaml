@@ -1,0 +1,17 @@
+gains:
+  K_p: 19.302827695602126
+  K_i: 186.20392992594427
+  K_d: 0.5002568382878547
+R:
+  min:
+    J_L: 0.005
+    radius: 0.9874829937598097
+    stable: true
+  nominal:
+    J_L: 0.05
+    radius: 0.9978517781261462
+    stable: true
+  max:
+    J_L: 0.5
+    radius: 1.0023998918246826
+    stable: false
