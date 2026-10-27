@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-27  two-part stability refinement; retag flipped cases
+- Commit: 494d6e8 (definition); tags rewritten on that hash
+- Config: PD R <= 1 − 1e-9 and full-loop R < 1 + 1e-12. Default oracle budget. Split npz not modified.
+- Seeds: same per-split tagging seeds as before
+- Question: Do saved oracle gains still pass under the two-part check? If not, can a retune recover them?
+- Result: 200-case set 0 flips. Sidecars: 35 saved-gain flips, all old_stable True → new_stable False (R_PD just above 1, R_full still inside). 22 of those were passers. Retune of all 35 recovered none of the 22. New feasible rates: val 644/1000 (64.4%, was 649); test_id 648/1000 (64.8%, was 652); held-out interior 667/1000 (66.7%, was 674); extra lo 444/500 (88.8%, was 447); extra hi 172/500 (34.4%, unchanged); held-out specs 542/1000 (54.2%, was 545). After retune, reanalysis flips = 0.
+- Next step: M4 training, validation only.
+
 ## 2026-10-27  tagging verification vs 59b8e1e
 - Commit: (this commit)
 - Config: oracle-dependent files only (plant, controller, sim, metrics, specs, rewards, stability, oracle)

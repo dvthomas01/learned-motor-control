@@ -1,25 +1,25 @@
-commit: 11d83db
+commit: 494d6e8
 splits:
   validation:
     n: 1000
-    feasible: 649
-    rate: 0.649
-    seconds: 1016.3799345828593
+    feasible: 644
+    rate: 0.644
+    seconds: 11.967643499840051
   test_id:
     n: 1000
-    feasible: 652
-    rate: 0.652
-    seconds: 1022.0263672922738
+    feasible: 648
+    rate: 0.648
+    seconds: 11.156111875083297
   heldout_interior:
     n: 1000
-    feasible: 674
-    rate: 0.674
-    seconds: 889.8045616252348
+    feasible: 667
+    rate: 0.667
+    seconds: 14.854362084064633
   extrapolation_lo:
     n: 500
-    feasible: 447
-    rate: 0.894
-    seconds: 456.6540679587051
+    feasible: 444
+    rate: 0.888
+    seconds: 9.70966445794329
   extrapolation_hi:
     n: 500
     feasible: 172
@@ -27,8 +27,8 @@ splits:
     seconds: 461.9346653749235
   heldout_specs:
     n: 1000
-    feasible: 545
-    rate: 0.545
-    seconds: 1027.2764820000157
+    feasible: 542
+    rate: 0.542
+    seconds: 10.23837466724217
 feasibility_map: figures/oracle_feasible_test_id.png
-elapsed_s: 4878.437491000164
+elapsed_s: 61.344520084094256
