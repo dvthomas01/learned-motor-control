@@ -32,7 +32,7 @@ from gaingen.metrics import StepMetrics, metrics_from_response
 from gaingen.rewards import RewardConfig, passes, r_fail, spec_reward
 from gaingen.sim import simulate_step
 from gaingen.specs import SpecConfig, Specs
-from gaingen.stability import closed_loop_radii, is_stable
+from gaingen.stability import ClosedLoopRadii, closed_loop_radii, is_stable
 
 DEFAULT_BASELINES_PATH = Path(__file__).resolve().parents[3] / "configs" / "baselines.yaml"
 X0_LIMIT = 0.999  # keep start points strictly inside the CMA-ES bounds
@@ -140,11 +140,13 @@ def evaluate(
     rows = specs_repeat(specs, n_a * n_l)
     resp = simulate_step(gains, J_L, rows.A, cfg, rng)
     m = metrics_from_response(resp, rows.A, cfg)
-    rad = closed_loop_radii(cfg, J_L, gains).reshape(n_a, n_l)
+    rad = closed_loop_radii(cfg, J_L, gains)
+    pd = rad.pd.reshape(n_a, n_l)
+    full = rad.full.reshape(n_a, n_l)
     obj = oracle_objective(m, rows, rcfg, m_cap).reshape(n_a, n_l)
-    stable = is_stable(rad.reshape(-1), cfg).reshape(n_a, n_l)
-    obj = np.where(stable, obj, unstable_search_score(rad, rcfg))
-    return obj, m, rad
+    stable = is_stable(rad, cfg).reshape(n_a, n_l)
+    obj = np.where(stable, obj, unstable_search_score(np.maximum(pd, full), rcfg))
+    return obj, m, ClosedLoopRadii(pd, full)
 
 
 def specs_repeat(specs: Specs, n: int) -> Specs:

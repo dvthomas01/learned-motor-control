@@ -64,10 +64,11 @@ def main() -> None:
                 K_p, K_i, K_d = res.gains
                 db = friction_deadband(cfg, K_p)
                 J = np.array([J_L])
-                radius = float(closed_loop_radii(cfg, J, res.gains[None])[0])
+                rad = closed_loop_radii(cfg, J, res.gains[None])
+                radius = float(rad.full[0])
                 g0 = np.array([[K_p, 0.0, K_d]])
                 m0 = metrics_from_response(simulate_step(g0, J, np.array([A]), cfg), np.array([A]), cfg)
-                rad0 = float(closed_loop_radii(cfg, J, g0)[0])
+                rad0 = closed_loop_radii(cfg, J, g0)
                 rows.append({
                     "spec": spec_name, "T_r_max": T_r, "T_s_max": T_s, "OS_max": OS,
                     "load": load_name, "J_L": J_L, "A": A,
@@ -81,12 +82,12 @@ def main() -> None:
                     "deadband_rad": db, "deadband_over_e_ss_max": db / (spec_cfg.e_ss_fraction * A),
                     "restart_objectives": ";".join(f"{o:.3f}" for o in res.restart_objectives),
                     "n_evals": res.n_evals,
-                    "radius": radius, "stable": bool(is_stable(np.array([radius]), cfg)[0]),
+                    "radius": radius, "stable": bool(is_stable(rad, cfg)[0]),
                     "Ki0_e_ss_over_A": float(m0.e_ss[0] / A),
                     "Ki0_e_ss_ok": bool(m0.e_ss[0] <= spec_cfg.e_ss_fraction * A),
                     "Ki0_spec_pass": bool(passes(m0, s, rcfg)[0]),
-                    "Ki0_radius": rad0, "Ki0_stable": bool(is_stable(np.array([rad0]), cfg)[0]),
-                    "Ki0_passed": bool(passes(m0, s, rcfg, stable=is_stable(np.array([rad0]), cfg))[0]),
+                    "Ki0_radius": float(rad0.full[0]), "Ki0_stable": bool(is_stable(rad0, cfg)[0]),
+                    "Ki0_passed": bool(passes(m0, s, rcfg, stable=is_stable(rad0, cfg))[0]),
                 })
     elapsed = time.perf_counter() - t0
 

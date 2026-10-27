@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-27  tagging verification vs 59b8e1e
+- Commit: (this commit)
+- Config: oracle-dependent files only (plant, controller, sim, metrics, specs, rewards, stability, oracle)
+- Seeds: n/a
+- Question: Did tagging (HEAD 11d83db plus the uncommitted leakage fix) use the same oracle code as 59b8e1e? Was --allow-dirty passed?
+- Result: plant.py, controller.py, sim.py, metrics.py, specs.py, rewards.py, stability.py, and zn.py are identical between 11d83db and 59b8e1e. oracle.py differs in git (unstable_search_score) but that file was already in the dirty tree when tagging ran and is exactly the 59b8e1e version, so the tags were produced with the committed oracle. Tags kept. --allow-dirty was not passed; no dirty-tree guard existed, so none fired. Guard added: `gaingen.runmeta.git_commit` refuses a dirty tree unless `--allow-dirty`.
+- Next step: two-part stability check, then retag the flipped cases.
+
 ## 2026-10-27  oracle_feasible tagging of all saved splits
 - Commit: (this commit; tagging process recorded HEAD 11d83db, working tree had the leakage fix)
 - Config: default oracle budget A; pass = spec envelope AND R ≤ 1 − 1e-9. Split npz files not modified. Sidecars in experiments/results/oracle_tags/.

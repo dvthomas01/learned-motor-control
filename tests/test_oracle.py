@@ -100,8 +100,9 @@ def test_evaluate_unstable_row_uses_the_radius_slope(cfg, rcfg):
     s = _specs(T_r=0.133, T_s=0.4, OS=0.13, A=0.57)
     gains = np.array([[88.19355441661008, 0.033220499921394704, 2.325335445541761]])
     obj, _, rad = evaluate(normalized_from_gains(gains, cfg.gain_ranges), s, np.array([0.05]), cfg, rcfg, 1.0)
-    assert rad[0, 0] > 1.0
-    assert obj[0, 0] == pytest.approx(unstable_search_score(rad[0], rcfg)[0])
+    assert rad.full[0, 0] > 1.0
+    worse = np.maximum(rad.pd, rad.full)
+    assert obj[0, 0] == pytest.approx(unstable_search_score(worse[0], rcfg)[0])
     assert obj[0, 0] < r_fail(replace(rcfg, variant="graded"))
 
 

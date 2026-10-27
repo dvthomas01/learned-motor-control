@@ -43,11 +43,11 @@ def _oracle(args):
 
     res = tune(s, np.array([J_L]), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, np.random.default_rng(seed))
     m = res.metrics
-    radius = float(closed_loop_radii(cfg, np.array([J_L]), res.gains[None])[0])
+    rad = closed_loop_radii(cfg, np.array([J_L]), res.gains[None])
     return {"passed": res.passed, "objective": res.objective, "t_r": float(m.t_r[0]), "t_s": float(m.t_s[0]),
             "overshoot": float(m.overshoot[0]), "e_ss_over_A": float(m.e_ss[0] / g.A),
             "K_p": res.gains[0], "K_i": res.gains[1], "K_d": res.gains[2],
-            "radius": radius, "stable": bool(is_stable(np.array([radius]), cfg)[0])}
+            "radius": float(rad.full[0]), "stable": bool(is_stable(rad, cfg)[0])}
 
 
 def main() -> None:

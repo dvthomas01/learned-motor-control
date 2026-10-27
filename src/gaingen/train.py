@@ -1,7 +1,8 @@
-"""PPO training entry. Smoke-test only until Dami starts real training."""
+"""PPO training entry. Smoke tests use train_ppo.yaml; paper runs use train_m4.yaml."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -9,11 +10,12 @@ import yaml
 
 from gaingen.config import load_config
 from gaingen.env import DEFAULT_REWARDS_PATH
-from gaingen.rewards import load_reward_config
+from gaingen.rewards import VARIANTS, load_reward_config
 from gaingen.specs import DEFAULT_SPECS_PATH, load_spec_config
 from gaingen.vec_env import sb3_vec_env
 
 DEFAULT_TRAIN_PATH = Path(__file__).resolve().parents[2] / "configs" / "train_ppo.yaml"
+DEFAULT_M4_PATH = Path(__file__).resolve().parents[2] / "configs" / "train_m4.yaml"
 
 
 def load_train_config(path: str | Path = DEFAULT_TRAIN_PATH) -> dict:
@@ -23,7 +25,12 @@ def load_train_config(path: str | Path = DEFAULT_TRAIN_PATH) -> dict:
     return raw
 
 
-def make_ppo(train_cfg: dict | None = None, plant_cfg=None):
+def make_ppo(
+    train_cfg: dict | None = None,
+    plant_cfg=None,
+    reward_variant: str | None = None,
+    seed: int | None = None,
+):
     """Build a PPO model on GainGenSB3VecEnv. Caller owns learn()."""
     from stable_baselines3 import PPO
 
@@ -31,14 +38,22 @@ def make_ppo(train_cfg: dict | None = None, plant_cfg=None):
     cfg = plant_cfg if plant_cfg is not None else load_config()
     spec_cfg = load_spec_config(DEFAULT_SPECS_PATH, cfg)
     reward_cfg = load_reward_config(DEFAULT_REWARDS_PATH, spec_cfg)
+    if reward_variant is not None:
+        if reward_variant not in VARIANTS:
+            raise ValueError(f"reward_variant must be one of {VARIANTS}, got {reward_variant!r}")
+        reward_cfg = replace(reward_cfg, variant=reward_variant)
+    seed = int(train_cfg["seed"] if seed is None else seed)
     env = sb3_vec_env(
         int(train_cfg["n_envs"]),
         cfg=cfg,
         spec_cfg=spec_cfg,
         reward_cfg=reward_cfg,
         reward=train_cfg.get("reward", "spec"),
-        seed=int(train_cfg["seed"]),
+        seed=seed,
     )
+    policy_kwargs = {}
+    if "net_arch" in train_cfg:
+        policy_kwargs["net_arch"] = list(train_cfg["net_arch"])
     return PPO(
         train_cfg.get("policy", "MlpPolicy"),
         env,
@@ -53,8 +68,9 @@ def make_ppo(train_cfg: dict | None = None, plant_cfg=None):
         vf_coef=float(train_cfg["vf_coef"]),
         max_grad_norm=float(train_cfg["max_grad_norm"]),
         tensorboard_log=train_cfg.get("tensorboard_log"),
-        seed=int(train_cfg["seed"]),
+        seed=seed,
         verbose=0,
+        policy_kwargs=policy_kwargs or None,
     )
 
 

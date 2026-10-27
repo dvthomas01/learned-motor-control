@@ -3,7 +3,7 @@
 Writes experiments/results/oracle_tags/{split}.csv (full per-case oracle output)
 and experiments/results/oracle_tags/summary.yaml. Resumes a partial CSV.
 
-    python scripts/tag_oracle_feasible.py [--workers 8]
+    python scripts/tag_oracle_feasible.py [--workers 8] [--allow-dirty]
 """
 
 from __future__ import annotations
@@ -11,13 +11,14 @@ from __future__ import annotations
 import argparse
 import csv
 import os
-import subprocess
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import yaml
+
+from gaingen.runmeta import git_commit
 
 ROOT = Path(__file__).resolve().parents[1]
 SPLITS_DIR = ROOT / "experiments" / "splits"
@@ -51,14 +52,14 @@ def _case(args):
     ocfg = load_oracle_config()
     s = Specs(**{k: np.array([v]) for k, v in spec_row.items()})
     res = tune(s, np.array([J_L]), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, np.random.default_rng(seed))
-    radius = float(closed_loop_radii(cfg, np.array([J_L]), res.gains[None])[0])
+    rad = closed_loop_radii(cfg, np.array([J_L]), res.gains[None])
     m = res.metrics
     mg = margins(m, s, rcfg)[0]
     restarts = res.restart_objectives
     return {
         "case": i, "J_L": J_L, **spec_row,
         "passed": res.passed, "objective": res.objective,
-        "radius": radius, "stable": bool(is_stable(np.array([radius]), cfg)[0]),
+        "radius": float(rad.full[0]), "stable": bool(is_stable(rad, cfg)[0]),
         "a_K_p": float(res.action[0]), "K_p": float(res.gains[0]),
         "a_K_i": float(res.action[1]), "K_i": float(res.gains[1]),
         "a_K_d": float(res.action[2]), "K_d": float(res.gains[2]),
@@ -100,23 +101,38 @@ def _write_header(path: Path, commit: str, name: str) -> None:
             csv.DictWriter(fh, fieldnames=FIELDNAMES).writeheader()
 
 
-def tag_split(name: str, seed: int, workers: int, commit: str) -> dict:
+def _rewrite(path: Path, commit: str, name: str, updates: dict[int, dict]) -> list[dict]:
+    rows = {int(r["case"]): r for r in csv.DictReader(l for l in path.open() if not l.startswith("#"))}
+    rows.update(updates)
+    ordered = [rows[i] for i in sorted(rows)]
+    with path.open("w", newline="") as fh:
+        fh.write(f"# commit {commit}, split {name}, oracle_feasible tagging\n")
+        w = csv.DictWriter(fh, fieldnames=FIELDNAMES)
+        w.writeheader()
+        for r in ordered:
+            w.writerow({k: r[k] for k in FIELDNAMES})
+    return ordered
+
+
+def tag_split(name: str, seed: int, workers: int, commit: str, retry: set[int] | None = None) -> dict:
     out = OUT_DIR / f"{name}.csv"
     _write_header(out, commit, name)
     done = _done_indices(out)
-    jobs = [j for j in _jobs_for_split(name, seed) if j[0] not in done]
-    print(f"{name}: {len(done)} already tagged, {len(jobs)} remaining", flush=True)
+    retry = retry or set()
+    jobs = [j for j in _jobs_for_split(name, seed) if j[0] not in done or j[0] in retry]
+    print(f"{name}: {len(done)} already tagged, {len(jobs)} remaining (retry {sorted(retry)})", flush=True)
     t0 = time.perf_counter()
+    updates: dict[int, dict] = {}
     if jobs:
-        with ProcessPoolExecutor(workers) as ex, out.open("a", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=FIELDNAMES)
+        with ProcessPoolExecutor(workers) as ex:
             for row in ex.map(_case, jobs, chunksize=1):
-                w.writerow(row)
-                fh.flush()
+                updates[int(row["case"])] = row
                 if (row["case"] + 1) % 50 == 0:
                     print(f"  {name} case {row['case']}", flush=True)
+        rows = _rewrite(out, commit, name, updates)
+    else:
+        rows = list(csv.DictReader(l for l in out.open() if not l.startswith("#")))
     elapsed = time.perf_counter() - t0
-    rows = list(csv.DictReader(l for l in out.open() if not l.startswith("#")))
     n_pass = sum(r["passed"] == "True" for r in rows)
     print(f"  {name} feasible {n_pass}/{len(rows)} ({n_pass / len(rows):.1%}) in {elapsed:.0f} s", flush=True)
     return {"n": len(rows), "feasible": n_pass, "rate": n_pass / len(rows), "seconds": elapsed}
@@ -151,15 +167,30 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--splits", nargs="*", default=list(SPLIT_NAMES))
+    ap.add_argument("--allow-dirty", action="store_true",
+                    help="record HEAD even if the worktree is dirty")
+    ap.add_argument("--retry-flips", type=Path, default=None,
+                    help="CSV of split/case rows to retune (stability_flips.csv)")
     args = ap.parse_args()
     os.environ["NUMBA_NUM_THREADS"] = "1"
-    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    commit = git_commit(allow_dirty=args.allow_dirty, cwd=ROOT)
     seeds = yaml.safe_load((ROOT / "configs" / "eval.yaml").read_text())["splits"]["seeds"]
+    retry_by_split: dict[str, set[int]] = {n: set() for n in SPLIT_NAMES}
+    if args.retry_flips is not None:
+        for r in csv.DictReader(args.retry_flips.open()):
+            retry_by_split[r["source"]].add(int(r["case"]))
+        args.splits = [n for n in args.splits if retry_by_split[n]]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    summary = {"commit": commit, "splits": {}}
+    prev_path = OUT_DIR / "summary.yaml"
+    summary = yaml.safe_load(prev_path.read_text()) if args.retry_flips and prev_path.exists() else {}
+    if not isinstance(summary, dict):
+        summary = {}
+    summary["commit"] = commit
+    summary.setdefault("splits", {})
     t0 = time.perf_counter()
     for name in args.splits:
-        summary["splits"][name] = tag_split(name, int(seeds[name]), args.workers, commit)
+        summary["splits"][name] = tag_split(
+            name, int(seeds[name]), args.workers, commit, retry_by_split.get(name))
     if "test_id" in args.splits and (OUT_DIR / "test_id.csv").exists():
         fig = feasibility_map(commit)
         summary["feasibility_map"] = str(fig.relative_to(ROOT))

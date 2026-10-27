@@ -100,6 +100,6 @@ def test_stability_constraint_caps_unstable_passing_gains(cfg, spec_cfg, rcfg):
     action = normalized_from_gains(gains, cfg.gain_ranges)
     J_L = np.array([0.05])
     obj, _, rad = evaluate(action, s, J_L, cfg, rcfg, 1.0)
-    assert rad[0, 0] >= 1.0
+    assert rad.full[0, 0] >= 1.0
     assert obj[0, 0] < 1.0
     assert pid_closed_loop_radius(linear_zn_config(cfg), 0.05, gains[0]) >= 1.0

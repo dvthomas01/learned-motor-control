@@ -44,9 +44,9 @@ def _case(args):
     from gaingen.stability import closed_loop_radii, is_stable
 
     res = tune(s, np.array([J_L]), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, np.random.default_rng(seed))
-    radius = float(closed_loop_radii(cfg, np.array([J_L]), res.gains[None])[0])
+    rad = closed_loop_radii(cfg, np.array([J_L]), res.gains[None])
     out = {"case": i, "J_L": J_L, **spec_row, "passed": res.passed, "objective": res.objective,
-           "radius": radius, "stable": bool(is_stable(np.array([radius]), cfg)[0])}
+           "radius": float(rad.full[0]), "stable": bool(is_stable(rad, cfg)[0])}
     for n, a, g in zip(GAIN_NAMES, res.action, res.gains):
         out |= {f"a_{n}": float(a), n: float(g)}
     return out

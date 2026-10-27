@@ -16,12 +16,14 @@ from gaingen.env import (
     REWARD_KINDS,
     MIN_LOAD_ESTIMATE_RATIO,
     LoadSampler,
-    log_uniform_loads,
+    SpecSampler,
     normalize_context,
     score_gains,
+    training_load_sampler,
+    training_spec_sampler,
 )
 from gaingen.rewards import RewardConfig, load_reward_config
-from gaingen.specs import DEFAULT_SPECS_PATH, SpecConfig, Specs, load_spec_config, sample_specs
+from gaingen.specs import DEFAULT_SPECS_PATH, SpecConfig, Specs, load_spec_config
 
 
 class GainGenVecEnv:
@@ -35,6 +37,7 @@ class GainGenVecEnv:
         reward_cfg: RewardConfig | None = None,
         reward: str = "spec",
         load_sampler: LoadSampler | None = None,
+        spec_sampler: SpecSampler | None = None,
         load_noise_std: float = 0.0,
         seed: int | None = None,
     ) -> None:
@@ -49,7 +52,8 @@ class GainGenVecEnv:
         self.spec_cfg = spec_cfg if spec_cfg is not None else load_spec_config(DEFAULT_SPECS_PATH, self.cfg)
         self.reward_cfg = reward_cfg if reward_cfg is not None else load_reward_config(DEFAULT_REWARDS_PATH, self.spec_cfg)
         self.reward_kind = reward
-        self.load_sampler = load_sampler if load_sampler is not None else log_uniform_loads(self.cfg)
+        self.load_sampler = load_sampler if load_sampler is not None else training_load_sampler(self.cfg)
+        self.spec_sampler = spec_sampler if spec_sampler is not None else training_spec_sampler(self.spec_cfg)
         self.load_noise_std = float(load_noise_std)
         self._rng = np.random.default_rng(seed)
         self._specs: Specs | None = None
@@ -77,7 +81,8 @@ class GainGenVecEnv:
             {
                 "gains": gains[i], "J_L": float(self._J_L[i]), "J_L_hat": float(self._J_L_hat[i]),
                 "passed": bool(passed[i]), "spec_reward": float(r_spec[i]),
-                "radius": float(radii[i]), "stable": bool(stable[i]),
+                "radius": float(radii.full[i]), "radius_pd": float(radii.pd[i]),
+                "stable": bool(stable[i]),
                 "terminal_observation": terminal_obs[i],
                 **{k: v[i].item() for k, v in vars(m).items()},
             }
@@ -95,7 +100,7 @@ class GainGenVecEnv:
                 raise ValueError(f"options must supply {self.n_envs} loads and specs")
             J_L_hat = J_L.copy()
         else:
-            specs = sample_specs(self.n_envs, self.spec_cfg, self._rng)
+            specs = self.spec_sampler(self._rng, self.n_envs)
             J_L = self.load_sampler(self._rng, self.n_envs)
             if self.load_noise_std == 0.0:
                 J_L_hat = J_L.copy()

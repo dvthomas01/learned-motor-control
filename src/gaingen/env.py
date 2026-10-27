@@ -28,7 +28,8 @@ from gaingen.controller import gains_from_normalized
 from gaingen.metrics import metrics_from_response
 from gaingen.rewards import RewardConfig, hand_shaped_reward, load_reward_config, passes, spec_reward
 from gaingen.sim import simulate_step
-from gaingen.specs import DEFAULT_SPECS_PATH, SpecConfig, Specs, load_spec_config, sample_specs
+from gaingen.specs import DEFAULT_SPECS_PATH, SpecConfig, Specs, load_spec_config
+from gaingen.splits import load_split_config, sample_train_loads, sample_train_specs
 from gaingen.stability import closed_loop_radii, is_stable
 
 DEFAULT_REWARDS_PATH = Path(__file__).resolve().parents[2] / "configs" / "rewards.yaml"
@@ -37,6 +38,19 @@ MIN_LOAD_ESTIMATE_RATIO = 1e-3  # keeps J_L_hat positive; never reached at the 5
 OBS_BOUND = 10.0  # 4.5 training-range widths past each end; a load one decade outside maps to about ±2
 
 LoadSampler = Callable[[np.random.Generator, int], np.ndarray]
+SpecSampler = Callable[[np.random.Generator, int], Specs]
+
+
+def training_load_sampler(cfg: Config) -> LoadSampler:
+    """Log-uniform on the training load range with held-out interiors removed."""
+    split = load_split_config()
+    return lambda rng, n: sample_train_loads(n, cfg, split, rng)
+
+
+def training_spec_sampler(spec_cfg: SpecConfig) -> SpecSampler:
+    """sample_specs with the held-out (T_r, OS) box rejected."""
+    split = load_split_config()
+    return lambda rng, n: sample_train_specs(n, spec_cfg, split, rng)
 
 
 def score_gains(
@@ -102,6 +116,7 @@ class GainGenEnv(gym.Env):
         reward_cfg: RewardConfig | None = None,
         reward: str = "spec",
         load_sampler: LoadSampler | None = None,
+        spec_sampler: SpecSampler | None = None,
         load_noise_std: float = 0.0,
     ) -> None:
         if reward not in REWARD_KINDS:
@@ -112,7 +127,8 @@ class GainGenEnv(gym.Env):
         self.spec_cfg = spec_cfg if spec_cfg is not None else load_spec_config(DEFAULT_SPECS_PATH, self.cfg)
         self.reward_cfg = reward_cfg if reward_cfg is not None else load_reward_config(DEFAULT_REWARDS_PATH, self.spec_cfg)
         self.reward_kind = reward
-        self.load_sampler = load_sampler if load_sampler is not None else log_uniform_loads(self.cfg)
+        self.load_sampler = load_sampler if load_sampler is not None else training_load_sampler(self.cfg)
+        self.spec_sampler = spec_sampler if spec_sampler is not None else training_spec_sampler(self.spec_cfg)
         self.load_noise_std = float(load_noise_std)
 
         self.observation_space = gym.spaces.Box(-OBS_BOUND, OBS_BOUND, shape=(5,), dtype=np.float32)
@@ -124,7 +140,7 @@ class GainGenEnv(gym.Env):
         super().reset(seed=seed)
         options = options or {}
         rng = self.np_random
-        specs = options.get("specs") or sample_specs(1, self.spec_cfg, rng)
+        specs = options.get("specs") or self.spec_sampler(rng, 1)
         J_L = float(options["J_L"]) if "J_L" in options else float(self.load_sampler(rng, 1)[0])
         if "J_L" in options or self.load_noise_std == 0.0:
             J_L_hat = J_L
@@ -150,7 +166,8 @@ class GainGenEnv(gym.Env):
         info = {
             "gains": gains[0], "J_L": J_L, "J_L_hat": J_L_hat,
             "passed": bool(passed[0]), "spec_reward": float(r_spec[0]),
-            "radius": float(radii[0]), "stable": bool(stable[0]),
+            "radius": float(radii.full[0]), "radius_pd": float(radii.pd[0]),
+            "stable": bool(stable[0]),
             **{k: v[0].item() for k, v in vars(m).items()},
         }
         obs = normalize_context(specs, np.array([J_L_hat]), self.spec_cfg, self.cfg)[0]

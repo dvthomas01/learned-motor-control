@@ -39,7 +39,7 @@ def zn_radii() -> dict:
     names = ("min", "nominal", "max")
     out = {"gains": {"K_p": float(gains[0]), "K_i": float(gains[1]), "K_d": float(gains[2])}, "R": {}}
     print("\nZN gains and frictionless linear R:")
-    for name, J, r, ok in zip(names, loads, R, is_stable(R, cfg)):
+    for name, J, r, ok in zip(names, loads, R.full, is_stable(R, cfg)):
         out["R"][name] = {"J_L": float(J), "radius": float(r), "stable": bool(ok)}
         print(f"  {name:8s} J_L {J:g}  R {r:.6f}  stable {bool(ok)}")
     return out
