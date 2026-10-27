@@ -48,6 +48,12 @@ controller:
   N_d: 20.0             # derivative filter coefficient, filter time constant = (K_d / K_p) / N_d
   feedback: output      # output = theta_L (default); motor = theta_m / N (study flag only)
 
+# Frictionless linear closed-loop spectral radius. An episode is stable iff R <= 1 - margin.
+# tanh friction, saturation, and backlash are off; compliance, viscous damping, eta, and the
+# discrete PID (filter + integrator) stay. Decided 2026-10-27 (Dami).
+stability:
+  radius_margin: 1.0e-6
+
 # Gain ranges are derived from the plant, not set by hand (see gaingen.config).
 # Rigid-body approximation: J_tot = J_L + J_m * N^2, output torque per amp K_t * N * eta.
 # For closed-loop bandwidth w and inertia J:

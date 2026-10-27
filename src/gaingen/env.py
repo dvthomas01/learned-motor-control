@@ -29,6 +29,7 @@ from gaingen.metrics import metrics_from_response
 from gaingen.rewards import RewardConfig, hand_shaped_reward, load_reward_config, passes, spec_reward
 from gaingen.sim import simulate_step
 from gaingen.specs import DEFAULT_SPECS_PATH, SpecConfig, Specs, load_spec_config, sample_specs
+from gaingen.stability import closed_loop_radii, is_stable
 
 DEFAULT_REWARDS_PATH = Path(__file__).resolve().parents[2] / "configs" / "rewards.yaml"
 REWARD_KINDS = ("spec", "hand_shaped")
@@ -36,6 +37,34 @@ MIN_LOAD_ESTIMATE_RATIO = 1e-3  # keeps J_L_hat positive; never reached at the 5
 OBS_BOUND = 10.0  # 4.5 training-range widths past each end; a load one decade outside maps to about ±2
 
 LoadSampler = Callable[[np.random.Generator, int], np.ndarray]
+
+
+def score_gains(
+    cfg: Config,
+    reward_cfg: RewardConfig,
+    specs: Specs,
+    J_L: np.ndarray,
+    gains: np.ndarray,
+    reward_kind: str = "spec",
+    rng: np.random.Generator | None = None,
+):
+    """Simulate and score a batch. Unstable gains get r_fail, same as diverged/unsettled.
+
+    Returns (metrics, radii, stable, reward, spec_reward, passed, response).
+    """
+    if reward_kind not in REWARD_KINDS:
+        raise ValueError(f"reward must be one of {REWARD_KINDS}, got {reward_kind!r}")
+    resp = simulate_step(gains, J_L, specs.A, cfg, rng)
+    m = metrics_from_response(resp, specs.A, cfg)
+    radii = closed_loop_radii(cfg, J_L, gains)
+    stable = is_stable(radii, cfg)
+    r_spec = spec_reward(m, specs, reward_cfg, stable=stable)
+    if reward_kind == "spec":
+        reward = r_spec
+    else:
+        reward = hand_shaped_reward(resp.t, resp.y, m, specs, reward_cfg, stable=stable)
+    passed = passes(m, specs, reward_cfg, stable=stable)
+    return m, radii, stable, reward, r_spec, passed, resp
 
 
 def log_uniform_loads(cfg: Config) -> LoadSampler:
@@ -116,19 +145,13 @@ class GainGenEnv(gym.Env):
 
         gains = gains_from_normalized(np.asarray(action, dtype=np.float64).reshape(1, 3), self.cfg.gain_ranges)
         rng = self.np_random if self.cfg.sensor.noise else None
-        resp = simulate_step(gains, np.array([J_L]), specs.A, self.cfg, rng=rng)
-        m = metrics_from_response(resp, specs.A, self.cfg)
-
-        r_spec = float(spec_reward(m, specs, self.reward_cfg)[0])
-        if self.reward_kind == "spec":
-            reward = r_spec
-        else:
-            reward = float(hand_shaped_reward(resp.t, resp.y, m, specs, self.reward_cfg)[0])
-
+        m, radii, stable, reward, r_spec, passed, _ = score_gains(
+            self.cfg, self.reward_cfg, specs, np.array([J_L]), gains, self.reward_kind, rng)
         info = {
             "gains": gains[0], "J_L": J_L, "J_L_hat": J_L_hat,
-            "passed": bool(passes(m, specs, self.reward_cfg)[0]), "spec_reward": r_spec,
+            "passed": bool(passed[0]), "spec_reward": float(r_spec[0]),
+            "radius": float(radii[0]), "stable": bool(stable[0]),
             **{k: v[0].item() for k, v in vars(m).items()},
         }
         obs = normalize_context(specs, np.array([J_L_hat]), self.spec_cfg, self.cfg)[0]
-        return obs, reward, True, False, info
+        return obs, float(reward[0]), True, False, info

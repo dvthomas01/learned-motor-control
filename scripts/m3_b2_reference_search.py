@@ -39,17 +39,23 @@ def _oracle(args):
     g = load_gain_table_config()
     s = Specs(T_r_max=np.array([T_r]), T_s_max=np.array([T_s]), OS_max=np.array([g.OS_max]),
               A=np.array([g.A]), e_ss_max=np.array([spec_cfg.e_ss_fraction * g.A]))
+    from gaingen.stability import closed_loop_radii, is_stable
+
     res = tune(s, np.array([J_L]), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, np.random.default_rng(seed))
     m = res.metrics
+    radius = float(closed_loop_radii(cfg, np.array([J_L]), res.gains[None])[0])
     return {"passed": res.passed, "objective": res.objective, "t_r": float(m.t_r[0]), "t_s": float(m.t_s[0]),
             "overshoot": float(m.overshoot[0]), "e_ss_over_A": float(m.e_ss[0] / g.A),
-            "K_p": res.gains[0], "K_i": res.gains[1], "K_d": res.gains[2]}
+            "K_p": res.gains[0], "K_i": res.gains[1], "K_d": res.gains[2],
+            "radius": radius, "stable": bool(is_stable(np.array([radius]), cfg)[0])}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--out-csv", type=Path, default=ROOT / "experiments" / "results" / "m3_b2_reference_search.csv")
+    ap.add_argument("--out-yaml", type=Path, default=ROOT / "experiments" / "results" / "m3_b2_reference_spec.yaml")
     args = ap.parse_args()
     os.environ["NUMBA_NUM_THREADS"] = "1"
 
@@ -84,14 +90,15 @@ def main() -> None:
     elapsed = time.perf_counter() - t0
 
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
-    out = ROOT / "experiments" / "results" / "m3_b2_reference_search.csv"
+    out = args.out_csv
+    out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="") as f:
         f.write(f"# commit {commit}, seed {args.seed}, reference T_r {res.T_r:.4f} s, T_s {res.T_s:.4f} s\n")
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
 
-    spec_out = ROOT / "experiments" / "results" / "m3_b2_reference_spec.yaml"
+    spec_out = args.out_yaml
     spec_out.write_text(yaml.safe_dump({
         "commit": commit, "seed": args.seed, "first_pass_T_r_max": float(res.first_pass_T_r),
         "binding_loads": list(res.binding_loads),

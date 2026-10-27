@@ -1,7 +1,8 @@
 # Rewards (the project notes sections 6.2 and 6.3). Ask Dami before changing any definition.
 #
 # r_fail is not set here. It is computed as (reward floor of the active variant) - 1,
-# so a diverged or unsettled run always scores below every settled run:
+# so a diverged, unsettled, or frictionless-linear-unstable run always scores below
+# every settled stable run:
 #   pass_fail: floor 0                     -> r_fail = -1
 #   graded:    floor -sum(weights) * v_cap -> r_fail = -9 with the defaults
 # The overshoot denominator floor comes from configs/specs.yaml (overshoot.floor).

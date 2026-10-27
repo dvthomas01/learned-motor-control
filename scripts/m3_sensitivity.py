@@ -107,6 +107,7 @@ def main() -> None:
     from gaingen.rewards import passes
     from gaingen.sim import simulate_step
     from gaingen.specs import Specs, load_spec_config
+    from gaingen.stability import closed_loop_radii, is_stable
 
     plant_path = write_variant_config(args.variant)
     cfg, spec_cfg, rcfg, ocfg = _setup(plant_path)
@@ -165,7 +166,8 @@ def main() -> None:
 
     def run(gs, sp, ld):
         r = simulate_step(gs, ld, sp.A, cfg)
-        return passes(metrics_from_response(r, sp.A, cfg), sp, rcfg)
+        m = metrics_from_response(r, sp.A, cfg)
+        return passes(m, sp, rcfg, stable=is_stable(closed_loop_radii(cfg, ld, gs), cfg))
 
     grid = np.geomspace(cfg.load.J_L_train_min, cfg.load.J_L_train_max, g.check_reference_loads)
     ref_rows = Specs(**{k: np.repeat(v, len(grid)) for k, v in vars(reference).items()})

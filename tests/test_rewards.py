@@ -169,6 +169,22 @@ def test_diverged_result_gets_r_fail(cfg, rcfg, variant):
 
 
 @pytest.mark.parametrize("variant", ["pass_fail", "graded"])
+def test_unstable_gains_get_r_fail_even_if_specs_are_met(rcfg, variant):
+    c = replace(rcfg, variant=variant)
+    m = _m(t_r=0.05, t_s=0.2, OS=0.0, e_ss=0.001)
+    assert spec_reward(m, _specs(), c, stable=np.array([False]))[0] == r_fail(c)
+    assert not passes(m, _specs(), c, stable=np.array([False]))[0]
+
+
+def test_hand_shaped_unstable_gets_diverged_penalty(rcfg):
+    t = np.linspace(0, 1, 11)
+    y = np.ones((1, 11)) * 0.5
+    m = _m()
+    r = hand_shaped_reward(t, y, m, _specs(), rcfg, stable=np.array([False]))
+    assert r[0] == rcfg.hand_shaped.diverged_penalty
+
+
+@pytest.mark.parametrize("variant", ["pass_fail", "graded"])
 def test_unsettled_result_gets_r_fail(rcfg, variant):
     c = replace(rcfg, variant=variant)
     m = _m(t_r=0.05, t_s=2.0, OS=0.0, e_ss=0.001, unsettled=True)

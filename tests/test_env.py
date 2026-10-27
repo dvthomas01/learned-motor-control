@@ -8,6 +8,7 @@ from gaingen.metrics import metrics_from_response
 from gaingen.rewards import hand_shaped_reward, spec_reward
 from gaingen.sim import simulate_step
 from gaingen.specs import Specs
+from gaingen.stability import closed_loop_radii, is_stable
 
 
 @pytest.fixture
@@ -86,9 +87,12 @@ def test_reward_equals_direct_computation(env, cfg):
     s = info["specs"]
     resp = simulate_step(gains, np.array([info["J_L"]]), s.A, cfg)
     m = metrics_from_response(resp, s.A, cfg)
-    assert reward == pytest.approx(spec_reward(m, s, env.reward_cfg)[0], abs=0)
+    stable = is_stable(closed_loop_radii(cfg, np.array([info["J_L"]]), gains), cfg)
+    assert reward == pytest.approx(spec_reward(m, s, env.reward_cfg, stable=stable)[0], abs=0)
     np.testing.assert_allclose(step_info["gains"], gains[0])
     assert step_info["t_s"] == m.t_s[0]
+    assert "radius" in step_info and "stable" in step_info
+    assert step_info["stable"] == bool(stable[0])
 
 
 def test_hand_shaped_reward_kind(cfg):
@@ -100,14 +104,16 @@ def test_hand_shaped_reward_kind(cfg):
     s = info["specs"]
     resp = simulate_step(gains, np.array([info["J_L"]]), s.A, cfg)
     m = metrics_from_response(resp, s.A, cfg)
-    assert reward == pytest.approx(hand_shaped_reward(resp.t, resp.y, m, s, env.reward_cfg)[0], abs=0)
+    stable = is_stable(closed_loop_radii(cfg, np.array([info["J_L"]]), gains), cfg)
+    assert reward == pytest.approx(hand_shaped_reward(resp.t, resp.y, m, s, env.reward_cfg, stable=stable)[0], abs=0)
 
 
 def test_info_reports_spec_reward_and_pass_for_every_reward_kind(cfg):
     env = GainGenEnv(cfg=cfg, reward="hand_shaped")
     env.reset(seed=0)
     _, _, _, _, info = env.step(np.zeros(3, dtype=np.float32))
-    for key in ("passed", "spec_reward", "diverged", "unsettled", "never_rose", "sat_frac", "effort", "i_peak"):
+    for key in ("passed", "spec_reward", "diverged", "unsettled", "never_rose", "sat_frac", "effort", "i_peak",
+                "radius", "stable"):
         assert key in info
 
 

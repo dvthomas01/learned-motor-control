@@ -63,8 +63,7 @@ def _oracle_job(payload: dict) -> dict:
     ocfg = load_oracle_config()
     s = Specs(**{k: np.array([v]) for k, v in payload["spec"].items()})
     res = tune(s, np.array([payload["J_L"]]), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget,
-               np.random.default_rng(payload["seed"]),
-               require_linear_stability=payload["kind"] == "constrained")
+               np.random.default_rng(payload["seed"]))
     rad = pid_closed_loop_radius(linear_zn_config(cfg), payload["J_L"], res.gains)
     return {
         "kind": payload["kind"], "case": payload["case"], "J_L": payload["J_L"], **payload["spec"],
@@ -85,6 +84,7 @@ def _b2_job(payload: dict) -> dict:
     from gaingen.rewards import load_reward_config, passes
     from gaingen.sim import simulate_step
     from gaingen.specs import Specs, load_spec_config
+    from gaingen.stability import closed_loop_radii, is_stable
 
     cfg = _cfg_for(payload["kind"])
     spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
@@ -99,7 +99,9 @@ def _b2_job(payload: dict) -> dict:
                                  np.random.default_rng(payload["seed"]))
     grid = np.geomspace(cfg.load.J_L_train_min, cfg.load.J_L_train_max, g.check_reference_loads)
     specs = Specs(**{k: np.repeat(v, len(grid)) for k, v in vars(reference).items()})
-    ok = passes(metrics_from_response(simulate_step(table.lookup(grid), grid, specs.A, cfg), specs.A, cfg), specs, rcfg)
+    g_grid = table.lookup(grid)
+    ok = passes(metrics_from_response(simulate_step(g_grid, grid, specs.A, cfg), specs.A, cfg), specs, rcfg,
+                stable=is_stable(closed_loop_radii(cfg, grid, g_grid), cfg))
     lin = linear_zn_config(cfg)
     radii = []
     for b, r in enumerate(results):

@@ -10,6 +10,8 @@ with margin_i = (T_i - m_i) / T_i using the same normalization as the violations
 Every passing run scores >= 1 and every failing run < 1 (graded rewards of
 failing runs are negative), so "passed" is objective >= 1. The margin term
 pushes passing gains away from the spec edges, toward robust gains.
+Frictionless-linear-unstable candidates are capped at 0 so they cannot pass,
+while CMA still sees spec quality among them.
 
 With several loads (B2 bins), a candidate scores its worst load.
 """
@@ -23,13 +25,13 @@ import cma
 import numpy as np
 import yaml
 
-from gaingen.baselines.zn import linear_zn_config, pid_closed_loop_radius
 from gaingen.config import Config, _get, _positive
 from gaingen.controller import gains_from_normalized, normalized_from_gains
 from gaingen.metrics import StepMetrics, metrics_from_response
-from gaingen.rewards import RewardConfig, failed, passes, spec_reward
+from gaingen.rewards import RewardConfig, passes, spec_reward
 from gaingen.sim import simulate_step
 from gaingen.specs import SpecConfig, Specs
+from gaingen.stability import closed_loop_radii, is_stable
 
 DEFAULT_BASELINES_PATH = Path(__file__).resolve().parents[3] / "configs" / "baselines.yaml"
 X0_LIMIT = 0.999  # keep start points strictly inside the CMA-ES bounds
@@ -98,7 +100,7 @@ def margins(m: StepMetrics, specs: Specs, rcfg: RewardConfig) -> np.ndarray:
 
 
 def oracle_objective(m: StepMetrics, specs: Specs, rcfg: RewardConfig, m_cap: float) -> np.ndarray:
-    """Oracle objective, shape (batch,). See module docstring."""
+    """Oracle spec objective, shape (batch,). evaluate() then caps unstable rows below 1."""
     obj = spec_reward(m, specs, replace(rcfg, variant="graded"))
     ok = passes(m, specs, rcfg)
     if np.any(ok):
@@ -120,21 +122,20 @@ def rule_action(cfg: Config, J_L: float, bandwidth: float) -> np.ndarray:
 def evaluate(
     actions: np.ndarray, specs: Specs, loads: np.ndarray, cfg: Config, rcfg: RewardConfig, m_cap: float,
     rng: np.random.Generator | None = None,
-    require_linear_stability: bool = False,
-) -> tuple[np.ndarray, StepMetrics]:
-    """Objective (n_actions, n_loads) and metrics (rows action-major) for one spec at every load."""
+) -> tuple[np.ndarray, StepMetrics, np.ndarray]:
+    """Objective (n_actions, n_loads), metrics (action-major), and radii (action-major)."""
     n_a, n_l = len(actions), len(loads)
     gains = np.repeat(gains_from_normalized(actions, cfg.gain_ranges), n_l, axis=0)
     J_L = np.tile(loads, n_a)
     rows = specs_repeat(specs, n_a * n_l)
     resp = simulate_step(gains, J_L, rows.A, cfg, rng)
     m = metrics_from_response(resp, rows.A, cfg)
+    rad = closed_loop_radii(cfg, J_L, gains)
+    # Search still uses the spec objective; unstable candidates are capped below 1 so they
+    # cannot count as feasible, but CMA still sees spec quality among them (study commit d454e8c).
     obj = oracle_objective(m, rows, rcfg, m_cap).reshape(n_a, n_l)
-    if require_linear_stability:
-        lin = linear_zn_config(cfg)
-        rad = np.array([pid_closed_loop_radius(lin, float(J), g) for J, g in zip(J_L, gains)])
-        obj = np.where(rad.reshape(n_a, n_l) >= 1.0, np.minimum(obj, 0.0), obj)
-    return obj, m
+    obj = np.where(is_stable(rad, cfg).reshape(n_a, n_l), obj, np.minimum(obj, 0.0))
+    return obj, m, rad.reshape(n_a, n_l)
 
 
 def specs_repeat(specs: Specs, n: int) -> Specs:
@@ -153,7 +154,6 @@ def tune(
     m_cap: float,
     budget: OracleBudget,
     rng: np.random.Generator,
-    require_linear_stability: bool = False,
 ) -> OracleResult:
     """Best gains for one spec, scored by the worst of `loads` (kg·m²).
 
@@ -180,8 +180,7 @@ def tune(
         r_best = -np.inf
         while not es.stop():
             X = np.clip(np.asarray(es.ask()), -1.0, 1.0)
-            obj = evaluate(X, specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None,
-                           require_linear_stability)[0].min(axis=1)
+            obj = evaluate(X, specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None)[0].min(axis=1)
             n_evals += len(X)
             es.tell(list(X), list(-obj))
             i = int(np.argmax(obj))
@@ -192,14 +191,14 @@ def tune(
             if r_best >= target:
                 break
         restart_best.append(r_best)
-    per_load, m = evaluate(best_a[None], specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None,
-                          require_linear_stability)
+    per_load, m, rad = evaluate(best_a[None], specs, loads, cfg, rcfg, m_cap,
+                               rng if cfg.sensor.noise else None)
     per_load = per_load[0]
     return OracleResult(
         action=best_a,
         gains=gains_from_normalized(best_a[None], cfg.gain_ranges)[0],
         objective=float(per_load.min()),
-        passed=bool(per_load.min() >= 1.0 and not np.any(failed(m))),
+        passed=bool(per_load.min() >= 1.0),
         per_load_objective=per_load,
         metrics=m,
         restart_objectives=tuple(restart_best),

@@ -125,6 +125,11 @@ class GainRanges:
 
 
 @dataclass(frozen=True)
+class StabilityParams:
+    radius_margin: float  # stable iff spectral radius R <= 1 - margin
+
+
+@dataclass(frozen=True)
 class Config:
     plant: PlantParams
     load: LoadRange
@@ -133,6 +138,7 @@ class Config:
     controller: ControllerParams
     gain_rule: GainRangeRule
     gain_ranges: GainRanges
+    stability: StabilityParams
 
 
 def compliance_mode(plant: PlantParams, J_L: float) -> tuple[float, float]:
@@ -227,6 +233,11 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> Config:
         off_ratio=_positive(raw, "gain_ranges", "off_ratio"),
     )
 
+    margin = _positive(raw, "stability", "radius_margin")
+    if not 0 < margin < 1:
+        raise ValueError(f"stability.radius_margin must be in (0, 1), got {margin}")
+    stability = StabilityParams(radius_margin=margin)
+
     _check_consistency(plant, load, sim, rule)
     return Config(
         plant=plant,
@@ -236,6 +247,7 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> Config:
         controller=controller,
         gain_rule=rule,
         gain_ranges=derive_gain_ranges(plant, load, rule),
+        stability=stability,
     )
 
 

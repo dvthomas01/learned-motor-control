@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-27  reward definition: frictionless linear stability is required to pass
+- Commit: (this change; study it cites is d454e8c)
+- Config: configs/plant.yaml `stability.radius_margin: 1e-6` (new). Plant parameter defaults unchanged. Output-side feedback remains the default; motor-side stays a config option.
+- Seeds: none (definition change). Study hashes at d454e8c: summary.csv SHA-256 e3496b151930309357914278801c6a59eb148d1c3216e12f1dcaff1114111bcb; cases.csv 7402ba06eb4b20d697c278ec934dbc085520cd121ac710990fb020dd88c40452; creep.csv 62669b65e6a76ed398b49e6736d3e6a09cb01b2ccd09498e0b5a170009f35650.
+- Question: Dami, 2026-10-27: make frictionless linear stability part of the pass condition for every method. Study d454e8c showed the unconstrained oracle is 71.5% feasible but 99.5% of those gains have R ≥ 1 on the frictionless plant; requiring R ≤ 1 − 1e-6 costs about 4 points (67.5%) and drops median K_p from 197 to 78.
+- Result: `gaingen.stability.closed_loop_radii` / `is_stable` is the one check. R is the spectral radius of the discrete PID loop (filter + integrator kept even at K_i = 0) on the linear plant (tanh friction, saturation, backlash off; compliance, viscous damping, eta on), exact ZOH at the control rate. Stable iff R ≤ 1 − radius_margin. Unstable gains get r_fail in pass/fail, graded, and B3; no graded stability term. Env info carries `radius` and `stable`. `oracle_feasible` is now “meets specs and is stable”; the oracle search caps unstable candidates at 0 so CMA still sees spec quality among them. the project notes §§5, 6.2, 6.3, 7, 8 updated.
+- Next step: rerun the 200-case oracle, B2 reference search + table, ZN R, and the light-load check under the new definition (study runs). VecEnv and PPO smoke. No real training, no test splits.
+
 ## 2026-10-26  M3: stability sensitivity study (no defaults changed)
 - Commit: working tree on 54821d5 (helpers: variant_config, motor feedback flag defaulting to output, oracle require_linear_stability; plant.yaml default still output, 10 substeps)
 - Config: configs/baselines.yaml stability_study (omega_eps x 0.25/0.5/2/4, c_s x 0.5/2, n 200, seed 0). Smaller omega_eps raises substeps so friction stiffness stays < 1 (21 and 11 vs 10).

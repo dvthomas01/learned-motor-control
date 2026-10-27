@@ -6,16 +6,18 @@ Spec-envelope reward (the project notes 6.2). With normalized violations
     v_os = max(0, (OS - OS_max) / max(OS_max, os_floor))
     v_ss = max(0, (e_ss - e_ss_max) / e_ss_max)
 pass/fail is 1[all v = 0] and graded is 1[pass] - sum_i w_i min(v_i, v_cap).
-Diverged or unsettled runs get r_fail = (floor of the active variant) - 1, so they
-score strictly below every settled run. The flags are checked first and violations
-are computed only for the other rows, so no arithmetic ever touches an inf.
+Diverged, unsettled, or frictionless-linear-unstable runs get r_fail = (floor of
+the active variant) - 1, so they score strictly below every settled stable run.
+The flags are checked first and violations are computed only for the other rows,
+so no arithmetic ever touches an inf. Unstable is a hard failure: no graded
+stability term.
 
 No other shaping terms. sat_frac, effort, and i_peak never enter any reward.
 
 Hand-shaped B3 (the project notes 6.3), spec-normalized but deliberately not the envelope:
     r = -(w_iae IAE / (|A| T_r_max) + w_os OS / max(OS_max, os_floor) + w_ts t_s / T_s_max)
 IAE is dense and not a spec, and there is no hinge, so it keeps rewarding
-improvement past the target. Diverged runs get a fixed penalty.
+improvement past the target. Diverged or unstable runs get the fixed penalty.
 """
 
 from __future__ import annotations
@@ -95,9 +97,18 @@ def r_fail(cfg: RewardConfig) -> float:
     return reward_floor(cfg) - 1.0
 
 
-def failed(m: StepMetrics) -> np.ndarray:
-    """Diverged or unsettled: the rows that get r_fail."""
-    return m.diverged | m.unsettled
+def _stable_mask(n: int, stable: np.ndarray | None) -> np.ndarray:
+    if stable is None:
+        return np.ones(n, dtype=bool)
+    s = np.asarray(stable, dtype=bool)
+    if s.shape != (n,):
+        raise ValueError(f"stable must have shape ({n},), got {s.shape}")
+    return s
+
+
+def failed(m: StepMetrics, stable: np.ndarray | None = None) -> np.ndarray:
+    """Diverged, unsettled, or frictionless-linear-unstable: the rows that get r_fail."""
+    return m.diverged | m.unsettled | ~_stable_mask(len(m.t_r), stable)
 
 
 def violations(m: StepMetrics, specs: Specs, cfg: RewardConfig) -> np.ndarray:
@@ -113,18 +124,18 @@ def violations(m: StepMetrics, specs: Specs, cfg: RewardConfig) -> np.ndarray:
     return np.maximum(0.0, v)
 
 
-def passes(m: StepMetrics, specs: Specs, cfg: RewardConfig) -> np.ndarray:
-    """True where the run is settled, not diverged, and meets every spec."""
-    ok = ~failed(m)
+def passes(m: StepMetrics, specs: Specs, cfg: RewardConfig, stable: np.ndarray | None = None) -> np.ndarray:
+    """True where the run is settled, not diverged, linearly stable, and meets every spec."""
+    ok = ~failed(m, stable)
     out = np.zeros(len(ok), dtype=bool)
     if np.any(ok):
         out[ok] = np.all(violations(_rows(m, ok), _rows(specs, ok), cfg) == 0.0, axis=1)
     return out
 
 
-def spec_reward(m: StepMetrics, specs: Specs, cfg: RewardConfig) -> np.ndarray:
-    """Spec-envelope reward, shape (batch,)."""
-    ok = ~failed(m)
+def spec_reward(m: StepMetrics, specs: Specs, cfg: RewardConfig, stable: np.ndarray | None = None) -> np.ndarray:
+    """Spec-envelope reward, shape (batch,). Unstable rows get r_fail, same as diverged/unsettled."""
+    ok = ~failed(m, stable)
     r = np.full(len(ok), r_fail(cfg))
     if np.any(ok):
         v = violations(_rows(m, ok), _rows(specs, ok), cfg)
@@ -142,10 +153,13 @@ def iae(t: np.ndarray, y: np.ndarray, amplitude: float | np.ndarray) -> np.ndarr
     return np.trapezoid(np.abs(y - amp[:, None]), t, axis=1)
 
 
-def hand_shaped_reward(t: np.ndarray, y: np.ndarray, m: StepMetrics, specs: Specs, cfg: RewardConfig) -> np.ndarray:
-    """B3 reward, shape (batch,). Diverged rows get the fixed penalty."""
+def hand_shaped_reward(
+    t: np.ndarray, y: np.ndarray, m: StepMetrics, specs: Specs, cfg: RewardConfig,
+    stable: np.ndarray | None = None,
+) -> np.ndarray:
+    """B3 reward, shape (batch,). Diverged or unstable rows get the fixed penalty."""
     hs = cfg.hand_shaped
-    ok = ~m.diverged
+    ok = ~m.diverged & _stable_mask(len(m.t_r), stable)
     r = np.full(len(ok), hs.diverged_penalty)
     if np.any(ok):
         s, mm = _rows(specs, ok), _rows(m, ok)

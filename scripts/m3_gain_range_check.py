@@ -41,8 +41,12 @@ def _case(args):
     rcfg = load_reward_config(ROOT / "configs" / "rewards.yaml", spec_cfg)
     ocfg = load_oracle_config()
     s = Specs(**{k: np.array([v]) for k, v in spec_row.items()})
+    from gaingen.stability import closed_loop_radii, is_stable
+
     res = tune(s, np.array([J_L]), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, np.random.default_rng(seed))
-    out = {"case": i, "J_L": J_L, **spec_row, "passed": res.passed, "objective": res.objective}
+    radius = float(closed_loop_radii(cfg, np.array([J_L]), res.gains[None])[0])
+    out = {"case": i, "J_L": J_L, **spec_row, "passed": res.passed, "objective": res.objective,
+           "radius": radius, "stable": bool(is_stable(np.array([radius]), cfg)[0])}
     for n, a, g in zip(GAIN_NAMES, res.action, res.gains):
         out |= {f"a_{n}": float(a), n: float(g)}
     return out
@@ -53,6 +57,7 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--out", type=Path, default=ROOT / "experiments" / "results" / "m3_gain_range_check.csv")
     args = ap.parse_args()
     os.environ["NUMBA_NUM_THREADS"] = "1"
 
@@ -74,7 +79,8 @@ def main() -> None:
     elapsed = time.perf_counter() - t0
 
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
-    out = ROOT / "experiments" / "results" / "m3_gain_range_check.csv"
+    out = args.out
+    out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="") as f:
         f.write(f"# commit {commit}, seed {args.seed}, n {args.n}, ranges low {cfg.gain_ranges.low} high {cfg.gain_ranges.high}\n")
         w = csv.DictWriter(f, fieldnames=list(rows[0]))

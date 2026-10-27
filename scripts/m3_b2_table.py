@@ -52,6 +52,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--ref-file", type=Path, default=RESULTS / "m3_b2_reference_spec.yaml")
+    ap.add_argument("--table-out", type=Path, default=RESULTS / "m3_b2_table.yaml")
+    ap.add_argument("--check-out", type=Path, default=RESULTS / "m3_b2_check.csv")
     args = ap.parse_args()
 
     from gaingen.baselines.gain_table import build_table, load_gain_table_config
@@ -61,13 +64,14 @@ def main() -> None:
     from gaingen.rewards import load_reward_config, passes
     from gaingen.sim import simulate_step
     from gaingen.specs import Specs, load_spec_config
+    from gaingen.stability import closed_loop_radii, is_stable
 
     cfg = load_config()
     spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
     rcfg = load_reward_config(ROOT / "configs" / "rewards.yaml", spec_cfg)
     ocfg = load_oracle_config()
     g = load_gain_table_config()
-    ref_file = yaml.safe_load((RESULTS / "m3_b2_reference_spec.yaml").read_text())
+    ref_file = yaml.safe_load(args.ref_file.read_text())
     ref = ref_file["reference_spec"]
     reference = Specs(T_r_max=np.array([ref["T_r_max"]]), T_s_max=np.array([ref["T_s_max"]]),
                       OS_max=np.array([ref["OS_max"]]), A=np.array([ref["A"]]),
@@ -91,12 +95,13 @@ def main() -> None:
                      "per_load_objective": r.per_load_objective.tolist()})
         print(f"{b:3d} [{table.edges[b]:.4g}, {table.edges[b + 1]:.4g}] {r.gains[0]:8.1f} {r.gains[1]:9.3g} "
               f"{r.gains[2]:7.2f} {r.objective:9.3f} {str(r.passed):>5}  {np.round(r.per_load_objective, 3)}")
-    table.save(RESULTS / "m3_b2_table.yaml", meta={
+    table.save(args.table_out, meta={
         "commit": commit, "seed": args.seed, "reference_spec": ref, "budget": vars(ocfg.budget), "bins": bins})
 
     def run(gains, specs, loads):
         r = simulate_step(gains, loads, specs.A, cfg)
-        return passes(metrics_from_response(r, specs.A, cfg), specs, rcfg)
+        m = metrics_from_response(r, specs.A, cfg)
+        return passes(m, specs, rcfg, stable=is_stable(closed_loop_radii(cfg, loads, gains), cfg))
 
     # 2. Reference spec over a dense load grid
     grid = np.geomspace(cfg.load.J_L_train_min, cfg.load.J_L_train_max, g.check_reference_loads)
@@ -130,7 +135,8 @@ def main() -> None:
         feasible = np.array(list(ex.map(_oracle, jobs)))
     t_oracle = time.perf_counter() - t0
 
-    with (RESULTS / "m3_b2_check.csv").open("w", newline="") as fh:
+    args.check_out.parent.mkdir(parents=True, exist_ok=True)
+    with args.check_out.open("w", newline="") as fh:
         fh.write(f"# commit {commit}, seed {args.seed}, near_factor {f}, n {n}\n")
         w = csv.writer(fh)
         w.writerow([*keys, "J_L", "bin", "oracle_feasible", "b2_passed", "zn_passed"])

@@ -80,6 +80,14 @@ def test_rejects_inverted_load_range(raw_cfg, write_cfg):
         load_config(write_cfg(data))
 
 
+def test_radius_margin_default_and_rejects_out_of_range(cfg, raw_cfg, write_cfg):
+    assert cfg.stability.radius_margin == pytest.approx(1e-6)
+    data = copy.deepcopy(raw_cfg)
+    data["stability"]["radius_margin"] = 1.0
+    with pytest.raises(ValueError, match="radius_margin"):
+        load_config(write_cfg(data))
+
+
 def test_sim_timing_derived_from_rates(cfg):
     assert cfg.sim.dt_control == pytest.approx(1e-3)
     assert cfg.sim.dt_sub == pytest.approx(1e-4)
