@@ -1,0 +1,7 @@
+commit: 6cbb4f3
+variant: pass_fail
+seed: 4
+best_success_all: 0.125
+best_success_feasible: 0.19106317411402157
+seconds: 145.73822999978438
+timesteps: 250368

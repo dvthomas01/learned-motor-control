@@ -1,0 +1,6 @@
+commit: 6cbb4f3
+variant: pass_fail
+seed: 0
+total_timesteps: 250000
+n_envs: 64
+n_steps: 8

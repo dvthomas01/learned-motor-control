@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-27  M4 PPO: pass/fail vs graded, paired seeds 0-4
+- Commit: 6cbb4f3 (recorded in every output)
+- Config: configs/train_m4.yaml. n_envs=64, n_steps=8, 250k episodes/seed, eval every 10k on validation. Reward yaml defaults unchanged. Training samplers only. No test splits.
+- Seeds: 0–4, same seeds for both variants
+- Question: Which envelope variant has the higher median best-validation success on oracle-feasible cases?
+- Result: Graded wins (median feasible 0.230 vs 0.179). All-cases medians 0.149 vs 0.117; ranking identical. Per seed feasible / all: pass/fail 0.179/0.117, 0.156/0.102, 0.169/0.111, 0.185/0.121, 0.191/0.125; graded 0.257/0.168, 0.186/0.121, 0.217/0.142, 0.248/0.162, 0.230/0.149. Both stay at 0 until ~180–210k then climb; curves still rising at 250k. Wall 0.42 h. Figure: figures/m4_learning_curves.png. Checkpoints: experiments/results/m4/{variant}/seed{k}/{best,final}.zip.
+- Next step: M5 (B3, B5). Do not evaluate test splits until M6.
+
 ## 2026-10-27  two-part stability refinement; retag flipped cases
 - Commit: 494d6e8 (definition); tags rewritten on that hash
 - Config: PD R <= 1 − 1e-9 and full-loop R < 1 + 1e-12. Default oracle budget. Split npz not modified.
