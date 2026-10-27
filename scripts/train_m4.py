@@ -12,6 +12,7 @@ import yaml
 
 from gaingen.config import load_config
 from gaingen.controller import gains_from_normalized
+from gaingen.diagnostics import failure_fractions, should_stop_seed
 from gaingen.env import normalize_context, score_gains
 from gaingen.rewards import load_reward_config
 from gaingen.runmeta import git_commit
@@ -44,11 +45,11 @@ def load_validation(cfg, spec_cfg):
 def evaluate_policy(model, cfg, rcfg, specs, J_L, obs):
     actions, _ = model.policy.predict(obs, deterministic=True)
     gains = gains_from_normalized(np.asarray(actions, dtype=np.float64), cfg.gain_ranges)
-    _, _, _, _, _, passed, _ = score_gains(cfg, rcfg, specs, J_L, gains)
-    return np.asarray(passed, dtype=bool)
+    m, _, stable, _, _, passed, _ = score_gains(cfg, rcfg, specs, J_L, gains)
+    return np.asarray(passed, dtype=bool), m, np.asarray(stable, dtype=bool)
 
 
-def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_dir, commit):
+def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_dir, commit, min_t, patience):
     from stable_baselines3.common.callbacks import BaseCallback
 
     class ValidationCallback(BaseCallback):
@@ -60,11 +61,14 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
             self._last_eval_t = None
             self.best_feasible = -1.0
             self.best_all = float("nan")
+            self.last_high_t = 0
             self.eval_path = out_dir / "eval.csv"
             self.best_path = out_dir / "best"
             self.eval_path.write_text(
                 f"# commit {commit}\n"
-                "timestep,success_all,success_feasible,n_pass_all,n_pass_feasible,n,n_feasible\n"
+                "timestep,success_all,success_feasible,n_pass_all,n_pass_feasible,"
+                "n,n_feasible,unstable,diverged,unsettled,"
+                "fail_rise,fail_settle,fail_overshoot,fail_ess\n"
             )
 
         def _on_step(self) -> bool:
@@ -73,17 +77,25 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
                 return True
             self._last_block = block
             self.eval_now(self.num_timesteps)
+            if should_stop_seed(self.num_timesteps, self.last_high_t, min_t, patience):
+                print(
+                    f"  early stop at t={self.num_timesteps} "
+                    f"(last high {self.last_high_t}, patience {patience})",
+                    flush=True,
+                )
+                return False
             return True
 
         def eval_now(self, t: int) -> None:
             if self._last_eval_t == int(t):
                 return
             self._last_eval_t = int(t)
-            passed = evaluate_policy(self.model, cfg, rcfg, specs, J_L, obs)
+            passed, m, stable = evaluate_policy(self.model, cfg, rcfg, specs, J_L, obs)
             n_all = int(passed.sum())
             n_feas = int(passed[feasible].sum())
             success_all = n_all / len(passed)
             success_feasible = n_feas / int(feasible.sum())
+            fr = failure_fractions(m, specs, stable)
             row = {
                 "timestep": int(t),
                 "success_all": success_all,
@@ -92,6 +104,7 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
                 "n_pass_feasible": n_feas,
                 "n": len(passed),
                 "n_feasible": int(feasible.sum()),
+                **fr,
             }
             with self.eval_path.open("a", newline="") as fh:
                 csv.DictWriter(fh, fieldnames=list(row)).writerow(row)
@@ -100,6 +113,7 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
             if success_feasible > self.best_feasible:
                 self.best_feasible = success_feasible
                 self.best_all = success_all
+                self.last_high_t = int(t)
                 self.model.save(str(self.best_path))
             print(
                 f"  t={t} val all {success_all:.3f} feasible {success_feasible:.3f} "
@@ -125,7 +139,10 @@ def train_one(train_cfg, variant: str, seed: int, cfg, spec_cfg, specs, J_L, obs
     }, sort_keys=False))
     model = make_ppo(train_cfg, cfg, reward_variant=variant, seed=seed)
     cb = _make_validation_callback(
-        int(train_cfg["eval_every"]), cfg, rcfg, specs, J_L, obs, feasible, out_dir, commit)
+        int(train_cfg["eval_every"]), cfg, rcfg, specs, J_L, obs, feasible, out_dir, commit,
+        min_t=int(train_cfg.get("min_timesteps", 0)),
+        patience=int(train_cfg.get("early_stop_patience", 10**18)),
+    )
     t0 = time.perf_counter()
     model.learn(
         total_timesteps=int(train_cfg["total_timesteps"]),
@@ -175,7 +192,7 @@ def plot_curves(train_cfg, commit: str) -> Path:
     ax.set_title("M4 learning curves")
     ax.legend(frameon=False)
     fig.tight_layout()
-    out = ROOT / "figures" / "m4_learning_curves.png"
+    out = ROOT / "figures" / f"{Path(train_cfg['out_dir']).name}_learning_curves.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=150)
     plt.close(fig)
@@ -201,6 +218,17 @@ def main() -> None:
     t0 = time.perf_counter()
     for variant in variants:
         for seed in seeds:
+            seed_dir = ROOT / train_cfg["out_dir"] / variant / f"seed{seed}"
+            summary_path = seed_dir / "summary.yaml"
+            if summary_path.exists():
+                existing = yaml.safe_load(summary_path.read_text())
+                print(f"skip complete {variant} seed {seed} (t={existing.get('timesteps')})", flush=True)
+                summaries.append(existing)
+                continue
+            if seed_dir.exists():
+                print(f"incomplete {variant} seed {seed}; restarting from scratch", flush=True)
+                import shutil
+                shutil.rmtree(seed_dir)
             summaries.append(
                 train_one(train_cfg, variant, seed, cfg, spec_cfg, specs, J_L, obs, feasible, commit))
     fig = plot_curves(train_cfg, commit)

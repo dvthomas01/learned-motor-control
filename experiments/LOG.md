@@ -14,6 +14,54 @@ Template:
 - Next step:
 ```
 
+## 2026-10-27  M4 exploration rule applied
+- Commit: (this commit)
+- Config: configs/train_m4_3m.yaml; also applies to B3 later
+- Seeds: n/a
+- Question: Did the pre-declared first-50k clip rule trigger?
+- Result: Yes. Median P(any gain at ±1) in the first-50k proxy (untrained PPO, 50k training-distribution actions per seed) is 0.681. Per-gain clip fractions are 0.316, 0.316, 0.317. Set `log_std_init = -1` for every PPO-trained method. No other hyperparameter changes.
+- Next step: 3M training.
+
+## 2026-10-27  B1 and B2 on validation
+- Commit: (this commit)
+- Config: B1 from experiments/results/m3_margin_zn.yaml; B2 from experiments/results/m3_noleak_b2_table.yaml. Neither tuned on validation.
+- Seeds: n/a (fixed gains / table)
+- Question: What is validation success (all cases and oracle-feasible) for B1 and B2?
+- Result: B1 (ZN) 0/1000 all, 0/649 feasible. B2 (10-bin table) 458/1000 all (0.458), 450/649 feasible (0.693). Output: experiments/results/m4_val_baselines.yaml.
+- Next step: 3M M4 vs these references on validation only. No test splits.
+
+## 2026-10-27  M4 250k diagnostics (no new training)
+- Commit: (this commit)
+- Config: configs/train_m4.yaml checkpoints and TensorBoard under experiments/tb/m4_*
+- Seeds: 0–4, both variants
+- Question: How do reward, failure modes, action std, and bound clipping evolve, and where do gains land in the first vs last 50k?
+- Result: The 250k trainer did not log reward or failure modes over time (no Monitor; one-step VecEnv). Those two are init-vs-final snapshots. TB `train/std` (median): starts at 1.0, ~0.63 (pass/fail) / 0.57 (graded) at 50k, ~0.32 / 0.29 at 250k. First-50k any-bound clip 0.681 (rule trigger). Last-50k: Kp and Kd unclipped, Ki at the floor in 97% (pass/fail) / 97% (graded) of actions; physical Ki p50 = 0.001. Failures, training-distribution median: init ~74% unstable, ~74% unsettled, 4% diverged; final unstable/unsettled/diverged ~3%/2%/0. Remaining misses are overshoot (pass/fail 0.85, graded 0.73), settle (0.50 / 0.39), rise (0.32 / 0.34). Mean reward init vs final: pass/fail −0.95 → 0.012; graded −8.71 → −2.10. Figures: figures/m4_diag_{std,clip,failures,reward,gains}.png. YAML: experiments/results/m4/diagnostics.yaml.
+- Next step: 3M budget with log_std_init = -1.
+
+## 2026-10-27  M4 exploration rule (pre-declared, before 3M runs)
+- Commit: (this commit)
+- Config: applies to every PPO-trained method (pass/fail, graded, and B3 later)
+- Seeds: n/a
+- Question: How is `log_std_init` chosen so it cannot be tuned after seeing the 3M results?
+- Result: If the 250k diagnostics show more than half of actions clipped at a bound during the first 50k episodes, set `log_std_init = -1`. Otherwise keep the SB3 default. No other hyperparameter changes. Written into the project notes section 10 before any 3M training. Trigger metric: median across seeds and variants of P(any of the 3 gains at ±1).
+- Next step: diagnose the 250k runs, then apply this rule and raise the budget.
+
+## 2026-10-27  M4 budget raise (reason logged before the 3M run)
+- Commit: (this commit)
+- Config: 3,000,000 episodes/seed, eval every 50k, early stop after 600k with no new validation high, never before 1M. Same seeds 0–4, both variants. Headline rule unchanged.
+- Seeds: 0–4
+- Question: Why raise the budget?
+- Result: Both envelope variants were still improving at 250k, so the 250k winner is provisional. The budget is raised for both variants before reapplying the unchanged headline rule. If either variant is still rising at 3M, report that and do not extend the budget unprompted.
+- Next step: apply the exploration rule from the diagnostics, then launch the 3M runs.
+
+## 2026-10-27  22 retuned oracle sidecar passers
+- Commit: e3d613c (retune), 685758d (summary count fix)
+- Config: two-part stability; default oracle budget. Split npz not modified.
+- Seeds: same per-split tagging seeds
+- Question: Which previously passing tagged cases had PD-unstable saved gains, and did a retune recover them?
+- Result: 22 passers (old_passed True, new_stable False on the saved gains). All 22 recovered with new PD-stable gains. Cases: validation 102, 136, 336, 625, 761; test_id 186, 392, 625, 702; heldout_interior 38, 89, 319, 374, 391, 743, 913; extrapolation_lo 165, 275, 459; heldout_specs 741, 853, 988. Feasible rates unchanged. Sidecars in experiments/results/oracle_tags/; flip list in stability_flips.csv.
+- Next step: none; tagging verification approved.
+
 ## 2026-10-27  M4 PPO: pass/fail vs graded, paired seeds 0-4
 - Commit: 6cbb4f3 (recorded in every output)
 - Config: configs/train_m4.yaml. n_envs=64, n_steps=8, 250k episodes/seed, eval every 10k on validation. Reward yaml defaults unchanged. Training samplers only. No test splits.

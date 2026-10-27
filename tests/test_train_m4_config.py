@@ -5,6 +5,13 @@ import yaml
 from tests.conftest import REPO_ROOT
 
 
+SHARED_PPO_KEYS = (
+    "seeds", "variants", "n_envs", "n_steps", "batch_size", "n_epochs",
+    "learning_rate", "gamma", "gae_lambda", "ent_coef", "vf_coef",
+    "max_grad_norm", "clip_range", "policy", "net_arch", "reward",
+)
+
+
 def test_m4_config_is_the_approved_budget():
     raw = yaml.safe_load((REPO_ROOT / "configs" / "train_m4.yaml").read_text())
     assert raw["seeds"] == [0, 1, 2, 3, 4]
@@ -17,3 +24,16 @@ def test_m4_config_is_the_approved_budget():
     assert raw["ent_coef"] == 0.01
     assert raw["net_arch"] == [64, 64]
     assert Path(raw["out_dir"]).parts[0] == "experiments"
+
+
+def test_m4_3m_config_scales_eval_and_early_stop_only():
+    m4 = yaml.safe_load((REPO_ROOT / "configs" / "train_m4.yaml").read_text())
+    m3m = yaml.safe_load((REPO_ROOT / "configs" / "train_m4_3m.yaml").read_text())
+    for k in SHARED_PPO_KEYS:
+        assert m3m[k] == m4[k], k
+    assert m3m["total_timesteps"] == 3_000_000
+    assert m3m["eval_every"] == 50_000
+    assert m3m["min_timesteps"] == 1_000_000
+    assert m3m["early_stop_patience"] == 600_000
+    assert Path(m3m["out_dir"]).parts[-1] == "m4_3m"
+    assert float(m3m["log_std_init"]) == -1.0

@@ -1,0 +1,27 @@
+# Raised M4 budget (Dami 2026-10-27). Same PPO hyperparameters as train_m4.yaml.
+# Both envelope variants, paired seeds 0-4. Headline rule unchanged.
+# log_std_init = -1: the 250k first-50k diagnostics clipped 68% of action
+# vectors at a bound (pre-declared exploration rule).
+log_std_init: -1.0
+seeds: [0, 1, 2, 3, 4]
+variants: [pass_fail, graded]
+n_envs: 64
+n_steps: 8            # rollout = n_steps * n_envs = 512
+batch_size: 256
+n_epochs: 10
+total_timesteps: 3000000
+min_timesteps: 1000000
+early_stop_patience: 600000
+learning_rate: 3.0e-4
+gamma: 1.0            # one-step episodes
+gae_lambda: 1.0
+ent_coef: 0.01
+vf_coef: 0.5
+max_grad_norm: 0.5
+clip_range: 0.2
+policy: MlpPolicy
+net_arch: [64, 64]
+eval_every: 50000
+tensorboard_log: experiments/tb
+out_dir: experiments/results/m4_3m
+reward: spec          # spec envelope; variant is set per run

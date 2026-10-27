@@ -54,6 +54,8 @@ def make_ppo(
     policy_kwargs = {}
     if "net_arch" in train_cfg:
         policy_kwargs["net_arch"] = list(train_cfg["net_arch"])
+    if "log_std_init" in train_cfg:
+        policy_kwargs["log_std_init"] = float(train_cfg["log_std_init"])
     return PPO(
         train_cfg.get("policy", "MlpPolicy"),
         env,
