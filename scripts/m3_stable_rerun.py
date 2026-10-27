@@ -45,9 +45,9 @@ def zn_radii() -> dict:
     return out
 
 
-def summarize(zn: dict) -> None:
+def summarize(zn: dict, prefix: str = "m3_stable") -> None:
     bound = 0.99
-    oracle_path = RESULTS / "m3_stable_oracle.csv"
+    oracle_path = RESULTS / f"{prefix}_oracle.csv"
     rows = list(csv.DictReader(l for l in oracle_path.open() if not l.startswith("#")))
     passed = np.array([r["passed"] == "True" for r in rows])
     gains = np.array([[float(r[k]) for k in ("K_p", "K_i", "K_d")] for r in rows])
@@ -56,14 +56,14 @@ def summarize(zn: dict) -> None:
     n_bound = int(np.any(np.abs(acts) > bound, axis=1).sum())
     n_bound_pass = int(np.any(np.abs(acts[passed]) > bound, axis=1).sum()) if passed.any() else 0
 
-    spec = yaml.safe_load((RESULTS / "m3_stable_b2_reference_spec.yaml").read_text())
-    table = yaml.safe_load((RESULTS / "m3_stable_b2_table.yaml").read_text())
-    check = list(csv.DictReader(l for l in (RESULTS / "m3_stable_b2_check.csv").open() if not l.startswith("#")))
+    spec = yaml.safe_load((RESULTS / f"{prefix}_b2_reference_spec.yaml").read_text())
+    table = yaml.safe_load((RESULTS / f"{prefix}_b2_table.yaml").read_text())
+    check = list(csv.DictReader(l for l in (RESULTS / f"{prefix}_b2_check.csv").open() if not l.startswith("#")))
     ok_b2 = np.array([r["b2_passed"] == "True" for r in check])
     ok_zn = np.array([r["zn_passed"] == "True" for r in check])
     feas = np.array([r["oracle_feasible"] == "True" for r in check])
 
-    light = list(csv.DictReader(l for l in (RESULTS / "m3_stable_light_load.csv").open() if not l.startswith("#")))
+    light = list(csv.DictReader(l for l in (RESULTS / f"{prefix}_light_load.csv").open() if not l.startswith("#")))
 
     print("\n=== stability-as-pass study rerun ===")
     print(f"{'method':<22} {'result'}")
@@ -90,24 +90,26 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--prefix", default="m3_stable", help="output filename prefix in experiments/results")
     args = ap.parse_args()
     w, s = str(args.workers), str(args.seed)
     RESULTS.mkdir(parents=True, exist_ok=True)
+    p = args.prefix
 
     run([PY, "scripts/m3_gain_range_check.py", "--seed", s, "--workers", w,
-         "--out", str(RESULTS / "m3_stable_oracle.csv")])
+         "--out", str(RESULTS / f"{p}_oracle.csv")])
     run([PY, "scripts/m3_b2_reference_search.py", "--seed", s, "--workers", w,
-         "--out-csv", str(RESULTS / "m3_stable_b2_reference_search.csv"),
-         "--out-yaml", str(RESULTS / "m3_stable_b2_reference_spec.yaml")])
+         "--out-csv", str(RESULTS / f"{p}_b2_reference_search.csv"),
+         "--out-yaml", str(RESULTS / f"{p}_b2_reference_spec.yaml")])
     run([PY, "scripts/m3_b2_table.py", "--seed", s, "--workers", w,
-         "--ref-file", str(RESULTS / "m3_stable_b2_reference_spec.yaml"),
-         "--table-out", str(RESULTS / "m3_stable_b2_table.yaml"),
-         "--check-out", str(RESULTS / "m3_stable_b2_check.csv")])
+         "--ref-file", str(RESULTS / f"{p}_b2_reference_spec.yaml"),
+         "--table-out", str(RESULTS / f"{p}_b2_table.yaml"),
+         "--check-out", str(RESULTS / f"{p}_b2_check.csv")])
     run([PY, "scripts/m3_light_load_check.py", "--seed", s,
-         "--out", str(RESULTS / "m3_stable_light_load.csv")])
+         "--out", str(RESULTS / f"{p}_light_load.csv")])
     zn = zn_radii()
-    (RESULTS / "m3_stable_zn.yaml").write_text(yaml.safe_dump(zn, sort_keys=False))
-    summarize(zn)
+    (RESULTS / f"{p}_zn.yaml").write_text(yaml.safe_dump(zn, sort_keys=False))
+    summarize(zn, p)
 
 
 if __name__ == "__main__":

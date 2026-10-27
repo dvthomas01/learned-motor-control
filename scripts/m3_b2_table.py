@@ -55,19 +55,22 @@ def main() -> None:
     ap.add_argument("--ref-file", type=Path, default=RESULTS / "m3_b2_reference_spec.yaml")
     ap.add_argument("--table-out", type=Path, default=RESULTS / "m3_b2_table.yaml")
     ap.add_argument("--check-out", type=Path, default=RESULTS / "m3_b2_check.csv")
+    ap.add_argument("--n-bins", type=int, default=None, help="override gain_table.n_bins")
     args = ap.parse_args()
 
-    from gaingen.baselines.gain_table import build_table, load_gain_table_config
+    from gaingen.baselines.gain_table import bin_tuning_loads, build_table, load_gain_table_config, training_load_grid
     from gaingen.baselines.oracle import load_oracle_config
     from gaingen.config import load_config
     from gaingen.metrics import metrics_from_response
     from gaingen.rewards import load_reward_config, passes
     from gaingen.sim import simulate_step
+    from gaingen.splits import in_heldout_spec_box, load_split_config, sample_train_loads
     from gaingen.specs import Specs, load_spec_config
     from gaingen.stability import closed_loop_radii, is_stable
 
     cfg = load_config()
     spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
+    split = load_split_config()
     rcfg = load_reward_config(ROOT / "configs" / "rewards.yaml", spec_cfg)
     ocfg = load_oracle_config()
     g = load_gain_table_config()
@@ -82,15 +85,18 @@ def main() -> None:
 
     # 1. Build
     t0 = time.perf_counter()
-    table, results = build_table(cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, reference, g.n_bins,
+    n_bins = args.n_bins if args.n_bins is not None else g.n_bins
+    table, results = build_table(cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, reference, n_bins,
                                  np.random.default_rng(build_seq))
     t_build = time.perf_counter() - t0
     bins = []
     print(f"reference spec {ref} (from m3_b2_reference_spec.yaml, commit {ref_file['commit']})")
-    print(f"built {g.n_bins} bins in {t_build:.0f} s")
-    print(f"{'bin':>3} {'J_L range':>18} {'K_p':>8} {'K_i':>9} {'K_d':>7} {'worst obj':>9} {'pass':>5}  per-load obj (lo, center, hi)")
+    print(f"built {n_bins} bins in {t_build:.0f} s")
+    print(f"{'bin':>3} {'J_L range':>18} {'K_p':>8} {'K_i':>9} {'K_d':>7} {'worst obj':>9} {'pass':>5}  per-load obj")
+    tune_pts = bin_tuning_loads(cfg, n_bins, split)
     for b, r in enumerate(results):
         bins.append({"bin": b, "J_L_lo": float(table.edges[b]), "J_L_hi": float(table.edges[b + 1]),
+                     "tuning_loads": tune_pts[b].tolist(),
                      "gains": r.gains.tolist(), "objective": r.objective, "passed": r.passed,
                      "per_load_objective": r.per_load_objective.tolist()})
         print(f"{b:3d} [{table.edges[b]:.4g}, {table.edges[b + 1]:.4g}] {r.gains[0]:8.1f} {r.gains[1]:9.3g} "
@@ -103,11 +109,11 @@ def main() -> None:
         m = metrics_from_response(r, specs.A, cfg)
         return passes(m, specs, rcfg, stable=is_stable(closed_loop_radii(cfg, loads, gains), cfg))
 
-    # 2. Reference spec over a dense load grid
-    grid = np.geomspace(cfg.load.J_L_train_min, cfg.load.J_L_train_max, g.check_reference_loads)
+    # 2. Reference spec over a dense training-region load grid
+    grid = training_load_grid(cfg, split, g.check_reference_loads)
     ref_rows = Specs(**{k: np.repeat(v, len(grid)) for k, v in vars(reference).items()})
     ok_ref = run(table.lookup(grid), ref_rows, grid)
-    print(f"\nreference spec on {len(grid)} log-spaced loads: B2 passes {ok_ref.sum()}/{len(grid)}"
+    print(f"\nreference spec on {len(grid)} training-region loads: B2 passes {ok_ref.sum()}/{len(grid)}"
           + (f"; fails at {np.round(grid[~ok_ref], 4).tolist()}" if (~ok_ref).any() else ""))
 
     # 3. Near-reference specs
@@ -118,12 +124,13 @@ def main() -> None:
     draws = {k: [] for k in keys}
     while len(draws["A"]) < n:
         d = {k: ref[k] * np.exp(rng.uniform(-np.log(f), np.log(f))) for k in keys}
-        if d["T_s_max"] >= spec_cfg.settle_to_rise_ratio * d["T_r_max"]:
+        if d["T_s_max"] >= spec_cfg.settle_to_rise_ratio * d["T_r_max"] and not in_heldout_spec_box(
+                np.array([d["T_r_max"]]), np.array([d["OS_max"]]), split)[0]:
             for k in keys:
                 draws[k].append(d[k])
     near = Specs(**{k: np.array(v) for k, v in draws.items()},
                  e_ss_max=spec_cfg.e_ss_fraction * np.array(draws["A"]))
-    loads = np.exp(rng.uniform(np.log(cfg.load.J_L_train_min), np.log(cfg.load.J_L_train_max), n))
+    loads = sample_train_loads(n, cfg, split, rng)
     seeds = rng.integers(0, 2**31 - 1, n)
     ok_b2 = run(table.lookup(loads), near, loads)
     zn = yaml.safe_load((RESULTS / "m3_zn.yaml").read_text())["gains"]
@@ -149,7 +156,7 @@ def main() -> None:
     print(f"  B2 success: all {ok_b2.mean():.1%}, oracle-feasible {ok_b2[feasible].mean():.1%}")
     print(f"  B1 (ZN) success: all {ok_zn.mean():.1%}, oracle-feasible {ok_zn[feasible].mean():.1%}")
     idx = table.bin_index(loads)
-    for b in range(g.n_bins):
+    for b in range(n_bins):
         m = (idx == b) & feasible
         print(f"  bin {b}: {m.sum():3d} feasible cases, B2 {ok_b2[m].mean() if m.any() else np.nan:.1%}")
     if np.any(ok_b2 & ~feasible):

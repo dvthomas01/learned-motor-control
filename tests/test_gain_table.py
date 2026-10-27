@@ -20,7 +20,8 @@ def gcfg():
 
 
 def test_config(gcfg):
-    assert gcfg.n_bins == 5
+    assert gcfg.n_bins == 10
+    assert gcfg.n_bins_candidates == (5, 7, 10)
     assert (gcfg.T_r_start, gcfg.T_s_center, gcfg.OS_max, gcfg.A) == (0.09, 0.4, 0.13, 0.57)
     assert gcfg.step_ratio == 1.05
     assert gcfg.extra_steps == 1
@@ -127,11 +128,14 @@ def test_build_table_tunes_each_bin_for_its_worst_load(cfg):
     s = Specs(T_r_max=np.array([0.4]), T_s_max=np.array([1.0]), OS_max=np.array([0.25]),
               A=np.array([0.5]), e_ss_max=np.array([0.005]))
     budget = OracleBudget(popsize=8, max_generations=10, restarts=1, sigma0=0.3)
+    from gaingen.baselines.gain_table import bin_tuning_loads
+    from gaingen.splits import load_split_config
     table, results = build_table(cfg, spec_cfg, rcfg, ocfg.m_cap, budget, s, n_bins=2,
                                  rng=np.random.default_rng(0))
-    lo, center, hi = bin_loads(cfg, 2)
+    lo, _, hi = bin_loads(cfg, 2)
     np.testing.assert_allclose(table.edges, np.append(lo, hi[-1]))
     assert table.gains.shape == (2, 3)
+    pts = bin_tuning_loads(cfg, 2, load_split_config())
     for b, r in enumerate(results):
-        assert r.per_load_objective.shape == (3,)
+        assert r.per_load_objective.shape == (len(pts[b]),)
         np.testing.assert_array_equal(table.gains[b], r.gains)

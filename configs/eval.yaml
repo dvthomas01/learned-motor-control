@@ -1,0 +1,31 @@
+# Evaluation splits (Dami 2026-10-27). Do not retune on held-out or extrapolation.
+# oracle_feasible tags live in experiments/results/oracle_tags/; these npz files stay untouched.
+
+splits:
+  seeds:
+    validation: 101
+    test_id: 102
+    heldout_interior: 103
+    extrapolation_lo: 104
+    extrapolation_hi: 105
+    heldout_specs: 106
+  n:
+    validation: 1000
+    test_id: 1000
+    heldout_interior: 1000
+    extrapolation_lo: 500
+    extrapolation_hi: 500
+    heldout_specs: 1000
+  # Two interior intervals, each inside one B2 bin and away from its edges (10-bin table).
+  # Re-centered from the 5-bin values [0.016, 0.025] and [0.10, 0.158] after n_bins became 10.
+  heldout_loads:
+    - [0.0135, 0.0186]  # kg·m², inside bin 2
+    - [0.0849, 0.117]   # kg·m², inside bin 6
+  # Half-open: [lo, hi) below the training range, (lo, hi] above.
+  extrapolation:
+    lo: [0.002, 0.005]  # [0.002, 0.005)
+    hi: [0.5, 1.0]      # (0.5, 1.0]
+  # Training sampling excludes this box (AND). B2 reference spec must sit outside it.
+  heldout_spec_box:
+    T_r_max: [0.05, 0.08]   # s
+    OS_max: [0.05, 0.10]

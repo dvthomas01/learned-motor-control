@@ -5,15 +5,17 @@ import pytest
 
 from gaingen.baselines.oracle import (
     OracleBudget,
+    evaluate,
     load_oracle_config,
     margins,
     oracle_objective,
     rule_action,
     tune,
+    unstable_search_score,
 )
-from gaingen.controller import gains_from_normalized
+from gaingen.controller import gains_from_normalized, normalized_from_gains
+from gaingen.rewards import load_reward_config, r_fail, spec_reward
 from gaingen.metrics import StepMetrics
-from gaingen.rewards import load_reward_config, spec_reward
 from gaingen.specs import Specs, load_spec_config
 from tests.conftest import REPO_ROOT
 
@@ -84,6 +86,23 @@ def test_failing_objective_is_graded_reward(rcfg):
     graded = replace(rcfg, variant="graded")
     np.testing.assert_allclose(oracle_objective(m, s, rcfg, m_cap=1.0), spec_reward(m, s, graded))
     assert np.all(oracle_objective(m, s, rcfg, m_cap=1.0) < 1.0)
+
+
+def test_unstable_search_score_slopes_toward_the_unit_circle(rcfg):
+    # Oracle/B2 only. RL rewards stay a flat r_fail (see test_rewards).
+    floor = r_fail(replace(rcfg, variant="graded"))
+    R = np.array([1.0, 1.2, 3.0])
+    np.testing.assert_allclose(unstable_search_score(R, rcfg), [floor, floor - 0.2, floor - 1.0])
+    assert unstable_search_score(R, rcfg)[1] > unstable_search_score(R, rcfg)[2]
+
+
+def test_evaluate_unstable_row_uses_the_radius_slope(cfg, rcfg):
+    s = _specs(T_r=0.133, T_s=0.4, OS=0.13, A=0.57)
+    gains = np.array([[88.19355441661008, 0.033220499921394704, 2.325335445541761]])
+    obj, _, rad = evaluate(normalized_from_gains(gains, cfg.gain_ranges), s, np.array([0.05]), cfg, rcfg, 1.0)
+    assert rad[0, 0] > 1.0
+    assert obj[0, 0] == pytest.approx(unstable_search_score(rad[0], rcfg)[0])
+    assert obj[0, 0] < r_fail(replace(rcfg, variant="graded"))
 
 
 def test_objective_orders_any_pass_above_any_fail(rcfg):

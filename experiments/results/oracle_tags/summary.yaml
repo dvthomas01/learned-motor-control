@@ -1,0 +1,34 @@
+commit: 11d83db
+splits:
+  validation:
+    n: 1000
+    feasible: 649
+    rate: 0.649
+    seconds: 1016.3799345828593
+  test_id:
+    n: 1000
+    feasible: 652
+    rate: 0.652
+    seconds: 1022.0263672922738
+  heldout_interior:
+    n: 1000
+    feasible: 674
+    rate: 0.674
+    seconds: 889.8045616252348
+  extrapolation_lo:
+    n: 500
+    feasible: 447
+    rate: 0.894
+    seconds: 456.6540679587051
+  extrapolation_hi:
+    n: 500
+    feasible: 172
+    rate: 0.344
+    seconds: 461.9346653749235
+  heldout_specs:
+    n: 1000
+    feasible: 545
+    rate: 0.545
+    seconds: 1027.2764820000157
+feasibility_map: figures/oracle_feasible_test_id.png
+elapsed_s: 4878.437491000164

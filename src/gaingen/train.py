@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 from gaingen.config import load_config
@@ -57,12 +58,23 @@ def make_ppo(train_cfg: dict | None = None, plant_cfg=None):
     )
 
 
-def smoke(train_cfg: dict | None = None, plant_cfg=None) -> dict:
-    """One tiny PPO update. Returns rollout stats; does not save a policy."""
+def smoke(train_cfg: dict | None = None, plant_cfg=None, save_path: str | Path | None = None) -> dict:
+    """A few PPO updates. Returns rollout stats. Optionally save and reload the policy."""
+    from stable_baselines3 import PPO
+
     train_cfg = train_cfg if train_cfg is not None else load_train_config()
     model = make_ppo(train_cfg, plant_cfg)
     model.learn(total_timesteps=int(train_cfg["total_timesteps"]))
-    return {"total_timesteps": int(train_cfg["total_timesteps"]), "n_envs": int(train_cfg["n_envs"])}
+    n_envs = int(train_cfg["n_envs"])
+    if save_path is not None:
+        path = str(save_path)
+        model.save(path)
+        loaded = PPO.load(path)
+        obs = np.zeros((n_envs, 5), dtype=np.float32)
+        action, _ = loaded.predict(obs, deterministic=True)
+        if np.asarray(action).shape != (n_envs, 3):
+            raise RuntimeError(f"reloaded policy action shape {np.asarray(action).shape}, expected ({n_envs}, 3)")
+    return {"total_timesteps": int(train_cfg["total_timesteps"]), "n_envs": n_envs}
 
 
 if __name__ == "__main__":

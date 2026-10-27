@@ -10,8 +10,9 @@ with margin_i = (T_i - m_i) / T_i using the same normalization as the violations
 Every passing run scores >= 1 and every failing run < 1 (graded rewards of
 failing runs are negative), so "passed" is objective >= 1. The margin term
 pushes passing gains away from the spec edges, toward robust gains.
-Frictionless-linear-unstable candidates are capped at 0 so they cannot pass,
-while CMA still sees spec quality among them.
+Frictionless-linear-unstable candidates (oracle/B2 search only) score
+r_fail - min(R - 1, 1) so CMA can climb toward the unit circle. They cannot
+pass (the score is below 1). RL rewards stay a flat r_fail for unstable gains.
 
 With several loads (B2 bins), a candidate scores its worst load.
 """
@@ -28,7 +29,7 @@ import yaml
 from gaingen.config import Config, _get, _positive
 from gaingen.controller import gains_from_normalized, normalized_from_gains
 from gaingen.metrics import StepMetrics, metrics_from_response
-from gaingen.rewards import RewardConfig, passes, spec_reward
+from gaingen.rewards import RewardConfig, passes, r_fail, spec_reward
 from gaingen.sim import simulate_step
 from gaingen.specs import SpecConfig, Specs
 from gaingen.stability import closed_loop_radii, is_stable
@@ -99,8 +100,17 @@ def margins(m: StepMetrics, specs: Specs, rcfg: RewardConfig) -> np.ndarray:
     ])
 
 
+def unstable_search_score(radii: np.ndarray, rcfg: RewardConfig) -> np.ndarray:
+    """Oracle/B2 search score for unstable gains: r_fail - min(R - 1, 1).
+
+    Uses the graded r_fail (the oracle spec objective is graded). Closer to the
+    unit circle scores higher. RL rewards do not use this.
+    """
+    return r_fail(replace(rcfg, variant="graded")) - np.minimum(np.asarray(radii, dtype=float) - 1.0, 1.0)
+
+
 def oracle_objective(m: StepMetrics, specs: Specs, rcfg: RewardConfig, m_cap: float) -> np.ndarray:
-    """Oracle spec objective, shape (batch,). evaluate() then caps unstable rows below 1."""
+    """Oracle spec objective, shape (batch,). evaluate() then replaces unstable rows."""
     obj = spec_reward(m, specs, replace(rcfg, variant="graded"))
     ok = passes(m, specs, rcfg)
     if np.any(ok):
@@ -130,12 +140,11 @@ def evaluate(
     rows = specs_repeat(specs, n_a * n_l)
     resp = simulate_step(gains, J_L, rows.A, cfg, rng)
     m = metrics_from_response(resp, rows.A, cfg)
-    rad = closed_loop_radii(cfg, J_L, gains)
-    # Search still uses the spec objective; unstable candidates are capped below 1 so they
-    # cannot count as feasible, but CMA still sees spec quality among them (study commit d454e8c).
+    rad = closed_loop_radii(cfg, J_L, gains).reshape(n_a, n_l)
     obj = oracle_objective(m, rows, rcfg, m_cap).reshape(n_a, n_l)
-    obj = np.where(is_stable(rad, cfg).reshape(n_a, n_l), obj, np.minimum(obj, 0.0))
-    return obj, m, rad.reshape(n_a, n_l)
+    stable = is_stable(rad.reshape(-1), cfg).reshape(n_a, n_l)
+    obj = np.where(stable, obj, unstable_search_score(rad, rcfg))
+    return obj, m, rad
 
 
 def specs_repeat(specs: Specs, n: int) -> Specs:

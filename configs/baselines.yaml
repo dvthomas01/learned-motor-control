@@ -38,7 +38,11 @@ zn:
     bracket: [0.2, 5.0]   # search K_p in [bracket[0], bracket[1]] times the frequency-response K_u
 
 gain_table:
-  n_bins: 5            # log spaced over the training load range
+  n_bins: 10           # selected from n_bins_candidates: smallest count with a stable passing gain at every bin's training-region loads
+  # Decided in advance (Dami 2026-10-27), not tuned on test data: if any bin has
+  # no gains that pass specs and linear stability at lo/center/hi, try the next
+  # count. Use the smallest that works; if none do, keep 10 and report failures.
+  n_bins_candidates: [5, 7, 10]
   # Center of the spec ranges (Dami 2026-10-26). PLACEHOLDER: follows specs.yaml ranges.
   # The center T_r_max is infeasible at the heaviest bin, so the reference T_r_max
   # comes from rise_search below; T_s_max = max(center T_s_max, settle_to_rise_ratio * T_r_max).

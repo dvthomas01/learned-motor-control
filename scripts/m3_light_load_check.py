@@ -98,7 +98,7 @@ def main() -> None:
         w.writeheader()
         w.writerows(rows)
 
-    print(f"{len(rows)} cases in {elapsed:.1f} s -> {out.relative_to(ROOT)}")
+    print(f"{len(rows)} cases in {elapsed:.1f} s -> {out.resolve().relative_to(ROOT)}")
     for name, spec in spec_sets.items():
         print(f"\n{name} spec (T_r, T_s, OS) = {spec}")
         print(f"{'load':>8} {'A':>5} {'pass':>5} {'obj':>6} {'t_r':>6} {'t_s':>6} {'OS':>6} {'ess/A%':>7} "

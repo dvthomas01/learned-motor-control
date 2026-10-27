@@ -56,18 +56,22 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--out-csv", type=Path, default=ROOT / "experiments" / "results" / "m3_b2_reference_search.csv")
     ap.add_argument("--out-yaml", type=Path, default=ROOT / "experiments" / "results" / "m3_b2_reference_spec.yaml")
+    ap.add_argument("--n-bins", type=int, default=None, help="override gain_table.n_bins")
     args = ap.parse_args()
     os.environ["NUMBA_NUM_THREADS"] = "1"
 
-    from gaingen.baselines.gain_table import bin_loads, load_gain_table_config, search_reference_rise_time
+    from gaingen.baselines.gain_table import bin_loads, load_gain_table_config, search_loads, search_reference_rise_time
     from gaingen.config import load_config
+    from gaingen.splits import load_split_config
     from gaingen.specs import load_spec_config
 
     cfg = load_config()
     spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
+    split = load_split_config()
     g = load_gain_table_config()
-    lo, center, hi = bin_loads(cfg, g.n_bins)
-    loads = np.unique(np.concatenate([lo, center, hi]))
+    n_bins = args.n_bins if args.n_bins is not None else g.n_bins
+    lo, _, hi = bin_loads(cfg, n_bins)
+    loads = search_loads(cfg, n_bins, split)
     seed_seq = np.random.SeedSequence(args.seed)
     rows: list[dict] = []
     ex = ProcessPoolExecutor(args.workers)
@@ -100,11 +104,12 @@ def main() -> None:
 
     spec_out = args.out_yaml
     spec_out.write_text(yaml.safe_dump({
-        "commit": commit, "seed": args.seed, "first_pass_T_r_max": float(res.first_pass_T_r),
+        "commit": commit, "seed": args.seed, "n_bins": n_bins,
+        "first_pass_T_r_max": float(res.first_pass_T_r),
         "binding_loads": list(res.binding_loads),
         "reference_spec": {"T_r_max": float(res.T_r), "T_s_max": float(res.T_s), "OS_max": g.OS_max, "A": g.A},
     }, sort_keys=False))
-    print(f"\n{len(res.trace)} steps in {elapsed:.0f} s -> {out.relative_to(ROOT)}")
+    print(f"\n{len(res.trace)} steps in {elapsed:.0f} s -> {out.resolve().relative_to(ROOT)}")
     print(f"bins (kg·m²): " + ", ".join(f"[{a:.4g}, {b:.4g}]" for a, b in zip(lo, hi)))
     print(f"first all-pass T_r_max {res.first_pass_T_r:.4f} s; binding loads {[f'{J:.4g}' for J in res.binding_loads]}")
     print(f"reference spec: T_r_max {res.T_r:.4f} s, T_s_max {res.T_s:.4f} s, OS_max {g.OS_max}, A {g.A} rad")

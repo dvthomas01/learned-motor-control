@@ -14,6 +14,62 @@ Template:
 - Next step:
 ```
 
+## 2026-10-27  oracle_feasible tagging of all saved splits
+- Commit: (this commit; tagging process recorded HEAD 11d83db, working tree had the leakage fix)
+- Config: default oracle budget A; pass = spec envelope AND R ≤ 1 − 1e-9. Split npz files not modified. Sidecars in experiments/results/oracle_tags/.
+- Seeds: per-split seeds from configs/eval.yaml (101–106); per-case CMA seeds from SeedSequence(split seed)
+- Question: What fraction of each split is oracle-feasible under the current stability definition, and where do in-distribution failures sit in (J_L, T_r_max)?
+- Result: validation 649/1000 (64.9%); in-distribution test 652/1000 (65.2%); held-out interior 674/1000 (67.4%); extrapolation lo 447/500 (89.4%); extrapolation hi 172/500 (34.4%); held-out specs 545/1000 (54.5%). Wall 81 min, 8 workers. Map: figures/oracle_feasible_test_id.png — infeasible cases cluster at heavy J_L and tight T_r_max; the two empty vertical bands are the held-out interior load intervals. Each CSV has gains, R, four spec margins, objective, and which restarts passed.
+- Next step: M4 plan is proposed, not started.
+
+## 2026-10-27  B2 leakage fix: training-region tuning loads
+- Commit: (this commit)
+- Config: 10-bin table. Held-out [0.0135, 0.0186] and [0.0849, 0.117]. Overlapping bins (2 and 6) tune at lo, both interval endpoints, and hi.
+- Seeds: 0
+- Question: After removing held-out centers from B2 tuning, does the reference spec stay the same, and does 10 bins still pass at every bin?
+- Result: Reference spec unchanged (T_r 0.1330 s, T_s 0.400 s, binding load 0.5). 23 search loads (was 21). 10/10 bins still pass. 50-load training-region grid 50/50. Near-ref (training loads only) 95.5% / 97.0% feasible (B1 ZN 0%). Bin-count under the same rule: 5 bins 3/5 (fail 2, 3); 7 bins 6/7 (fail 4); keep 10. Outputs: experiments/results/m3_noleak_b2_*.
+- Next step: oracle_feasible tagging.
+
+## 2026-10-27  splits written (no oracle_feasible tags)
+- Commit: working tree after 11d83db
+- Config: configs/eval.yaml. 10-bin B2 (n_bins selected from [5, 7, 10]). Held-out loads re-centered to [0.0135, 0.0186] (bin 2) and [0.0849, 0.117] (bin 6). Spec box T_r [0.05, 0.08] AND OS [0.05, 0.10]. B2 reference spec T_r 0.133 s, OS 0.13 is outside it.
+- Seeds: val 101, test_id 102, heldout_interior 103, extra_lo 104, extra_hi 105, heldout_specs 106
+- Question: Write the approved splits, with held-out loads inside single 10-bin bins and away from edges.
+- Result: experiments/splits/{validation,test_id,heldout_interior,extrapolation_lo,extrapolation_hi,heldout_specs}.npz plus meta.yaml. Sizes 1000 / 1000 / 1000 / 500 / 500 / 1000. Leakage test: no train/validation sample in a held-out load interval or the spec box.
+- Next step: wait. Do not tag oracle_feasible. Do not start real training.
+
+## 2026-10-27  PPO smoke on arm64, NumPy 2
+- Commit: working tree after 11d83db
+- Config: configs/train_ppo.yaml (smoke budget). `.venv-arm` Python 3.11.11, `platform.machine()=arm64`, numpy 2.3.5, torch 2.14.1, SB3 2.9.2, gymnasium 1.4.0. NumPy was not downgraded. Pins in pyproject.toml.
+- Seeds: 0
+- Question: Does PPO train, save, and reload on this machine with NumPy 2?
+- Result: `tests/test_train_smoke.py` passed (2048 steps, 1 seed, save and reload) in 26 s. x86_64 `.venv` still has torch 2.2.2, which cannot `as_tensor` NumPy 2; PPO uses `.venv-arm`.
+- Next step: real training waits.
+
+## 2026-10-27  B2 bin-count rule: keep 10
+- Commit: working tree after 11d83db
+- Config: `gain_table.n_bins_candidates: [5, 7, 10]` decided in advance. Oracle search uses r_fail − min(R−1, 1) for unstable candidates. Same reference spec T_r 0.1330 s.
+- Seeds: 0
+- Question: What is the smallest candidate bin count where every bin has stable passing gains at lo/center/hi?
+- Result: 5 bins: 3/5 pass (bins 2 and 3 fail), grid 31/50, near-ref 55.0% / 55.3% feasible. 7 bins: 6/7 pass (bin 4 fails), grid 44/50, near-ref 87.0% / 87.4% feasible. 10 bins: 10/10 pass, grid 50/50, near-ref 98.5% / 99.0% feasible. Keep 10. Outputs: experiments/results/m3_bins{7,10}_*.
+- Next step: re-center held-out loads and write splits.
+
+## 2026-10-27  oracle stability gradient (search only)
+- Commit: working tree after 11d83db
+- Config: plant defaults unchanged. RL rewards unchanged (unstable is still a flat r_fail). Oracle/B2 search: unstable → r_fail − min(R − 1, 1); B2 uses the worst load's score.
+- Seeds: 0
+- Question: Does a radius slope let CMA climb back to stable passing gains for B2 bins?
+- Result: 5-bin table 3/5 (was 2/5 under cap-at-0), grid 31/50 (was 25/50), near-ref 55.0% / 55.3% (was 35.5% / 35.7%). Failing bins sit just outside the unit circle (worst obj about −0.3). Outputs: experiments/results/m3_grad_b2_*.
+- Next step: apply n_bins_candidates [5, 7, 10].
+
+## 2026-10-27  rerun under corrected stability check (1e-9, drop integrator at Ki=0)
+- Commit: 11d83db (definition); results on that commit. Oracle search still capped unstable at 0.
+- Config: `stability.radius_margin` 1e-9. Plant and spec-range defaults unchanged.
+- Seeds: 0
+- Question: What moved vs the 1e-6 rerun (m3_stable_*)?
+- Result: Oracle 135/200 (67.5%, was 134/200 67.0%); one flip, case 147 False→True, R=0.99999994; passer median Kp/Ki/Kd 78 / 0.113 / 1.77 (was 73.1 / 0.427 / 1.78); bound hits 5/200, 2 passers (was 3/200, 0 passers). B2 reference spec unchanged: T_r 0.1330 s, T_s 0.400 s, OS 0.13, A 0.57, binding 0.5. B2 table 2/5 bins (was 1/5), grid 25/50 (was 14/50), near-ref 35.5% / 35.7% feasible (was 20.5% / 19.8%). ZN R unchanged 0.9875 / 0.9979 / 1.0024 (unstable at max); near-ref ZN 0%. Light-load 26/30 (was 25/30); Ki=0 e_ss≤1% 30/30; Ki=0 official pass 26/30 (was 0/30, disconnected pole at 1). Outputs: experiments/results/m3_margin_*.
+- Next step: oracle stability gradient, then B2 rebuild.
+
 ## 2026-10-27  correction: stability margin 1e-9, drop integrator at K_i = 0
 - Commit: (this change; corrects dbf5650)
 - Config: configs/plant.yaml `stability.radius_margin: 1e-9` (was 1e-6). Plant parameter defaults unchanged.

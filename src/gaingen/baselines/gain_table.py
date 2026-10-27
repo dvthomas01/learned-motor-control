@@ -4,8 +4,13 @@ Reference spec (Dami 2026-10-26): A and OS_max at the center of their ranges. Th
 center T_r_max is infeasible at the heaviest bin (current-limited), so T_r_max is
 found by search_reference_rise_time: step T_r_max up from the center value by
 step_ratio, with T_s_max = max(center T_s_max, settle_to_rise_ratio * T_r_max),
-run the oracle at the lower edge, center, and upper edge of every bin, stop at the
+run the oracle at each bin's training-region tuning loads, stop at the
 first T_r_max where all pass, then go extra_steps looser for margin.
+
+Tuning loads stay in the training region: default lo/center/hi. If a bin
+overlaps a held-out load interval, the geometric center is replaced by the
+two interval endpoints (Dami 2026-10-27). B5 oracle labels later use the
+same training-region rule.
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ import yaml
 from gaingen.baselines.oracle import DEFAULT_BASELINES_PATH, OracleBudget, OracleResult, tune
 from gaingen.config import Config, _get, _positive
 from gaingen.rewards import RewardConfig
+from gaingen.splits import SplitConfig, in_heldout_loads, load_split_config
 from gaingen.specs import SpecConfig, Specs
 
 # feasible(T_r_max s, T_s_max s, loads kg·m²) -> bool per load
@@ -29,6 +35,7 @@ FeasibilityFn = Callable[[float, float, np.ndarray], np.ndarray]
 @dataclass(frozen=True)
 class GainTableConfig:
     n_bins: int
+    n_bins_candidates: tuple[int, ...]  # try in this order if any bin fails (decided in advance)
     T_r_start: float   # s
     T_s_center: float  # s
     OS_max: float
@@ -70,6 +77,14 @@ def load_gain_table_config(path: str | Path = DEFAULT_BASELINES_PATH) -> GainTab
     for name, v, minimum in (("n_bins", n_bins, 1), ("rise_search.extra_steps", extra, 0)):
         if not isinstance(v, int) or isinstance(v, bool) or v < minimum:
             raise ValueError(f"gain_table.{name} must be an integer >= {minimum}, got {v!r}")
+    cands = _get(raw, "gain_table", "n_bins_candidates")
+    if not isinstance(cands, list) or not cands:
+        raise ValueError("gain_table.n_bins_candidates must be a non-empty list of positive integers")
+    n_bins_candidates = tuple(int(x) for x in cands)
+    if any(c < 1 for c in n_bins_candidates) or len(set(n_bins_candidates)) != len(n_bins_candidates):
+        raise ValueError(f"gain_table.n_bins_candidates must be distinct positive integers, got {cands!r}")
+    if n_bins not in n_bins_candidates:
+        raise ValueError(f"gain_table.n_bins ({n_bins}) must be in n_bins_candidates {n_bins_candidates}")
     ratio = _positive({"rise_search": rs}, "rise_search", "step_ratio")
     if ratio <= 1.0:
         raise ValueError(f"gain_table.rise_search.step_ratio must be > 1, got {ratio}")
@@ -88,6 +103,7 @@ def load_gain_table_config(path: str | Path = DEFAULT_BASELINES_PATH) -> GainTab
         raise ValueError(f"gain_table.check.near_factor must be > 1, got {near_factor}")
     return GainTableConfig(
         n_bins=n_bins,
+        n_bins_candidates=n_bins_candidates,
         T_r_start=_positive(ref, "reference_spec", "T_r_max"),
         T_s_center=_positive(ref, "reference_spec", "T_s_max"),
         OS_max=_positive(ref, "reference_spec", "OS_max"),
@@ -146,12 +162,14 @@ def build_table(
     reference: Specs,
     n_bins: int,
     rng: np.random.Generator,
+    split: SplitConfig | None = None,
 ) -> tuple[GainTable, list[OracleResult]]:
-    """Tune each bin with the oracle, scored by its worst of lower edge, center, upper edge."""
-    lo, center, hi = bin_loads(cfg, n_bins)
+    """Tune each bin with the oracle, scored by its worst training-region load."""
+    split = split if split is not None else load_split_config()
+    lo, _, hi = bin_loads(cfg, n_bins)
     results = [
-        tune(reference, np.array([lo[b], center[b], hi[b]]), cfg, spec_cfg, rcfg, m_cap, budget, rng)
-        for b in range(n_bins)
+        tune(reference, pts, cfg, spec_cfg, rcfg, m_cap, budget, rng)
+        for pts in bin_tuning_loads(cfg, n_bins, split)
     ]
     table = GainTable(edges=np.append(lo, hi[-1]), gains=np.array([r.gains for r in results]))
     return table, results
@@ -161,6 +179,53 @@ def bin_loads(cfg: Config, n_bins: int) -> tuple[np.ndarray, np.ndarray, np.ndar
     """Lower edges, geometric centers, upper edges (kg·m²) of log-spaced bins over the training range."""
     edges = np.geomspace(cfg.load.J_L_train_min, cfg.load.J_L_train_max, n_bins + 1)
     return edges[:-1], np.sqrt(edges[:-1] * edges[1:]), edges[1:]
+
+
+def _bin_overlaps_interval(lo: float, hi: float, hlo: float, hhi: float) -> bool:
+    return lo <= hhi and hlo <= hi
+
+
+def bin_tuning_loads(cfg: Config, n_bins: int, split: SplitConfig) -> list[np.ndarray]:
+    """Per-bin oracle loads (kg·m²) in the training region.
+
+    Default: lower edge, geometric center, upper edge. If the bin overlaps a
+    held-out interval, drop the center and add both interval endpoints.
+    """
+    lo, center, hi = bin_loads(cfg, n_bins)
+    out: list[np.ndarray] = []
+    for b in range(n_bins):
+        pts = [lo[b], hi[b]]
+        overlapped = False
+        for hlo, hhi in split.heldout_loads:
+            if _bin_overlaps_interval(lo[b], hi[b], hlo, hhi):
+                pts.extend([hlo, hhi])
+                overlapped = True
+        if not overlapped:
+            pts.append(center[b])
+        out.append(np.unique(np.asarray(pts, dtype=float)))
+    return out
+
+
+def search_loads(cfg: Config, n_bins: int, split: SplitConfig) -> np.ndarray:
+    """Unique training-region loads for the B2 reference-spec search."""
+    return np.unique(np.concatenate(bin_tuning_loads(cfg, n_bins, split)))
+
+
+def training_load_grid(cfg: Config, split: SplitConfig, n: int) -> np.ndarray:
+    """n increasing log-spaced loads on the training range with held-out intervals removed."""
+    if n < 1:
+        raise ValueError(f"n must be positive, got {n}")
+    k = 8 * n
+    while k <= 1_000_000:
+        dense = np.geomspace(cfg.load.J_L_train_min, cfg.load.J_L_train_max, k)
+        keep = dense[~in_heldout_loads(dense, split)]
+        if len(keep) >= n:
+            idx = np.linspace(0, len(keep) - 1, n).round().astype(int)
+            grid = np.unique(keep[idx])
+            if len(grid) == n:
+                return grid
+        k *= 2
+    raise RuntimeError(f"could not place {n} training-region loads")
 
 
 def search_reference_rise_time(
