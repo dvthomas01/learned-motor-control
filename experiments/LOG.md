@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-28  M4 3M PPO: pass/fail vs graded, paired seeds 0-4
+- Commit: a1a2a23 (recorded in every output)
+- Config: configs/train_m4_3m.yaml. Same PPO hparams as 250k plus `log_std_init = -1` (exploration rule). 3e6 episodes/seed, eval every 50k, early stop after 600k with no new val high, never before 1M. Training samplers only. No test splits.
+- Seeds: 0–4, same seeds for both variants
+- Question: With the raised budget and the pre-declared `log_std_init`, which envelope variant has the higher median best-validation success on oracle-feasible cases?
+- Result: Pass/fail is the headline method under the pre-declared rule; graded is the ablation. The two are within seed variation of each other (median feasible 0.958 vs 0.951, overlapping ranges 0.948–0.966 vs 0.945–0.955). The rule was applied after two pre-declared changes: the budget was raised because both 250k curves were still rising, and the exploration rule triggered (`log_std_init = -1`). All-cases medians 0.633 vs 0.627; ranking identical. Per seed feasible / all / stop t: pass/fail 0.960/0.634/2.70M, 0.948/0.626/1.80M, 0.958/0.633/3.00M, 0.951/0.628/2.40M, 0.966/0.638/3.00M; graded 0.951/0.627/3.00M, 0.945/0.623/2.50M, 0.945/0.623/2.85M, 0.952/0.629/3.00M, 0.955/0.631/3.00M. Curves rise by ~0.5M then flatten; not still climbing at 3M. Do not extend. Trainer wall 4.21 h (process ~6.3 h). Figure: figures/m4_3m_learning_curves.png. Checkpoints listed in experiments/results/m4_3m/MANIFEST.csv (zips not in git). Validation refs: B1 0%, B2 0.458/0.693 feasible.
+- Next step: M5 (B3 with log_std_init = -1, B5). Do not evaluate test splits until M6.
+
 ## 2026-10-27  M4 exploration rule applied
 - Commit: (this commit)
 - Config: configs/train_m4_3m.yaml; also applies to B3 later

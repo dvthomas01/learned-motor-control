@@ -1,0 +1,106 @@
+commit: a1a2a23
+elapsed_s: 15145.954353500158
+headline_winner: pass_fail
+variants:
+  pass_fail:
+    best_success_feasible:
+    - 0.9599383667180277
+    - 0.9476117103235747
+    - 0.9583975346687211
+    - 0.9506933744221879
+    - 0.9661016949152542
+    median_feasible: 0.9583975346687211
+    best_success_all:
+    - 0.634
+    - 0.626
+    - 0.633
+    - 0.628
+    - 0.638
+    median_all: 0.633
+  graded:
+    best_success_feasible:
+    - 0.9506933744221879
+    - 0.9445300462249615
+    - 0.9445300462249615
+    - 0.9522342064714946
+    - 0.9553158705701078
+    median_feasible: 0.9506933744221879
+    best_success_all:
+    - 0.627
+    - 0.623
+    - 0.623
+    - 0.629
+    - 0.631
+    median_all: 0.627
+runs:
+- commit: a1a2a23
+  variant: pass_fail
+  seed: 0
+  best_success_all: 0.634
+  best_success_feasible: 0.9599383667180277
+  seconds: 1605.1584267918952
+  timesteps: 2700032
+- commit: a1a2a23
+  variant: pass_fail
+  seed: 1
+  best_success_all: 0.626
+  best_success_feasible: 0.9476117103235747
+  seconds: 1380.4891818752512
+  timesteps: 1800000
+- commit: a1a2a23
+  variant: pass_fail
+  seed: 2
+  best_success_all: 0.633
+  best_success_feasible: 0.9583975346687211
+  seconds: 1947.8779001249932
+  timesteps: 3000320
+- commit: a1a2a23
+  variant: pass_fail
+  seed: 3
+  best_success_all: 0.628
+  best_success_feasible: 0.9506933744221879
+  seconds: 1276.1453652498312
+  timesteps: 2400000
+- commit: a1a2a23
+  variant: pass_fail
+  seed: 4
+  best_success_all: 0.638
+  best_success_feasible: 0.9661016949152542
+  seconds: 1541.7990869996138
+  timesteps: 3000000
+- commit: a1a2a23
+  variant: graded
+  seed: 0
+  best_success_all: 0.627
+  best_success_feasible: 0.9506933744221879
+  seconds: 1504.922597583849
+  timesteps: 3000320
+- commit: a1a2a23
+  variant: graded
+  seed: 1
+  best_success_all: 0.623
+  best_success_feasible: 0.9445300462249615
+  seconds: 1324.1974167088047
+  timesteps: 2500032
+- commit: a1a2a23
+  variant: graded
+  seed: 2
+  best_success_all: 0.623
+  best_success_feasible: 0.9445300462249615
+  seconds: 1522.978538541589
+  timesteps: 2850048
+- commit: a1a2a23
+  variant: graded
+  seed: 3
+  best_success_all: 0.629
+  best_success_feasible: 0.9522342064714946
+  seconds: 1538.5266852919012
+  timesteps: 3000320
+- commit: a1a2a23
+  variant: graded
+  seed: 4
+  best_success_all: 0.631
+  best_success_feasible: 0.9553158705701078
+  seconds: 1499.6157522080466
+  timesteps: 3000320
+learning_curves: figures/m4_3m_learning_curves.png

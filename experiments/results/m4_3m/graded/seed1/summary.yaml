@@ -1,0 +1,7 @@
+commit: a1a2a23
+variant: graded
+seed: 1
+best_success_all: 0.623
+best_success_feasible: 0.9445300462249615
+seconds: 1324.1974167088047
+timesteps: 2500032

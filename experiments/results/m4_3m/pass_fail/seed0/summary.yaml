@@ -1,0 +1,7 @@
+commit: a1a2a23
+variant: pass_fail
+seed: 0
+best_success_all: 0.634
+best_success_feasible: 0.9599383667180277
+seconds: 1605.1584267918952
+timesteps: 2700032
