@@ -55,6 +55,17 @@ def failure_fractions(m: StepMetrics, specs: Specs, stable: np.ndarray) -> dict[
     }
 
 
+def load_band(J_L: np.ndarray, j_min: float, j_max: float) -> np.ndarray:
+    """Assign light / medium / heavy by log-thirds of [j_min, j_max] (kg·m²)."""
+    x = np.asarray(J_L, dtype=float)
+    t = (np.log(x) - np.log(j_min)) / (np.log(j_max) - np.log(j_min))
+    out = np.empty(x.shape, dtype=object)
+    out[t < 1.0 / 3.0] = "light"
+    out[(t >= 1.0 / 3.0) & (t < 2.0 / 3.0)] = "medium"
+    out[t >= 2.0 / 3.0] = "heavy"
+    return out
+
+
 def should_stop_seed(t: int, last_high_t: int, min_t: int, patience: int) -> bool:
     """True when t has reached min_t and there has been no new high for patience steps."""
     if t < min_t:

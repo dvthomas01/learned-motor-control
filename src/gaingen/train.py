@@ -42,6 +42,10 @@ def make_ppo(
         if reward_variant not in VARIANTS:
             raise ValueError(f"reward_variant must be one of {VARIANTS}, got {reward_variant!r}")
         reward_cfg = replace(reward_cfg, variant=reward_variant)
+    if train_cfg.get("hand_shaped"):
+        hs_kw = {k: float(v) for k, v in train_cfg["hand_shaped"].items()
+                 if k in ("w_iae", "w_os", "w_ts", "diverged_penalty")}
+        reward_cfg = replace(reward_cfg, hand_shaped=replace(reward_cfg.hand_shaped, **hs_kw))
     seed = int(train_cfg["seed"] if seed is None else seed)
     env = sb3_vec_env(
         int(train_cfg["n_envs"]),

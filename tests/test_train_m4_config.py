@@ -37,3 +37,19 @@ def test_m4_3m_config_scales_eval_and_early_stop_only():
     assert m3m["early_stop_patience"] == 600_000
     assert Path(m3m["out_dir"]).parts[-1] == "m4_3m"
     assert float(m3m["log_std_init"]) == -1.0
+
+
+def test_b3_config_matches_3m_ppo_and_declares_six_settings():
+    m3m = yaml.safe_load((REPO_ROOT / "configs" / "train_m4_3m.yaml").read_text())
+    b3 = yaml.safe_load((REPO_ROOT / "configs" / "train_b3.yaml").read_text())
+    for k in SHARED_PPO_KEYS:
+        if k in ("variants", "reward"):
+            continue
+        assert b3[k] == m3m[k], k
+    assert b3["log_std_init"] == m3m["log_std_init"]
+    assert b3["reward"] == "hand_shaped"
+    assert len(b3["weight_grid"]) <= 6
+    assert b3["tune_timesteps"] == 1_000_000
+    names = [s["name"] for s in b3["weight_grid"]]
+    assert names[0] == "default"
+    assert len(names) == len(set(names))

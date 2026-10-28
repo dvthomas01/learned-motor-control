@@ -14,6 +14,22 @@ Template:
 - Next step:
 ```
 
+## 2026-10-28  B3 weight grid (declared before any B3 run)
+- Commit: (this commit)
+- Config: configs/train_b3.yaml weight_grid. Same PPO as M4 3M (`log_std_init = -1`). Tuning: seed 0, 1M episodes, at most 6 settings. Winner gets seeds 0–4 × 3M with M4 early stopping.
+- Seeds: tuning seed 0; full run 0–4
+- Question: Which hand-shaped weights to try, and how is the winner picked?
+- Result: Six settings declared now, before any B3 training: (w_iae, w_os, w_ts) = (1,1,1) default; (3,1,1); (1,3,1); (1,1,3); (1,3,3); (3,1,3). Each scored by best validation success on oracle-feasible cases after 1M. B3 gets this tuning budget; our method (spec envelope) used fixed defaults with no tuning.
+- Next step: run the 1M tuning, then the 5×3M winner.
+
+## 2026-10-28  M4 integral-action diagnostic (3M best checkpoints, validation)
+- Commit: (this commit)
+- Config: best.zip via MANIFEST.csv; K_i floor 0.001 A/(rad·s). No retraining. No test splits.
+- Seeds: 0–4, both variants
+- Question: Where does chosen K_i sit, and do passes survive with K_i forced to the floor?
+- Result: Every seed of both variants chooses K_i at the floor on 1000/1000 validation cases (p10=p50=p90=0.001). Forcing K_i to the floor leaves success unchanged (median feasible still 0.958 pass/fail, 0.951 graded; every original pass is kept). Load-band feasible success (pass/fail seed 0, typical): light 0.977, medium 0.958, heavy 0.935. Most passes survive with K_i off: steady-state error is met through the friction model. Paper limitations.
+- Next step: M5 B3/B5.
+
 ## 2026-10-28  M4 3M PPO: pass/fail vs graded, paired seeds 0-4
 - Commit: a1a2a23 (recorded in every output)
 - Config: configs/train_m4_3m.yaml. Same PPO hparams as 250k plus `log_std_init = -1` (exploration rule). 3e6 episodes/seed, eval every 50k, early stop after 600k with no new val high, never before 1M. Training samplers only. No test splits.

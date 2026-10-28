@@ -4,6 +4,7 @@ from gaingen.diagnostics import (
     action_bound_fractions,
     failure_fractions,
     gaussian_bound_clip_prob,
+    load_band,
     should_stop_seed,
 )
 from gaingen.metrics import StepMetrics
@@ -51,6 +52,11 @@ def test_failure_fractions_counts_inf_as_spec_miss():
     assert fr["fail_settle"] == 0.5
     assert fr["fail_overshoot"] == 0.5
     assert fr["fail_ess"] == 0.25
+
+
+def test_load_band_log_thirds():
+    bands = load_band(np.array([0.005, 0.05, 0.5]), 0.005, 0.5)
+    assert list(bands) == ["light", "medium", "heavy"]
 
 
 def test_should_stop_seed_never_before_one_million():

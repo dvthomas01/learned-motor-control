@@ -14,7 +14,7 @@ from gaingen.config import load_config
 from gaingen.controller import gains_from_normalized
 from gaingen.diagnostics import failure_fractions, should_stop_seed
 from gaingen.env import normalize_context, score_gains
-from gaingen.rewards import load_reward_config
+from gaingen.rewards import VARIANTS, load_reward_config
 from gaingen.runmeta import git_commit
 from gaingen.specs import Specs, load_spec_config
 from gaingen.train import DEFAULT_M4_PATH, load_train_config, make_ppo
@@ -129,15 +129,22 @@ def train_one(train_cfg, variant: str, seed: int, cfg, spec_cfg, specs, J_L, obs
 
     from gaingen.env import DEFAULT_REWARDS_PATH
 
-    rcfg = replace(load_reward_config(DEFAULT_REWARDS_PATH, spec_cfg), variant=variant)
+    spec_variant = variant if variant in VARIANTS else train_cfg.get("spec_variant", "pass_fail")
+    rcfg = replace(load_reward_config(DEFAULT_REWARDS_PATH, spec_cfg), variant=spec_variant)
     out_dir = ROOT / train_cfg["out_dir"] / variant / f"seed{seed}"
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "meta.yaml").write_text(yaml.safe_dump({
         "commit": commit, "variant": variant, "seed": seed,
         "total_timesteps": train_cfg["total_timesteps"],
         "n_envs": train_cfg["n_envs"], "n_steps": train_cfg["n_steps"],
+        "reward": train_cfg.get("reward", "spec"),
+        "hand_shaped": train_cfg.get("hand_shaped"),
     }, sort_keys=False))
-    model = make_ppo(train_cfg, cfg, reward_variant=variant, seed=seed)
+    model = make_ppo(
+        train_cfg, cfg,
+        reward_variant=spec_variant if train_cfg.get("reward", "spec") == "spec" else None,
+        seed=seed,
+    )
     cb = _make_validation_callback(
         int(train_cfg["eval_every"]), cfg, rcfg, specs, J_L, obs, feasible, out_dir, commit,
         min_t=int(train_cfg.get("min_timesteps", 0)),
@@ -147,7 +154,7 @@ def train_one(train_cfg, variant: str, seed: int, cfg, spec_cfg, specs, J_L, obs
     model.learn(
         total_timesteps=int(train_cfg["total_timesteps"]),
         callback=cb,
-        tb_log_name=f"m4_{variant}_seed{seed}",
+        tb_log_name=f"{train_cfg.get('tb_prefix', 'm4')}_{variant}_seed{seed}",
         progress_bar=False,
     )
     cb.eval_now(model.num_timesteps)
@@ -169,7 +176,8 @@ def plot_curves(train_cfg, commit: str) -> Path:
 
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
     colors = {"pass_fail": "C0", "graded": "C1"}
-    for variant in train_cfg["variants"]:
+    for i, variant in enumerate(train_cfg["variants"]):
+        color = colors.get(variant, f"C{i}")
         series = []
         for seed in train_cfg["seeds"]:
             path = ROOT / train_cfg["out_dir"] / variant / f"seed{seed}" / "eval.csv"
@@ -181,15 +189,15 @@ def plot_curves(train_cfg, commit: str) -> Path:
             t = np.array([int(r["timestep"]) for r in rows])
             y = np.array([float(r["success_feasible"]) for r in rows])
             series.append((t, y))
-            ax.plot(t, y, color=colors[variant], alpha=0.35, lw=1)
+            ax.plot(t, y, color=color, alpha=0.35, lw=1)
         if not series:
             continue
         t0 = series[0][0]
         mean = np.mean([np.interp(t0, t, y) for t, y in series], axis=0)
-        ax.plot(t0, mean, color=colors[variant], lw=2, label=variant.replace("_", "/"))
+        ax.plot(t0, mean, color=color, lw=2, label=variant.replace("_", "/"))
     ax.set_xlabel("episodes")
     ax.set_ylabel("validation success (oracle-feasible)")
-    ax.set_title("M4 learning curves")
+    ax.set_title(f"{Path(train_cfg['out_dir']).name} learning curves")
     ax.legend(frameon=False)
     fig.tight_layout()
     out = ROOT / "figures" / f"{Path(train_cfg['out_dir']).name}_learning_curves.png"
