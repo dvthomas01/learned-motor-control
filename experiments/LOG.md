@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-29  Sumitomo ECY second-config study (M3+M4). M5 paused.
+- Commit: 9689ee9 (dirty tree: plant features + plant_sumitomo_ecy.yaml; `--allow-dirty`)
+- Config: `configs/plant_sumitomo_ecy.yaml` (PLACEHOLDER). Current `plant.yaml`, splits, and M4 3M results untouched. New splits in `experiments/splits/sumitomo/`. Same seeds, held-out rules, PPO budget, `log_std_init = -1`.
+- Seeds: oracle/B2 seed 0; PPO 0–4 both envelope variants
+- Question: Do the M3/M4 results hold on a more realistic actuator (ECY gearbox, 400 W servo medians, current lag / voltage limit / backlash on)?
+- Result: Yes on the hypothesis-1 quantities that matter. Oracle 200-case feasible 63.0% unconstrained / 59.5% constrained (stability cost 3.5 pp) vs 71.5 / 67.5 (4.0 pp) on the current plant. Median constrained gains smaller (Kp 18 vs 78) because Kt is ~10×. B1 still 0% on validation. B2: 5 bins (first candidate that passed), val 38.7% all / 71.5% feasible vs 10-bin 45.8 / 69.3. Learned pass/fail still wins (median feas 0.972 vs graded 0.969); all-cases 0.529 vs 0.633 because only 540/1000 val cases are oracle-feasible (vs 649). Trainer wall 9.39 h (current-loop lag). Fingerprints of flag-off plant.yaml path unchanged. Comparison: `experiments/results/sumitomo/comparison.yaml`.
+- Next step: Dami picks which config is primary. Do not resume M5 or eval test splits until then.
+
 ## 2026-10-28  B3 weight grid (declared before any B3 run)
 - Commit: (this commit)
 - Config: configs/train_b3.yaml weight_grid. Same PPO as M4 3M (`log_std_init = -1`). Tuning: seed 0, 1M episodes, at most 6 settings. Winner gets seeds 0–4 × 3M with M4 early stopping.

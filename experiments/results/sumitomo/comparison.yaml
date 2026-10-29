@@ -1,0 +1,38 @@
+commit: 9689ee9
+current:
+  oracle_200_constrained: 0.675
+  oracle_200_unconstrained: 0.715
+  stability_cost: 0.04
+  median_gains_constrained:
+    K_p: 77.9830350374995
+    K_i: 0.11294162706698808
+    K_d: 1.7729610477378173
+  B1_val_all: 0.0
+  B1_val_feasible: 0.0
+  B2_val_all: 0.458
+  B2_val_feasible: 0.6933744221879815
+  learned_val_feasible: 0.9583975346687211
+  learned_val_all: 0.633
+  headline: pass_fail
+  m4_wall_s: 15145.954353500158
+  sources:
+    constrained: experiments/results/m3_margin_oracle.csv
+    unconstrained: LOG 2026-10-26 stability study 71.5%
+    val_baselines: experiments/results/m4_val_baselines.yaml
+    m4: experiments/results/m4_3m/summary.yaml
+sumitomo:
+  oracle_200_constrained: 0.595
+  oracle_200_unconstrained: 0.63
+  stability_cost: 0.03500000000000003
+  median_gains_constrained:
+    K_p: 18.10078334468453
+    K_i: 0.0035118943906895534
+    K_d: 0.43144706107241004
+  B1_val_all: 0.0
+  B1_val_feasible: 0.0
+  B2_val_all: 0.387
+  B2_val_feasible: 0.7148148148148148
+  learned_val_feasible: 0.9722222222222222
+  learned_val_all: 0.529
+  headline: pass_fail
+  m4_wall_s: 33806.27685
