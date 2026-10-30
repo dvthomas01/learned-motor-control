@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-30  Plant and spec definition: held load, step cap, damping by ratio
+- Commit: f3cb796 (hoist 7cebe3d, load torque e632aba, cap and damping 81968cb, observation and B2 69cb3dc)
+- Config: all three options off unless a key turns them on. `plant.yaml` and `plant_sumitomo_ecy.yaml` physical numbers unchanged. `specs.yaml` `task_cap` is null. No training. No test-split eval.
+- Seeds: none
+- Question: Can the benchmark require integral action, and cap the step and the gearbox damping, without changing today's flag-off results?
+- Result: Yes on the fingerprints. A constant output-side load torque is an argument of the step simulation, default 0. The step cap is `A_hi = min(derived, task_cap)` with the enabled value pi. Gearbox damping can be set by `zeta_s` at nominal load; absent, `c_s` stays the yaml value. The observation gains `tau_ext_hat` only when load torque is on. B2's worst case then crosses torque fractions {-fraction_max, 0, +fraction_max}. Without a held load, integral action is unnecessary and the problem reduces to PD tuning. Full suite after the merge: 333 passed. Flag-off hashes unchanged.
+- Next step: oracle-only pilot on the Sumitomo plant, variants (a) through (e). Stop if variant (e) misses the gate.
+
 ## 2026-10-30  Hoist current-lag exp and clip
 - Commit: 7cebe3d
 - Config: unchanged. `plant.yaml` and `plant_sumitomo_ecy.yaml` defaults stay as they are. No training, no test splits.
