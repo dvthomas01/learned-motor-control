@@ -201,3 +201,73 @@ def test_settling_is_log_uniform_given_rise(spec_cfg):
 
 def test_zero_samples(spec_cfg):
     assert len(sample_specs(0, spec_cfg, np.random.default_rng(0)).A) == 0
+
+
+def _without_amplitude(raw_specs):
+    data = copy.deepcopy(raw_specs)
+    data.pop("amplitude", None)
+    return data
+
+
+def test_shipped_specs_keep_derived_ceiling_and_null_cap(spec_cfg):
+    # Today's plant-derived ceiling. pi is only the enabled cap, in a comment.
+    assert spec_cfg.ranges.A_hi == pytest.approx(1.6, rel=1e-12)
+    assert spec_cfg.ranges.A_lo == pytest.approx(0.2, rel=1e-12)
+    assert spec_cfg.A_task_cap is None
+    text = SPECS_YAML.read_text()
+    assert re.search(r"(?m)^\s*task_cap:\s*null\s*$", text)
+    assert any(line.lstrip().startswith("#") and re.search(r"\bpi\b", line, re.I) for line in text.splitlines())
+    assert not re.search(r"(?m)^\s*task_cap:\s*[0-9]", text)
+
+
+def test_absent_or_null_task_cap_leaves_derived_A_hi(cfg, raw_specs, write_specs):
+    absent = _without_amplitude(raw_specs)
+    null = _without_amplitude(raw_specs)
+    null["amplitude"] = {"task_cap": None}
+    derived = load_spec_config(write_specs(absent), cfg)
+    for data in (absent, null):
+        spec = load_spec_config(write_specs(data), cfg)
+        assert spec.A_task_cap is None
+        assert spec.ranges.A_hi == pytest.approx(derived.ranges.A_hi, rel=1e-12)
+        assert spec.ranges.A_lo == pytest.approx(derived.ranges.A_lo, rel=1e-12)
+
+
+def test_task_cap_below_derived_lowers_only_A_hi(cfg, raw_specs, write_specs):
+    base = load_spec_config(write_specs(_without_amplitude(raw_specs)), cfg)
+    data = _without_amplitude(raw_specs)
+    data["amplitude"] = {"task_cap": 1.0}
+    capped = load_spec_config(write_specs(data), cfg)
+    assert capped.A_task_cap == pytest.approx(1.0)
+    assert capped.ranges.A_hi == pytest.approx(1.0)
+    assert capped.ranges.A_hi < base.ranges.A_hi
+    assert capped.ranges.A_lo == pytest.approx(base.ranges.A_lo, rel=1e-12)
+    assert capped.ranges.T_r_max_lo == pytest.approx(base.ranges.T_r_max_lo, rel=1e-12)
+    assert capped.ranges.T_r_max_hi == pytest.approx(base.ranges.T_r_max_hi, rel=1e-12)
+    assert capped.ranges.T_s_max_lo == pytest.approx(base.ranges.T_s_max_lo, rel=1e-12)
+    assert capped.ranges.T_s_max_hi == pytest.approx(base.ranges.T_s_max_hi, rel=1e-12)
+    assert capped.ranges.OS_max_lo == pytest.approx(base.ranges.OS_max_lo, rel=1e-12)
+    assert capped.ranges.OS_max_hi == pytest.approx(base.ranges.OS_max_hi, rel=1e-12)
+
+
+def test_task_cap_above_derived_leaves_A_hi_and_A_lo(cfg, raw_specs, write_specs):
+    base = load_spec_config(write_specs(_without_amplitude(raw_specs)), cfg)
+    data = _without_amplitude(raw_specs)
+    data["amplitude"] = {"task_cap": 3.0}
+    capped = load_spec_config(write_specs(data), cfg)
+    assert capped.A_task_cap == pytest.approx(3.0)
+    assert capped.ranges.A_hi == pytest.approx(base.ranges.A_hi, rel=1e-12)
+    assert capped.ranges.A_lo == pytest.approx(base.ranges.A_lo, rel=1e-12)
+
+
+def test_task_cap_still_requires_A_lo_below_A_hi(cfg, raw_specs, write_specs):
+    data = _without_amplitude(raw_specs)
+    data["amplitude"] = {"task_cap": 0.01}
+    with pytest.raises(ValueError, match="amplitude"):
+        load_spec_config(write_specs(data), cfg)
+
+
+def test_non_positive_task_cap_is_rejected(cfg, raw_specs, write_specs):
+    data = _without_amplitude(raw_specs)
+    data["amplitude"] = {"task_cap": 0.0}
+    with pytest.raises(ValueError, match="task_cap"):
+        load_spec_config(write_specs(data), cfg)

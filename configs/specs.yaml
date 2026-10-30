@@ -37,6 +37,11 @@ overshoot:
 #   fits within the T_r_max upper bound (conservative: rise time covers only 10 to
 #   90 percent of the move).
 
+amplitude:
+  # null: A_hi stays the derived ceiling. The enabled cap is pi rad
+  # (A_hi = min(derived A_hi, task_cap)).
+  task_cap: null
+
 steady_state:
   e_ss_fraction: 0.01     # e_ss_max = e_ss_fraction * A. PLACEHOLDER
 

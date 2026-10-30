@@ -21,6 +21,9 @@ import yaml
 # friction slope acts like a viscous term tau_c / omega_eps on J_m, so we keep
 # dt * lam well inside that limit.
 FRICTION_STIFFNESS_LIMIT = 1.0
+# Share of rated output torque when features.load_torque is on and
+# load_torque.fraction_max is absent. The only place this default is set.
+DEFAULT_LOAD_TORQUE_FRACTION_MAX = 0.3
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "plant.yaml"
 PLANT_CONFIG_ENV = "GAINGEN_PLANT_CONFIG"
@@ -62,6 +65,14 @@ class PlantParams:
     def torque_per_amp(self) -> float:
         """Output torque per amp of current, N·m/A."""
         return self.K_t * self.N * self.eta
+
+
+@dataclass(frozen=True)
+class LoadTorqueParams:
+    """Held-load bound. Active only when features.load_torque is true."""
+
+    I_rated: float       # A, motor continuous current
+    fraction_max: float  # of rated output torque
 
 
 @dataclass(frozen=True)
@@ -150,6 +161,19 @@ class Config:
     gain_rule: GainRangeRule
     gain_ranges: GainRanges
     stability: StabilityParams
+    load_torque: LoadTorqueParams | None = None   # None = feature off
+    zeta_s: float | None = None                   # dimensionless; None = c_s taken from yaml
+
+
+def _c_s_from_zeta(J_m: float, N: float, k_s: float, J_L_nominal: float, zeta_s: float) -> float:
+    """Output-side damping (N·m·s/rad) so the compliance-mode zeta at J_L_nominal equals zeta_s.
+
+    J_eff (kg·m²) is the reduced inertia compliance_mode already uses:
+    J_m_reflected * J_L_nominal / (J_m_reflected + J_L_nominal).
+    """
+    J_m_reflected = J_m * N**2
+    J_eff = J_m_reflected * J_L_nominal / (J_m_reflected + J_L_nominal)
+    return 2.0 * zeta_s * math.sqrt(k_s * J_eff)
 
 
 def compliance_mode(plant: PlantParams, J_L: float) -> tuple[float, float]:
@@ -162,6 +186,34 @@ def compliance_mode(plant: PlantParams, J_L: float) -> tuple[float, float]:
     omega_n = math.sqrt(plant.k_s / J_eq)
     zeta = plant.c_s / (2.0 * math.sqrt(plant.k_s * J_eq))
     return omega_n, zeta
+
+
+def rated_output_torque(cfg: Config) -> float:
+    """Rated output torque, N·m: K_t * I_rated * N * eta.
+
+    Raises ValueError when load_torque is off.
+    """
+    if cfg.load_torque is None:
+        raise ValueError("load_torque is off; rated output torque is not defined")
+    plant = cfg.plant
+    return plant.K_t * cfg.load_torque.I_rated * plant.N * plant.eta
+
+
+def damping_report(cfg: Config) -> dict[str, Any]:
+    """Shaft damping and compliance-mode zeta at the training-load ends.
+
+    ``c_s`` is N·m·s/rad. ``min``, ``nominal``, and ``max`` each hold ``J_L``
+    (kg·m²) and ``zeta`` (dimensionless), from compliance_mode.
+    """
+    report: dict[str, Any] = {"c_s": cfg.plant.c_s}
+    for label, J_L in (
+        ("min", cfg.load.J_L_train_min),
+        ("nominal", cfg.load.J_L_nominal),
+        ("max", cfg.load.J_L_train_max),
+    ):
+        _, zeta = compliance_mode(cfg.plant, J_L)
+        report[label] = {"J_L": J_L, "zeta": zeta}
+    return report
 
 
 def derive_gain_ranges(plant: PlantParams, load: LoadRange, rule: GainRangeRule) -> GainRanges:
@@ -235,7 +287,7 @@ def load_config(path: str | Path | None = None) -> Config:
         tau_c=_non_negative(raw, "gearbox", "tau_c"),
         omega_eps=_positive(raw, "gearbox", "omega_eps"),
         k_s=_positive(raw, "compliance", "k_s"),
-        c_s=_non_negative(raw, "compliance", "c_s"),
+        c_s=_resolved_c_s(raw),
         b_L=_non_negative(raw, "load", "b_L"),
         friction=_bool(raw, "features", "friction"),
         compliance=_bool(raw, "features", "compliance"),
@@ -284,6 +336,8 @@ def load_config(path: str | Path | None = None) -> Config:
     if not 0 < full_tol < 1:
         raise ValueError(f"stability.full_radius_tol must be in (0, 1), got {full_tol}")
     stability = StabilityParams(radius_margin=margin, full_radius_tol=full_tol)
+    load_torque = _load_torque(raw)
+    zeta_s = _positive_if_present(raw, "compliance", "zeta_s")
 
     _check_consistency(plant, load, sim, rule)
     return Config(
@@ -295,7 +349,35 @@ def load_config(path: str | Path | None = None) -> Config:
         gain_rule=rule,
         gain_ranges=derive_gain_ranges(plant, load, rule),
         stability=stability,
+        load_torque=load_torque,
+        zeta_s=zeta_s,
     )
+
+
+def _resolved_c_s(raw: dict) -> float:
+    """yaml c_s (N·m·s/rad), or the zeta_s formula when compliance.zeta_s is set."""
+    c_s = _non_negative(raw, "compliance", "c_s")
+    zeta_s = _positive_if_present(raw, "compliance", "zeta_s")
+    if zeta_s is None:
+        return c_s
+    return _c_s_from_zeta(
+        _positive(raw, "motor", "J_m"),
+        _positive(raw, "gearbox", "N"),
+        _positive(raw, "compliance", "k_s"),
+        _positive(raw, "load", "J_L_nominal"),
+        zeta_s,
+    )
+
+
+def _load_torque(raw: dict) -> LoadTorqueParams | None:
+    """None when features.load_torque is absent or false."""
+    if not _optional_bool(raw, "features", "load_torque", False):
+        return None
+    if _has_key(raw, "load_torque", "fraction_max"):
+        fraction_max = _positive(raw, "load_torque", "fraction_max")
+    else:
+        fraction_max = DEFAULT_LOAD_TORQUE_FRACTION_MAX
+    return LoadTorqueParams(I_rated=_positive(raw, "motor", "I_rated"), fraction_max=fraction_max)
 
 
 def friction_stiffness(plant: PlantParams, sim: SimParams) -> float:
@@ -378,6 +460,13 @@ def _optional_positive(raw: dict, section: str, key: str, default: float) -> flo
     return _positive(raw, section, key)
 
 
+def _positive_if_present(raw: dict, section: str, key: str) -> float | None:
+    """Positive value, or None when the key is absent."""
+    if not _has_key(raw, section, key):
+        return None
+    return _positive(raw, section, key)
+
+
 def _get(raw: dict, section: str, key: str) -> Any:
     block = raw.get(section)
     if not isinstance(block, dict) or key not in block:
@@ -416,6 +505,15 @@ def _bool(raw: dict, section: str, key: str) -> bool:
 def summarize(cfg: Config) -> str:
     """Human-readable sanity printout of derived quantities."""
     lines = ["Compliance mode (two-inertia approximation):"]
+    if cfg.zeta_s is not None:
+        lines.append(
+            f"  c_s = {cfg.plant.c_s:.6g} N·m·s/rad from zeta_s = {cfg.zeta_s:g} at J_L nominal"
+        )
+    if cfg.load_torque is not None:
+        lines.append(
+            f"Rated output torque = {rated_output_torque(cfg):.6g} N·m "
+            f"(I_rated {cfg.load_torque.I_rated:g} A, fraction_max {cfg.load_torque.fraction_max:g})"
+        )
     for label, J_L in (
         ("min", cfg.load.J_L_train_min),
         ("nominal", cfg.load.J_L_nominal),

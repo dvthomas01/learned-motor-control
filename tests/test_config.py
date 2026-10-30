@@ -1,10 +1,17 @@
 import copy
+import math
 import re
 
 import numpy as np
 import pytest
 
-from gaingen.config import compliance_mode, load_config
+from gaingen.config import (
+    PlantParams,
+    compliance_mode,
+    damping_report,
+    load_config,
+    rated_output_torque,
+)
 from tests.conftest import PLANT_YAML, REPO_ROOT
 
 SUMITOMO_YAML = REPO_ROOT / "configs" / "plant_sumitomo_ecy.yaml"
@@ -129,3 +136,91 @@ def test_load_config_honors_plant_config_env(monkeypatch):
 def test_sumitomo_every_physical_parameter_is_flagged_placeholder():
     sections = {"motor", "gearbox", "compliance", "load", "current_loop", "voltage"}
     assert _unflagged_physical_lines(SUMITOMO_YAML, sections) == []
+
+
+def test_load_torque_off_on_plant_yaml(cfg):
+    assert cfg.load_torque is None
+    assert cfg.zeta_s is None
+    assert cfg.plant.c_s == pytest.approx(0.5)
+    assert "I_rated" not in PlantParams.__dataclass_fields__
+    with pytest.raises(ValueError, match="load_torque"):
+        rated_output_torque(cfg)
+
+
+def test_load_torque_false_stays_off(raw_cfg, write_cfg):
+    data = copy.deepcopy(raw_cfg)
+    data["features"]["load_torque"] = False
+    data["motor"]["I_rated"] = 2.5
+    assert load_config(write_cfg(data)).load_torque is None
+
+
+def test_load_torque_on_without_I_rated_raises(raw_cfg, write_cfg):
+    data = copy.deepcopy(raw_cfg)
+    data["features"]["load_torque"] = True
+    with pytest.raises(ValueError, match="I_rated"):
+        load_config(write_cfg(data))
+
+
+def test_load_torque_on_defaults_fraction_and_rated_torque(raw_cfg, write_cfg):
+    data = copy.deepcopy(raw_cfg)
+    data["features"]["load_torque"] = True
+    data["motor"]["I_rated"] = 2.5
+    loaded = load_config(write_cfg(data))
+    assert loaded.load_torque is not None
+    assert loaded.load_torque.I_rated == pytest.approx(2.5)
+    assert loaded.load_torque.fraction_max == pytest.approx(0.3)
+    expected = loaded.plant.K_t * 2.5 * loaded.plant.N * loaded.plant.eta
+    assert rated_output_torque(loaded) == pytest.approx(expected)
+
+
+def test_load_torque_fraction_max_key_overrides_default(raw_cfg, write_cfg):
+    data = copy.deepcopy(raw_cfg)
+    data["features"]["load_torque"] = True
+    data["motor"]["I_rated"] = 4.0
+    data["load_torque"] = {"fraction_max": 0.15}
+    loaded = load_config(write_cfg(data))
+    assert loaded.load_torque.fraction_max == pytest.approx(0.15)
+    assert loaded.load_torque.I_rated == pytest.approx(4.0)
+
+
+def test_absent_zeta_s_leaves_yaml_c_s(cfg):
+    assert cfg.zeta_s is None
+    assert cfg.plant.c_s == pytest.approx(0.5)
+    report = damping_report(cfg)
+    assert report["c_s"] == pytest.approx(0.5)
+    for label, J_L in (
+        ("min", cfg.load.J_L_train_min),
+        ("nominal", cfg.load.J_L_nominal),
+        ("max", cfg.load.J_L_train_max),
+    ):
+        _, zeta = compliance_mode(cfg.plant, J_L)
+        assert report[label]["J_L"] == pytest.approx(J_L)
+        assert report[label]["zeta"] == pytest.approx(zeta)
+
+
+def test_zeta_s_sets_c_s_and_nominal_damping_ratio(raw_cfg, write_cfg):
+    data = copy.deepcopy(raw_cfg)
+    data["compliance"]["zeta_s"] = 0.03
+    loaded = load_config(write_cfg(data))
+    J_m_reflected = loaded.plant.J_m * loaded.plant.N**2
+    J_L = loaded.load.J_L_nominal
+    J_eff = J_m_reflected * J_L / (J_m_reflected + J_L)
+    c_s = 2.0 * 0.03 * math.sqrt(loaded.plant.k_s * J_eff)
+    assert loaded.zeta_s == pytest.approx(0.03)
+    assert loaded.plant.c_s == pytest.approx(c_s)
+    assert loaded.plant.c_s != pytest.approx(0.5)
+    _, zeta_nom = compliance_mode(loaded.plant, J_L)
+    assert zeta_nom == pytest.approx(0.03)
+    report = damping_report(loaded)
+    assert report["c_s"] == pytest.approx(c_s)
+    assert set(report) >= {"c_s", "min", "nominal", "max"}
+    assert report["nominal"]["zeta"] == pytest.approx(0.03)
+    assert report["min"]["J_L"] == pytest.approx(loaded.load.J_L_train_min)
+    assert report["max"]["J_L"] == pytest.approx(loaded.load.J_L_train_max)
+
+
+def test_sumitomo_load_torque_and_zeta_stay_off():
+    loaded = load_config(SUMITOMO_YAML)
+    assert loaded.load_torque is None
+    assert loaded.zeta_s is None
+    assert loaded.plant.c_s == pytest.approx(0.5)
