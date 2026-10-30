@@ -1,0 +1,23 @@
+config: current
+n_infeasible: 341
+n_oracle_gains_now_pass: 0
+counts:
+  current_saturation: 47
+  voltage_limit: 0
+  backlash_or_ess: 0
+  linear_instability: 0
+  rise_settle_overshoot_unreachable: 294
+  unclassified: 0
+fractions:
+  current_saturation: 0.1378299120234604
+  voltage_limit: 0.0
+  backlash_or_ess: 0.0
+  linear_instability: 0.0
+  rise_settle_overshoot_unreachable: 0.8621700879765396
+  unclassified: 0.0
+map: figures/oracle_feasible_val_current.png
+csv: experiments/results/oracle_audit/infeasible_reasons.csv
+features:
+  current_lag: false
+  voltage_limit: false
+  backlash: false

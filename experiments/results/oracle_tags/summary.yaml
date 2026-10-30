@@ -2,8 +2,9 @@ commit: e3d613c
 splits:
   validation:
     n: 1000
-    feasible: 649
-    rate: 0.649
+    feasible: 659
+    rate: 0.659
+    note: infeasible cases retagged 2026-10-29 with validation_budget (32/100/5) plus B1/B2/rule warm-starts. Backup validation.csv.before_audit. Was 649.
   test_id:
     n: 1000
     feasible: 652

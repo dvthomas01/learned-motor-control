@@ -1,0 +1,92 @@
+config: sumitomo
+n: 1000
+n_feasible: 546
+n_infeasible: 454
+n_any_method_pass_on_infeasible: 0
+miss_cases: []
+per_method:
+  B1:
+    success_all: 0.0
+    n_pass_all: 0
+    success_feasible: 0.0
+    n_pass_feasible: 0
+    n_pass_infeasible: 0
+    n_feasible: 546
+  B2:
+    success_all: 0.387
+    n_pass_all: 387
+    success_feasible: 0.7087912087912088
+    n_pass_feasible: 387
+    n_pass_infeasible: 0
+    n_feasible: 546
+  pass_fail/seed0:
+    success_all: 0.529
+    n_pass_all: 529
+    success_feasible: 0.9688644688644689
+    n_pass_feasible: 529
+    n_pass_infeasible: 0
+    n_feasible: 546
+  pass_fail/seed1:
+    success_all: 0.53
+    n_pass_all: 530
+    success_feasible: 0.9706959706959707
+    n_pass_feasible: 530
+    n_pass_infeasible: 0
+    n_feasible: 546
+  pass_fail/seed2:
+    success_all: 0.533
+    n_pass_all: 533
+    success_feasible: 0.9761904761904762
+    n_pass_feasible: 533
+    n_pass_infeasible: 0
+    n_feasible: 546
+  pass_fail/seed3:
+    success_all: 0.527
+    n_pass_all: 527
+    success_feasible: 0.9652014652014652
+    n_pass_feasible: 527
+    n_pass_infeasible: 0
+    n_feasible: 546
+  pass_fail/seed4:
+    success_all: 0.526
+    n_pass_all: 526
+    success_feasible: 0.9633699633699634
+    n_pass_feasible: 526
+    n_pass_infeasible: 0
+    n_feasible: 546
+  graded/seed0:
+    success_all: 0.527
+    n_pass_all: 527
+    success_feasible: 0.9652014652014652
+    n_pass_feasible: 527
+    n_pass_infeasible: 0
+    n_feasible: 546
+  graded/seed1:
+    success_all: 0.53
+    n_pass_all: 530
+    success_feasible: 0.9706959706959707
+    n_pass_feasible: 530
+    n_pass_infeasible: 0
+    n_feasible: 546
+  graded/seed2:
+    success_all: 0.526
+    n_pass_all: 526
+    success_feasible: 0.9633699633699634
+    n_pass_feasible: 526
+    n_pass_infeasible: 0
+    n_feasible: 546
+  graded/seed3:
+    success_all: 0.526
+    n_pass_all: 526
+    success_feasible: 0.9633699633699634
+    n_pass_feasible: 526
+    n_pass_infeasible: 0
+    n_feasible: 546
+  graded/seed4:
+    success_all: 0.528
+    n_pass_all: 528
+    success_feasible: 0.967032967032967
+    n_pass_feasible: 528
+    n_pass_infeasible: 0
+    n_feasible: 546
+miss_csv: experiments/results/sumitomo/oracle_audit/misses_after.csv

@@ -1,0 +1,9 @@
+commit: 9689ee9
+splits:
+  validation:
+    n: 1000
+    feasible: 546
+    rate: 0.546
+    seconds: 598.1660033330008
+    note: infeasible cases retagged 2026-10-29 with validation_budget (32/100/5) plus B1/B2/rule warm-starts. Backup validation.csv.before_audit. Was 540.
+elapsed_s: 598.3099162500002

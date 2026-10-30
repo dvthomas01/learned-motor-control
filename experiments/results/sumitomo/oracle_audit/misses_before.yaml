@@ -1,0 +1,89 @@
+config: sumitomo
+n: 1000
+n_feasible: 540
+n_infeasible: 460
+n_any_method_pass_on_infeasible: 6
+miss_cases:
+- 39
+- 587
+- 631
+- 675
+- 739
+- 954
+identity:
+  n: 1000
+  tag_passed_vs_score_gains_mismatches: 0
+  tag_stable_vs_is_stable_mismatches: 0
+  tag_passed_vs_objective_ge_1_mismatches: 0
+  functions:
+    tag_tune_passed: oracle.tune -> evaluate -> objective >= 1 after is_stable replacement
+    tag_stable: stability.closed_loop_radii + stability.is_stable on oracle gains
+    eval_passed: env.score_gains -> rewards.passes(..., stable=is_stable(closed_loop_radii(...)))
+  same_stability_function: true
+  same_pass_check: true
+  n_eval_pass_on_oracle_gains: 540
+  n_tag_pass: 540
+  mean_abs_radius_diff: 0.0
+  n_diverged_on_oracle_gains: 0
+per_method:
+  B1:
+    n_pass_all: 0
+    n_pass_feasible: 0
+    n_pass_infeasible: 0
+    n_feasible: 540
+  B2:
+    n_pass_all: 387
+    n_pass_feasible: 386
+    n_pass_infeasible: 1
+    n_feasible: 540
+  pass_fail/seed0:
+    n_pass_all: 529
+    n_pass_feasible: 527
+    n_pass_infeasible: 2
+    n_feasible: 540
+  pass_fail/seed1:
+    n_pass_all: 530
+    n_pass_feasible: 525
+    n_pass_infeasible: 5
+    n_feasible: 540
+  pass_fail/seed2:
+    n_pass_all: 533
+    n_pass_feasible: 529
+    n_pass_infeasible: 4
+    n_feasible: 540
+  pass_fail/seed3:
+    n_pass_all: 527
+    n_pass_feasible: 524
+    n_pass_infeasible: 3
+    n_feasible: 540
+  pass_fail/seed4:
+    n_pass_all: 526
+    n_pass_feasible: 523
+    n_pass_infeasible: 3
+    n_feasible: 540
+  graded/seed0:
+    n_pass_all: 527
+    n_pass_feasible: 523
+    n_pass_infeasible: 4
+    n_feasible: 540
+  graded/seed1:
+    n_pass_all: 530
+    n_pass_feasible: 524
+    n_pass_infeasible: 6
+    n_feasible: 540
+  graded/seed2:
+    n_pass_all: 526
+    n_pass_feasible: 522
+    n_pass_infeasible: 4
+    n_feasible: 540
+  graded/seed3:
+    n_pass_all: 526
+    n_pass_feasible: 522
+    n_pass_infeasible: 4
+    n_feasible: 540
+  graded/seed4:
+    n_pass_all: 528
+    n_pass_feasible: 524
+    n_pass_infeasible: 4
+    n_feasible: 540
+miss_csv: experiments/results/sumitomo/oracle_audit/misses_before.csv

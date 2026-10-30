@@ -1,0 +1,28 @@
+config: current
+commit: ce9b7c6
+n_infeasible_before: 351
+n_flipped_to_feasible: 10
+n_still_infeasible: 341
+flipped_cases:
+- 7
+- 96
+- 173
+- 200
+- 299
+- 466
+- 593
+- 705
+- 730
+- 907
+budget:
+  popsize: 32
+  max_generations: 100
+  restarts: 5
+  extra_warmstarts:
+  - B1
+  - B2
+  - rigid_body_rule
+  not_used: learned policy outputs
+seconds: 2186.9053000829954
+n_feasible_after: 659
+n: 1000

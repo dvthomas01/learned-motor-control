@@ -1,0 +1,888 @@
+config: sumitomo
+ki_floor: 0.0001
+ki_floor_unit: "A/(rad\xB7s)"
+n_feasible: 546
+oracle:
+  ki_p10: 0.00010017583161216954
+  ki_p50: 0.005657914351765284
+  ki_p90: 4.478560896979025
+  ki_min: 0.00010000000018340733
+  ki_max: 9999.99999880532
+  frac_at_floor: 0.0
+  n_at_floor: 0
+  as_trained:
+    success_all: 0.546
+    n_pass_all: 546
+    success_feasible: 1.0
+    n_pass_feasible: 546
+    n_feasible: 546
+    by_band:
+      light: &id001
+        n: 313
+        n_feasible: 218
+        success_all: 0.6964856230031949
+        success_feasible: 1.0
+        delta_feas_needs_pair: null
+      medium: &id003
+        n: 326
+        n_feasible: 181
+        success_all: 0.5552147239263804
+        success_feasible: 1.0
+        delta_feas_needs_pair: null
+      heavy: &id005
+        n: 361
+        n_feasible: 147
+        success_all: 0.407202216066482
+        success_feasible: 1.0
+        delta_feas_needs_pair: null
+  ki_forced_floor:
+    success_all: 0.542
+    n_pass_all: 542
+    success_feasible: 0.9926739926739927
+    n_pass_feasible: 542
+    n_feasible: 546
+    by_band:
+      light: &id002
+        n: 313
+        n_feasible: 218
+        success_all: 0.6932907348242812
+        success_feasible: 0.9954128440366973
+        delta_feas_needs_pair: null
+      medium: &id004
+        n: 326
+        n_feasible: 181
+        success_all: 0.5521472392638037
+        success_feasible: 0.994475138121547
+        delta_feas_needs_pair: null
+      heavy: &id006
+        n: 361
+        n_feasible: 147
+        success_all: 0.40166204986149584
+        success_feasible: 0.9863945578231292
+        delta_feas_needs_pair: null
+    passes_kept: 542
+    n_original_pass: 546
+    frac_passes_kept: 0.9926739926739927
+  delta_success_feasible: -0.0073260073260073
+  delta_success_all: -0.0040000000000000036
+  delta_by_band:
+    light:
+      as_trained: *id001
+      ki_forced_floor: *id002
+      delta_success_feasible: -0.004587155963302725
+      delta_success_all: -0.0031948881789137795
+    medium:
+      as_trained: *id003
+      ki_forced_floor: *id004
+      delta_success_feasible: -0.0055248618784530246
+      delta_success_all: -0.0030674846625766694
+    heavy:
+      as_trained: *id005
+      ki_forced_floor: *id006
+      delta_success_feasible: -0.013605442176870763
+      delta_success_all: -0.005540166204986152
+variants:
+  pass_fail:
+    median_frac_at_floor: 0.996
+    median_ki_p50: 0.00010000000000000009
+    median_feas_as_trained: 0.9688644688644689
+    median_feas_ki_floor: 0.9688644688644689
+    median_frac_passes_kept: 1.0
+    seeds:
+    - seed: 0
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.00010000000000000009
+      ki_min: 0.00010000000000000009
+      ki_max: 0.0004842866114806969
+      frac_at_floor: 0.996
+      n_at_floor: 996
+      as_trained:
+        success_all: 0.529
+        n_pass_all: 529
+        success_feasible: 0.9688644688644689
+        n_pass_feasible: 529
+        n_feasible: 546
+        by_band:
+          light: &id007
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id009
+            n: 326
+            n_feasible: 181
+            success_all: 0.5368098159509203
+            success_feasible: 0.9668508287292817
+            delta_feas_needs_pair: null
+          heavy: &id011
+            n: 361
+            n_feasible: 147
+            success_all: 0.3767313019390582
+            success_feasible: 0.9251700680272109
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.529
+        n_pass_all: 529
+        success_feasible: 0.9688644688644689
+        n_pass_feasible: 529
+        n_feasible: 546
+        by_band:
+          light: &id008
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id010
+            n: 326
+            n_feasible: 181
+            success_all: 0.5368098159509203
+            success_feasible: 0.9668508287292817
+            delta_feas_needs_pair: null
+          heavy: &id012
+            n: 361
+            n_feasible: 147
+            success_all: 0.3767313019390582
+            success_feasible: 0.9251700680272109
+            delta_feas_needs_pair: null
+        passes_kept: 529
+        n_original_pass: 529
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id007
+          ki_forced_floor: *id008
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id009
+          ki_forced_floor: *id010
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id011
+          ki_forced_floor: *id012
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+    - seed: 1
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.00010000000000000009
+      ki_min: 0.00010000000000000009
+      ki_max: 0.00010000000000000009
+      frac_at_floor: 1.0
+      n_at_floor: 1000
+      as_trained:
+        success_all: 0.53
+        n_pass_all: 530
+        success_feasible: 0.9706959706959707
+        n_pass_feasible: 530
+        n_feasible: 546
+        by_band:
+          light: &id013
+            n: 313
+            n_feasible: 218
+            success_all: 0.6932907348242812
+            success_feasible: 0.9954128440366973
+            delta_feas_needs_pair: null
+          medium: &id015
+            n: 326
+            n_feasible: 181
+            success_all: 0.5429447852760736
+            success_feasible: 0.9779005524861878
+            delta_feas_needs_pair: null
+          heavy: &id017
+            n: 361
+            n_feasible: 147
+            success_all: 0.3767313019390582
+            success_feasible: 0.9251700680272109
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.53
+        n_pass_all: 530
+        success_feasible: 0.9706959706959707
+        n_pass_feasible: 530
+        n_feasible: 546
+        by_band:
+          light: &id014
+            n: 313
+            n_feasible: 218
+            success_all: 0.6932907348242812
+            success_feasible: 0.9954128440366973
+            delta_feas_needs_pair: null
+          medium: &id016
+            n: 326
+            n_feasible: 181
+            success_all: 0.5429447852760736
+            success_feasible: 0.9779005524861878
+            delta_feas_needs_pair: null
+          heavy: &id018
+            n: 361
+            n_feasible: 147
+            success_all: 0.3767313019390582
+            success_feasible: 0.9251700680272109
+            delta_feas_needs_pair: null
+        passes_kept: 530
+        n_original_pass: 530
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id013
+          ki_forced_floor: *id014
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id015
+          ki_forced_floor: *id016
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id017
+          ki_forced_floor: *id018
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+    - seed: 2
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.00010000000000000009
+      ki_min: 0.00010000000000000009
+      ki_max: 0.00010000000000000009
+      frac_at_floor: 1.0
+      n_at_floor: 1000
+      as_trained:
+        success_all: 0.533
+        n_pass_all: 533
+        success_feasible: 0.9761904761904762
+        n_pass_feasible: 533
+        n_feasible: 546
+        by_band:
+          light: &id019
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id021
+            n: 326
+            n_feasible: 181
+            success_all: 0.5398773006134969
+            success_feasible: 0.9723756906077348
+            delta_feas_needs_pair: null
+          heavy: &id023
+            n: 361
+            n_feasible: 147
+            success_all: 0.3850415512465374
+            success_feasible: 0.9455782312925171
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.533
+        n_pass_all: 533
+        success_feasible: 0.9761904761904762
+        n_pass_feasible: 533
+        n_feasible: 546
+        by_band:
+          light: &id020
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id022
+            n: 326
+            n_feasible: 181
+            success_all: 0.5398773006134969
+            success_feasible: 0.9723756906077348
+            delta_feas_needs_pair: null
+          heavy: &id024
+            n: 361
+            n_feasible: 147
+            success_all: 0.3850415512465374
+            success_feasible: 0.9455782312925171
+            delta_feas_needs_pair: null
+        passes_kept: 533
+        n_original_pass: 533
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id019
+          ki_forced_floor: *id020
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id021
+          ki_forced_floor: *id022
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id023
+          ki_forced_floor: *id024
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+    - seed: 3
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.0008234500674491938
+      ki_min: 0.00010000000000000009
+      ki_max: 0.02947125415597882
+      frac_at_floor: 0.744
+      n_at_floor: 744
+      as_trained:
+        success_all: 0.527
+        n_pass_all: 527
+        success_feasible: 0.9652014652014652
+        n_pass_feasible: 527
+        n_feasible: 546
+        by_band:
+          light: &id025
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id027
+            n: 326
+            n_feasible: 181
+            success_all: 0.5337423312883436
+            success_feasible: 0.9613259668508287
+            delta_feas_needs_pair: null
+          heavy: &id029
+            n: 361
+            n_feasible: 147
+            success_all: 0.3739612188365651
+            success_feasible: 0.9183673469387755
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.527
+        n_pass_all: 527
+        success_feasible: 0.9652014652014652
+        n_pass_feasible: 527
+        n_feasible: 546
+        by_band:
+          light: &id026
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id028
+            n: 326
+            n_feasible: 181
+            success_all: 0.5337423312883436
+            success_feasible: 0.9613259668508287
+            delta_feas_needs_pair: null
+          heavy: &id030
+            n: 361
+            n_feasible: 147
+            success_all: 0.3739612188365651
+            success_feasible: 0.9183673469387755
+            delta_feas_needs_pair: null
+        passes_kept: 527
+        n_original_pass: 527
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id025
+          ki_forced_floor: *id026
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id027
+          ki_forced_floor: *id028
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id029
+          ki_forced_floor: *id030
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+    - seed: 4
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.00020553814983152692
+      ki_min: 0.00010000000000000009
+      ki_max: 0.009960130484158355
+      frac_at_floor: 0.842
+      n_at_floor: 842
+      as_trained:
+        success_all: 0.526
+        n_pass_all: 526
+        success_feasible: 0.9633699633699634
+        n_pass_feasible: 526
+        n_feasible: 546
+        by_band:
+          light: &id031
+            n: 313
+            n_feasible: 218
+            success_all: 0.6932907348242812
+            success_feasible: 0.9954128440366973
+            delta_feas_needs_pair: null
+          medium: &id033
+            n: 326
+            n_feasible: 181
+            success_all: 0.5368098159509203
+            success_feasible: 0.9668508287292817
+            delta_feas_needs_pair: null
+          heavy: &id035
+            n: 361
+            n_feasible: 147
+            success_all: 0.37119113573407203
+            success_feasible: 0.9115646258503401
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.526
+        n_pass_all: 526
+        success_feasible: 0.9633699633699634
+        n_pass_feasible: 526
+        n_feasible: 546
+        by_band:
+          light: &id032
+            n: 313
+            n_feasible: 218
+            success_all: 0.6932907348242812
+            success_feasible: 0.9954128440366973
+            delta_feas_needs_pair: null
+          medium: &id034
+            n: 326
+            n_feasible: 181
+            success_all: 0.5368098159509203
+            success_feasible: 0.9668508287292817
+            delta_feas_needs_pair: null
+          heavy: &id036
+            n: 361
+            n_feasible: 147
+            success_all: 0.37119113573407203
+            success_feasible: 0.9115646258503401
+            delta_feas_needs_pair: null
+        passes_kept: 526
+        n_original_pass: 526
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id031
+          ki_forced_floor: *id032
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id033
+          ki_forced_floor: *id034
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id035
+          ki_forced_floor: *id036
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+  graded:
+    median_frac_at_floor: 1.0
+    median_ki_p50: 0.00010000000000000009
+    median_feas_as_trained: 0.9652014652014652
+    median_feas_ki_floor: 0.9652014652014652
+    median_frac_passes_kept: 1.0
+    seeds:
+    - seed: 0
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.00010000000000000009
+      ki_min: 0.00010000000000000009
+      ki_max: 0.00010000000000000009
+      frac_at_floor: 1.0
+      n_at_floor: 1000
+      as_trained:
+        success_all: 0.527
+        n_pass_all: 527
+        success_feasible: 0.9652014652014652
+        n_pass_feasible: 527
+        n_feasible: 546
+        by_band:
+          light: &id037
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id039
+            n: 326
+            n_feasible: 181
+            success_all: 0.5306748466257669
+            success_feasible: 0.9558011049723757
+            delta_feas_needs_pair: null
+          heavy: &id041
+            n: 361
+            n_feasible: 147
+            success_all: 0.3767313019390582
+            success_feasible: 0.9251700680272109
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.527
+        n_pass_all: 527
+        success_feasible: 0.9652014652014652
+        n_pass_feasible: 527
+        n_feasible: 546
+        by_band:
+          light: &id038
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id040
+            n: 326
+            n_feasible: 181
+            success_all: 0.5306748466257669
+            success_feasible: 0.9558011049723757
+            delta_feas_needs_pair: null
+          heavy: &id042
+            n: 361
+            n_feasible: 147
+            success_all: 0.3767313019390582
+            success_feasible: 0.9251700680272109
+            delta_feas_needs_pair: null
+        passes_kept: 527
+        n_original_pass: 527
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id037
+          ki_forced_floor: *id038
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id039
+          ki_forced_floor: *id040
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id041
+          ki_forced_floor: *id042
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+    - seed: 1
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.00010000000000000009
+      ki_min: 0.00010000000000000009
+      ki_max: 0.00010000000000000009
+      frac_at_floor: 1.0
+      n_at_floor: 1000
+      as_trained:
+        success_all: 0.53
+        n_pass_all: 530
+        success_feasible: 0.9706959706959707
+        n_pass_feasible: 530
+        n_feasible: 546
+        by_band:
+          light: &id043
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id045
+            n: 326
+            n_feasible: 181
+            success_all: 0.5276073619631901
+            success_feasible: 0.9502762430939227
+            delta_feas_needs_pair: null
+          heavy: &id047
+            n: 361
+            n_feasible: 147
+            success_all: 0.3878116343490305
+            success_feasible: 0.9523809523809523
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.53
+        n_pass_all: 530
+        success_feasible: 0.9706959706959707
+        n_pass_feasible: 530
+        n_feasible: 546
+        by_band:
+          light: &id044
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id046
+            n: 326
+            n_feasible: 181
+            success_all: 0.5276073619631901
+            success_feasible: 0.9502762430939227
+            delta_feas_needs_pair: null
+          heavy: &id048
+            n: 361
+            n_feasible: 147
+            success_all: 0.3878116343490305
+            success_feasible: 0.9523809523809523
+            delta_feas_needs_pair: null
+        passes_kept: 530
+        n_original_pass: 530
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id043
+          ki_forced_floor: *id044
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id045
+          ki_forced_floor: *id046
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id047
+          ki_forced_floor: *id048
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+    - seed: 2
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.0004773126762253474
+      ki_min: 0.00010000000000000009
+      ki_max: 0.003095156420473984
+      frac_at_floor: 0.758
+      n_at_floor: 758
+      as_trained:
+        success_all: 0.526
+        n_pass_all: 526
+        success_feasible: 0.9633699633699634
+        n_pass_feasible: 526
+        n_feasible: 546
+        by_band:
+          light: &id049
+            n: 313
+            n_feasible: 218
+            success_all: 0.6932907348242812
+            success_feasible: 0.9954128440366973
+            delta_feas_needs_pair: null
+          medium: &id051
+            n: 326
+            n_feasible: 181
+            success_all: 0.5276073619631901
+            success_feasible: 0.9502762430939227
+            delta_feas_needs_pair: null
+          heavy: &id053
+            n: 361
+            n_feasible: 147
+            success_all: 0.37950138504155123
+            success_feasible: 0.9319727891156463
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.526
+        n_pass_all: 526
+        success_feasible: 0.9633699633699634
+        n_pass_feasible: 526
+        n_feasible: 546
+        by_band:
+          light: &id050
+            n: 313
+            n_feasible: 218
+            success_all: 0.6932907348242812
+            success_feasible: 0.9954128440366973
+            delta_feas_needs_pair: null
+          medium: &id052
+            n: 326
+            n_feasible: 181
+            success_all: 0.5276073619631901
+            success_feasible: 0.9502762430939227
+            delta_feas_needs_pair: null
+          heavy: &id054
+            n: 361
+            n_feasible: 147
+            success_all: 0.37950138504155123
+            success_feasible: 0.9319727891156463
+            delta_feas_needs_pair: null
+        passes_kept: 526
+        n_original_pass: 526
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id049
+          ki_forced_floor: *id050
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id051
+          ki_forced_floor: *id052
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id053
+          ki_forced_floor: *id054
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+    - seed: 3
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.00010000000000000009
+      ki_min: 0.00010000000000000009
+      ki_max: 0.0018288734962443702
+      frac_at_floor: 0.96
+      n_at_floor: 960
+      as_trained:
+        success_all: 0.526
+        n_pass_all: 526
+        success_feasible: 0.9633699633699634
+        n_pass_feasible: 526
+        n_feasible: 546
+        by_band:
+          light: &id055
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id057
+            n: 326
+            n_feasible: 181
+            success_all: 0.5398773006134969
+            success_feasible: 0.9723756906077348
+            delta_feas_needs_pair: null
+          heavy: &id059
+            n: 361
+            n_feasible: 147
+            success_all: 0.3656509695290859
+            success_feasible: 0.8979591836734694
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.526
+        n_pass_all: 526
+        success_feasible: 0.9633699633699634
+        n_pass_feasible: 526
+        n_feasible: 546
+        by_band:
+          light: &id056
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id058
+            n: 326
+            n_feasible: 181
+            success_all: 0.5398773006134969
+            success_feasible: 0.9723756906077348
+            delta_feas_needs_pair: null
+          heavy: &id060
+            n: 361
+            n_feasible: 147
+            success_all: 0.3656509695290859
+            success_feasible: 0.8979591836734694
+            delta_feas_needs_pair: null
+        passes_kept: 526
+        n_original_pass: 526
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id055
+          ki_forced_floor: *id056
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id057
+          ki_forced_floor: *id058
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id059
+          ki_forced_floor: *id060
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+    - seed: 4
+      ki_p10: 0.00010000000000000009
+      ki_p50: 0.00010000000000000009
+      ki_p90: 0.00010000000000000009
+      ki_min: 0.00010000000000000009
+      ki_max: 0.00010000000000000009
+      frac_at_floor: 1.0
+      n_at_floor: 1000
+      as_trained:
+        success_all: 0.528
+        n_pass_all: 528
+        success_feasible: 0.967032967032967
+        n_pass_feasible: 528
+        n_feasible: 546
+        by_band:
+          light: &id061
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id063
+            n: 326
+            n_feasible: 181
+            success_all: 0.5276073619631901
+            success_feasible: 0.9502762430939227
+            delta_feas_needs_pair: null
+          heavy: &id065
+            n: 361
+            n_feasible: 147
+            success_all: 0.38227146814404434
+            success_feasible: 0.9387755102040817
+            delta_feas_needs_pair: null
+      ki_forced_floor:
+        success_all: 0.528
+        n_pass_all: 528
+        success_feasible: 0.967032967032967
+        n_pass_feasible: 528
+        n_feasible: 546
+        by_band:
+          light: &id062
+            n: 313
+            n_feasible: 218
+            success_all: 0.6964856230031949
+            success_feasible: 1.0
+            delta_feas_needs_pair: null
+          medium: &id064
+            n: 326
+            n_feasible: 181
+            success_all: 0.5276073619631901
+            success_feasible: 0.9502762430939227
+            delta_feas_needs_pair: null
+          heavy: &id066
+            n: 361
+            n_feasible: 147
+            success_all: 0.38227146814404434
+            success_feasible: 0.9387755102040817
+            delta_feas_needs_pair: null
+        passes_kept: 528
+        n_original_pass: 528
+        frac_passes_kept: 1.0
+      delta_success_feasible: 0.0
+      delta_success_all: 0.0
+      delta_by_band:
+        light:
+          as_trained: *id061
+          ki_forced_floor: *id062
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        medium:
+          as_trained: *id063
+          ki_forced_floor: *id064
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0
+        heavy:
+          as_trained: *id065
+          ki_forced_floor: *id066
+          delta_success_feasible: 0.0
+          delta_success_all: 0.0

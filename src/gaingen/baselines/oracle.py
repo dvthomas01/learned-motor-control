@@ -132,8 +132,13 @@ def rule_action(cfg: Config, J_L: float, bandwidth: float) -> np.ndarray:
 def evaluate(
     actions: np.ndarray, specs: Specs, loads: np.ndarray, cfg: Config, rcfg: RewardConfig, m_cap: float,
     rng: np.random.Generator | None = None,
+    require_stability: bool = True,
 ) -> tuple[np.ndarray, StepMetrics, np.ndarray]:
-    """Objective (n_actions, n_loads), metrics (action-major), and radii (action-major)."""
+    """Objective (n_actions, n_loads), metrics (action-major), and radii (action-major).
+
+    require_stability False is a study-only unconstrained search: spec pass can
+    score above 1 even if the frictionless linear loop is unstable.
+    """
     n_a, n_l = len(actions), len(loads)
     gains = np.repeat(gains_from_normalized(actions, cfg.gain_ranges), n_l, axis=0)
     J_L = np.tile(loads, n_a)
@@ -144,8 +149,9 @@ def evaluate(
     pd = rad.pd.reshape(n_a, n_l)
     full = rad.full.reshape(n_a, n_l)
     obj = oracle_objective(m, rows, rcfg, m_cap).reshape(n_a, n_l)
-    stable = is_stable(rad, cfg).reshape(n_a, n_l)
-    obj = np.where(stable, obj, unstable_search_score(np.maximum(pd, full), rcfg))
+    if require_stability:
+        stable = is_stable(rad, cfg).reshape(n_a, n_l)
+        obj = np.where(stable, obj, unstable_search_score(np.maximum(pd, full), rcfg))
     return obj, m, ClosedLoopRadii(pd, full)
 
 
@@ -154,6 +160,31 @@ def specs_repeat(specs: Specs, n: int) -> Specs:
     if len(specs.A) != 1:
         raise ValueError(f"expected one spec, got {len(specs.A)}")
     return Specs(**{k: np.repeat(v, n) for k, v in vars(specs).items()})
+
+
+def restart_starts(
+    budget: OracleBudget,
+    x0_rule: np.ndarray,
+    rng: np.random.Generator,
+    extra_starts: np.ndarray | None = None,
+) -> list[np.ndarray]:
+    """CMA start points: rule, then random to fill `budget.restarts`, then extras.
+
+    extra_starts is (n, 3) in the normalized action box. Each row is clipped
+    into (-1, 1) and appended *after* the budget starts. Default tagging does
+    not pass extras; the infeasible retag uses B1, B2, and the rigid-body rule.
+    """
+    starts = [np.asarray(x0_rule, dtype=float).copy()]
+    for _ in range(budget.restarts - 1):
+        starts.append(rng.uniform(-X0_LIMIT, X0_LIMIT, 3))
+    if extra_starts is None:
+        return starts
+    extra = np.asarray(extra_starts, dtype=float)
+    if extra.ndim != 2 or extra.shape[1] != 3:
+        raise ValueError(f"extra_starts must have shape (n, 3), got {extra.shape}")
+    for row in extra:
+        starts.append(np.clip(np.asarray(row, dtype=float), -X0_LIMIT, X0_LIMIT))
+    return starts
 
 
 def tune(
@@ -165,12 +196,18 @@ def tune(
     m_cap: float,
     budget: OracleBudget,
     rng: np.random.Generator,
+    require_stability: bool = True,
+    extra_starts: np.ndarray | None = None,
+    stop_at_pass: bool = False,
 ) -> OracleResult:
     """Best gains for one spec, scored by the worst of `loads` (kg·m²).
 
     Restart 0 starts at the rule gains for the geometric-mean load at bandwidth
     rise_coeff / T_r_max (clipped to the rule range); the others start uniformly
     at random in the box. A restart stops early once it reaches 1 + m_cap.
+    extra_starts are additional CMA means (B1/B2/rule on a retag). They run
+    before the budget restarts. stop_at_pass ends the search once any candidate
+    scores >= 1 (used by the infeasible retag; default oracle still hunts margin).
     """
     loads = np.asarray(loads, dtype=float)
     if loads.ndim != 1 or len(loads) == 0:
@@ -178,12 +215,18 @@ def tune(
     rule = cfg.gain_rule
     bw = float(np.clip(spec_cfg.rise_coeff / specs.T_r_max[0], rule.bandwidth_min, rule.bandwidth_max))
     x0_rule = rule_action(cfg, float(np.exp(np.mean(np.log(loads)))), bw)
+    extra_arr = None
+    if extra_starts is not None:
+        extra_arr = np.asarray(extra_starts, dtype=float)
+        if extra_arr.ndim != 2 or extra_arr.shape[1] != 3:
+            raise ValueError(f"extra_starts must have shape (n, 3), got {extra_arr.shape}")
     best_obj, best_a = -np.inf, None
     restart_best: list[float] = []
     n_evals = 0
-    target = 1.0 + m_cap
-    for k in range(budget.restarts):
-        x0 = x0_rule if k == 0 else rng.uniform(-X0_LIMIT, X0_LIMIT, 3)
+    target = 1.0 if stop_at_pass else 1.0 + m_cap
+
+    def _one(x0: np.ndarray) -> float:
+        nonlocal best_obj, best_a, n_evals
         es = cma.CMAEvolutionStrategy(x0, budget.sigma0, {
             "popsize": budget.popsize, "bounds": [-1.0, 1.0], "maxiter": budget.max_generations,
             "seed": int(rng.integers(1, 2**31 - 1)), "verbose": -9,
@@ -191,7 +234,10 @@ def tune(
         r_best = -np.inf
         while not es.stop():
             X = np.clip(np.asarray(es.ask()), -1.0, 1.0)
-            obj = evaluate(X, specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None)[0].min(axis=1)
+            obj = evaluate(
+                X, specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None,
+                require_stability=require_stability,
+            )[0].min(axis=1)
             n_evals += len(X)
             es.tell(list(X), list(-obj))
             i = int(np.argmax(obj))
@@ -201,9 +247,25 @@ def tune(
                 best_obj, best_a = float(obj[i]), X[i].copy()
             if r_best >= target:
                 break
-        restart_best.append(r_best)
-    per_load, m, rad = evaluate(best_a[None], specs, loads, cfg, rcfg, m_cap,
-                               rng if cfg.sensor.noise else None)
+        return r_best
+
+    # Extra warm-starts first (retag only). Budget restarts keep the original
+    # rng order so default tagging is unchanged when extra_starts is None.
+    if extra_arr is not None:
+        for row in extra_arr:
+            restart_best.append(_one(np.clip(row, -X0_LIMIT, X0_LIMIT)))
+            if stop_at_pass and best_obj >= 1.0:
+                break
+    if not (stop_at_pass and best_obj >= 1.0):
+        for k in range(budget.restarts):
+            x0 = x0_rule if k == 0 else rng.uniform(-X0_LIMIT, X0_LIMIT, 3)
+            restart_best.append(_one(x0))
+            if stop_at_pass and best_obj >= 1.0:
+                break
+    per_load, m, rad = evaluate(
+        best_a[None], specs, loads, cfg, rcfg, m_cap,
+        rng if cfg.sensor.noise else None, require_stability=require_stability,
+    )
     per_load = per_load[0]
     return OracleResult(
         action=best_a,

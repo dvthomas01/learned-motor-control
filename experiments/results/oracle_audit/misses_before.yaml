@@ -1,0 +1,94 @@
+config: current
+n: 1000
+n_feasible: 649
+n_infeasible: 351
+n_any_method_pass_on_infeasible: 11
+miss_cases:
+- 7
+- 96
+- 173
+- 200
+- 299
+- 466
+- 593
+- 705
+- 730
+- 899
+- 907
+identity:
+  n: 1000
+  tag_passed_vs_score_gains_mismatches: 0
+  tag_stable_vs_is_stable_mismatches: 0
+  tag_passed_vs_objective_ge_1_mismatches: 0
+  functions:
+    tag_tune_passed: oracle.tune -> evaluate -> objective >= 1 after is_stable replacement
+    tag_stable: stability.closed_loop_radii + stability.is_stable on oracle gains
+    eval_passed: env.score_gains -> rewards.passes(..., stable=is_stable(closed_loop_radii(...)))
+  same_stability_function: true
+  same_pass_check: true
+  n_eval_pass_on_oracle_gains: 649
+  n_tag_pass: 649
+  mean_abs_radius_diff: 4.0745185003743244e-16
+  n_diverged_on_oracle_gains: 0
+per_method:
+  B1:
+    n_pass_all: 0
+    n_pass_feasible: 0
+    n_pass_infeasible: 0
+    n_feasible: 649
+  B2:
+    n_pass_all: 458
+    n_pass_feasible: 450
+    n_pass_infeasible: 8
+    n_feasible: 649
+  pass_fail/seed0:
+    n_pass_all: 634
+    n_pass_feasible: 623
+    n_pass_infeasible: 11
+    n_feasible: 649
+  pass_fail/seed1:
+    n_pass_all: 626
+    n_pass_feasible: 615
+    n_pass_infeasible: 11
+    n_feasible: 649
+  pass_fail/seed2:
+    n_pass_all: 633
+    n_pass_feasible: 622
+    n_pass_infeasible: 11
+    n_feasible: 649
+  pass_fail/seed3:
+    n_pass_all: 628
+    n_pass_feasible: 617
+    n_pass_infeasible: 11
+    n_feasible: 649
+  pass_fail/seed4:
+    n_pass_all: 638
+    n_pass_feasible: 627
+    n_pass_infeasible: 11
+    n_feasible: 649
+  graded/seed0:
+    n_pass_all: 627
+    n_pass_feasible: 617
+    n_pass_infeasible: 10
+    n_feasible: 649
+  graded/seed1:
+    n_pass_all: 623
+    n_pass_feasible: 613
+    n_pass_infeasible: 10
+    n_feasible: 649
+  graded/seed2:
+    n_pass_all: 623
+    n_pass_feasible: 613
+    n_pass_infeasible: 10
+    n_feasible: 649
+  graded/seed3:
+    n_pass_all: 629
+    n_pass_feasible: 618
+    n_pass_infeasible: 11
+    n_feasible: 649
+  graded/seed4:
+    n_pass_all: 631
+    n_pass_feasible: 620
+    n_pass_infeasible: 11
+    n_feasible: 649
+miss_csv: experiments/results/oracle_audit/misses_before.csv

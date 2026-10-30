@@ -1,0 +1,48 @@
+batch: 64
+repeats: 12
+seconds_per_batch:
+  sumitomo_full_sim: 0.012782656249934613
+  no_current_lag: 0.013098232666986101
+  no_backlash: 0.01261855899974762
+  no_voltage_limit: 0.012826045166851449
+  features_off: 0.013428871499854722
+  current_plant_yaml: 0.015360135416509971
+  closed_loop_radii: 0.011903572916708072
+  score_gains: 0.02509571874967757
+  ppo_predict: 9.563665997120552e-05
+ms_per_env:
+  sumitomo_full_sim: 0.19972900390522833
+  no_current_lag: 0.20465988542165783
+  no_backlash: 0.19716498437105656
+  no_voltage_limit: 0.2004069557320539
+  features_off: 0.20982611718523003
+  current_plant_yaml: 0.2400021158829683
+  closed_loop_radii: 0.18599332682356362
+  score_gains_sim_plus_stab: 0.392120605463712
+  ppo_predict: 0.0014943228120500862
+shares_of_score_gains:
+  simulate_step: 0.5093560530159689
+  closed_loop_radii: 0.4743268377942357
+feature_cost_fraction_of_full_sim:
+  current_lag: -0.024687859149236123
+  backlash: 0.012837492222153142
+  voltage_limit: -0.0033943584235129466
+ppo_checkpoint: experiments/results/m4_sumitomo/pass_fail/seed1/best.zip
+proposed_speedup:
+  do_not_apply: true
+  cheap_identical: Hoist math.exp(-p.current_bw * dt_sub) and clip_current(u, p) out
+    of the RK4 substep loop in sim._simulate_kernel. Both are constant over substeps
+    (and the exp is constant over the whole episode). Bitwise-identical output; confirm
+    with tests/test_plant_features.py STEP_* hashes and a Sumitomo simulate_step y
+    fingerprint before landing.
+  not_cheap_or_changes_search:
+  - Dropping substeps, lag, backlash, or the eigenvalue check would change results.
+  - Skipping stability inside CMA until the elite is kept would change the oracle
+    path.
+  expected_gain: saves one exp and one clip per substep per env when current_lag is
+    on (Sumitomo substeps=10, n_steps=2000). Lag currently costs ~-2.5% of sim time
+    vs lag off.
+sim:
+  dt_control: 0.001
+  substeps: 10
+  n_steps: 2000

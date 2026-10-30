@@ -1,0 +1,53 @@
+current:
+  T_r_max:
+  - 0.02
+  - 0.4
+  T_s_max:
+  - 0.04
+  - 1.0
+  OS_max:
+  - 0.01
+  - 0.25
+  A:
+  - 0.2
+  - 1.6
+sumitomo:
+  T_r_max:
+  - 0.02
+  - 0.4
+  T_s_max:
+  - 0.04
+  - 1.0
+  OS_max:
+  - 0.01
+  - 0.25
+  A:
+  - 0.06
+  - 12.0
+gain_ranges:
+  current:
+    K_p:
+    - 0.1
+    - 10000.0
+    K_i:
+    - 0.001
+    - 100000.0
+    K_d:
+    - 0.001
+    - 100.0
+  sumitomo:
+    K_p:
+    - 0.1
+    - 1000.0
+    K_i:
+    - 0.0001
+    - 10000.0
+    K_d:
+    - 0.0001
+    - 10.0
+compliance_zeta_at_J_L_max:
+  current: 0.036228441865473596
+  sumitomo: 0.007501946088395145
+lowest_resonance_rad_s:
+  current: 289.8275349237888
+  sumitomo: 330.0856278893864

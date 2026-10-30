@@ -5,10 +5,12 @@ import pytest
 
 from gaingen.baselines.oracle import (
     OracleBudget,
+    X0_LIMIT,
     evaluate,
     load_oracle_config,
     margins,
     oracle_objective,
+    restart_starts,
     rule_action,
     tune,
     unstable_search_score,
@@ -171,3 +173,70 @@ def test_unreachable_spec_is_not_passed(cfg, spec_cfg, rcfg, ocfg):
     res = tune(s, np.array([0.5]), cfg, spec_cfg, rcfg, ocfg.m_cap, SMALL, np.random.default_rng(4))
     assert not res.passed
     assert res.objective < 1.0
+
+
+def test_restart_starts_default_is_rule_then_random():
+    rng = np.random.default_rng(0)
+    rule = np.array([0.1, -0.2, 0.3])
+    budget = OracleBudget(popsize=4, max_generations=2, restarts=3, sigma0=0.3)
+    starts = restart_starts(budget, rule, rng, extra_starts=None)
+    assert len(starts) == 3
+    np.testing.assert_array_equal(starts[0], rule)
+    assert starts[1].shape == (3,)
+    assert not np.allclose(starts[1], rule)
+    assert np.all(np.abs(np.stack(starts)) < 1.0)
+
+
+def test_restart_starts_appends_clipped_extra_after_budget():
+    rng = np.random.default_rng(1)
+    rule = np.array([0.1, -0.2, 0.3])
+    extra = np.array([[0.5, 0.5, 0.5], [2.0, -2.0, 0.0], rule])
+    budget = OracleBudget(popsize=4, max_generations=2, restarts=2, sigma0=0.3)
+    starts = restart_starts(budget, rule, rng, extra_starts=extra)
+    assert len(starts) == 5
+    np.testing.assert_array_equal(starts[0], rule)
+    np.testing.assert_allclose(starts[2], extra[0])
+    np.testing.assert_allclose(starts[3], [X0_LIMIT, -X0_LIMIT, 0.0])
+    np.testing.assert_allclose(starts[4], rule)
+
+
+def test_tune_extra_starts_lengthens_restart_list(cfg, spec_cfg, rcfg, ocfg):
+    extra = np.array([[0.0, 0.0, 0.0]])
+    res = tune(
+        _specs(T_r=0.4, T_s=1.0, OS=0.25, A=0.5),
+        np.array([0.05]),
+        cfg, spec_cfg, rcfg, ocfg.m_cap, SMALL,
+        np.random.default_rng(5),
+        extra_starts=extra,
+    )
+    assert len(res.restart_objectives) == SMALL.restarts + 1
+
+
+def test_tune_stop_at_pass_can_end_after_a_warmstart(cfg, spec_cfg, rcfg, ocfg):
+    extra = np.array([[0.0, 0.0, 0.0]])
+    res = tune(
+        _specs(T_r=0.4, T_s=1.0, OS=0.25, A=0.5),
+        np.array([0.05]),
+        cfg, spec_cfg, rcfg, ocfg.m_cap, SMALL,
+        np.random.default_rng(6),
+        extra_starts=extra,
+        stop_at_pass=True,
+    )
+    assert res.passed
+    assert len(res.restart_objectives) <= SMALL.restarts + 1
+
+
+def test_evaluate_pass_matches_score_gains(cfg, rcfg):
+    """Tagging (objective >= 1 after stability replacement) and eval use the same pass."""
+    from gaingen.env import score_gains
+
+    rng = np.random.default_rng(0)
+    n = 24
+    actions = rng.uniform(-1.0, 1.0, (n, 3))
+    loads = np.array([0.05])
+    s1 = _specs(n=1, T_r=0.2, T_s=0.5, OS=0.15, A=0.5)
+    obj, _, _ = evaluate(actions, s1, loads, cfg, rcfg, 1.0)
+    gains = gains_from_normalized(actions, cfg.gain_ranges)
+    specs = _specs(n=n, T_r=0.2, T_s=0.5, OS=0.15, A=0.5)
+    _, _, _, _, _, passed, _ = score_gains(cfg, rcfg, specs, np.full(n, 0.05), gains)
+    np.testing.assert_array_equal(obj[:, 0] >= 1.0, np.asarray(passed, dtype=bool))

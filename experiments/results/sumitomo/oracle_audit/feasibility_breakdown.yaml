@@ -1,0 +1,23 @@
+config: sumitomo
+n_infeasible: 454
+n_oracle_gains_now_pass: 0
+counts:
+  current_saturation: 4
+  voltage_limit: 1
+  backlash_or_ess: 3
+  linear_instability: 0
+  rise_settle_overshoot_unreachable: 446
+  unclassified: 0
+fractions:
+  current_saturation: 0.00881057268722467
+  voltage_limit: 0.0022026431718061676
+  backlash_or_ess: 0.006607929515418502
+  linear_instability: 0.0
+  rise_settle_overshoot_unreachable: 0.9823788546255506
+  unclassified: 0.0
+map: figures/oracle_feasible_val_sumitomo.png
+csv: experiments/results/sumitomo/oracle_audit/infeasible_reasons.csv
+features:
+  current_lag: true
+  voltage_limit: true
+  backlash: true
