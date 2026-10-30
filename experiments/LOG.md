@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-30  Hoist current-lag exp and clip
+- Commit: 7cebe3d
+- Config: unchanged. `plant.yaml` and `plant_sumitomo_ecy.yaml` defaults stay as they are. No training, no test splits.
+- Seeds: none
+- Question: Can `exp(-current_bw * dt_sub)` and `clip_current` move out of the RK4 substep loop without changing a single sample?
+- Result: Yes. Both are constant over a control step. Sumitomo `resp.y` hash `ed8b22630fba99e0` was taken before the edit (gains 32, 95, 2.1; J_L 0.05; amplitude 0.5) and still matches. Flag-off hashes unchanged: LOSSLESS `1de222165d2aba86`, PASSIVE `3a98bd4695fb71f5`, STEP_Y `f7305831a61b058c`, STEP_X `f2ff427dd73d1eae`, STEP_I `4f5f936f490b6ab5`. `tests/test_plant.py`, `tests/test_sim.py`, and `tests/test_plant_features.py`: 62 passed.
+- Next step: add output-side load torque, default zero, in a later commit.
+
 ## 2026-10-30  Oracle-miss audit recorded
 - Commit: ac62360 (plant features the audit ran on); retag outputs, extra_starts, and this entry are in the audit commit.
 - Config: both `plant.yaml` and `plant_sumitomo_ecy.yaml`. Validation only. Defaults unchanged. No test splits. No M5.
