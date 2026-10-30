@@ -1,7 +1,10 @@
 """M3 B2 reference spec: search the reference T_r_max (procedure in gaingen.baselines.gain_table).
 
-Runs the B4 oracle (budget A) at the lower edge, center, and upper edge of every
-bin. Writes experiments/results/m3_b2_reference_search.csv (one row per step and load)
+Runs the B4 oracle (budget A) at each training-region tuning load. When load
+torque is on, that load is scored by the worst of torque fractions
+{-fraction_max, 0, +fraction_max} times rated output torque (N·m). The search
+still returns one pass/fail per load. Writes
+experiments/results/m3_b2_reference_search.csv (one row per step and load)
 and experiments/results/m3_b2_reference_spec.yaml (the spec B2 is built for).
 
     python scripts/m3_b2_reference_search.py [--seed 0] [--workers 8]
@@ -25,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _oracle(args):
     os.environ.setdefault("NUMBA_NUM_THREADS", "1")
-    from gaingen.baselines.gain_table import load_gain_table_config
+    from gaingen.baselines.gain_table import expand_load_torque_cases, load_gain_table_config
     from gaingen.baselines.oracle import load_oracle_config, tune
     from gaingen.config import load_config
     from gaingen.rewards import load_reward_config
@@ -41,11 +44,16 @@ def _oracle(args):
               A=np.array([g.A]), e_ss_max=np.array([spec_cfg.e_ss_fraction * g.A]))
     from gaingen.stability import closed_loop_radii, is_stable
 
-    res = tune(s, np.array([J_L]), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, np.random.default_rng(seed))
+    loads_i, tau_i = expand_load_torque_cases(cfg, np.array([J_L]))
+    res = tune(
+        s, loads_i, cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget,
+        np.random.default_rng(seed), tau_ext=tau_i,
+    )
+    k = int(np.argmin(res.per_load_objective))
     m = res.metrics
     rad = closed_loop_radii(cfg, np.array([J_L]), res.gains[None])
-    return {"passed": res.passed, "objective": res.objective, "t_r": float(m.t_r[0]), "t_s": float(m.t_s[0]),
-            "overshoot": float(m.overshoot[0]), "e_ss_over_A": float(m.e_ss[0] / g.A),
+    return {"passed": res.passed, "objective": res.objective, "t_r": float(m.t_r[k]), "t_s": float(m.t_s[k]),
+            "overshoot": float(m.overshoot[k]), "e_ss_over_A": float(m.e_ss[k] / g.A),
             "K_p": res.gains[0], "K_i": res.gains[1], "K_d": res.gains[2],
             "radius": float(rad.full[0]), "stable": bool(is_stable(rad, cfg)[0])}
 

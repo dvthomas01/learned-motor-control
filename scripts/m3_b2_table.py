@@ -1,7 +1,9 @@
 """M3 B2 gain table: build it for the searched reference spec, then sanity-check it.
 
 1. Build: each of the n_bins log-spaced bins is tuned by the oracle (budget A), scored
-   by its worst of lower edge, center, upper edge. Reference spec read from
+   by its worst training-region load. When load torque is on, that worst case also
+   crosses torque fractions {-fraction_max, 0, +fraction_max} of rated output torque
+   (N·m). When it is off, the load list is unchanged. Reference spec read from
    experiments/results/m3_b2_reference_spec.yaml.
 2. Reference check: the reference spec at log-spaced loads over the training range.
 3. Near-reference check (Dami): specs with each of T_r_max, T_s_max, OS_max, A

@@ -11,6 +11,11 @@ Tuning loads stay in the training region: default lo/center/hi. If a bin
 overlaps a held-out load interval, the geometric center is replaced by the
 two interval endpoints (Dami 2026-10-27). B5 oracle labels later use the
 same training-region rule.
+
+When load torque is on, each bin is scored by the worst case over those loads
+crossed with torque fractions {-fraction_max, 0, +fraction_max} times rated
+output torque (N·m, output side). When it is off, there is no torque grid and
+the load list is unchanged.
 """
 
 from __future__ import annotations
@@ -30,6 +35,8 @@ from gaingen.specs import SpecConfig, Specs
 
 # feasible(T_r_max s, T_s_max s, loads kg·m²) -> bool per load
 FeasibilityFn = Callable[[float, float, np.ndarray], np.ndarray]
+# Order of the B2 torque grid, as fractions of rated output torque.
+B2_TORQUE_FRACTION_SIGNS = (-1.0, 0.0, 1.0)
 
 
 @dataclass(frozen=True)
@@ -164,13 +171,19 @@ def build_table(
     rng: np.random.Generator,
     split: SplitConfig | None = None,
 ) -> tuple[GainTable, list[OracleResult]]:
-    """Tune each bin with the oracle, scored by its worst training-region load."""
+    """Tune each bin with the oracle, scored by its worst training-region load.
+
+    When load torque is on, that worst case crosses the torque grid. When it is
+    off, the loads and the random-number stream match the load-only search.
+    """
     split = split if split is not None else load_split_config()
     lo, _, hi = bin_loads(cfg, n_bins)
-    results = [
-        tune(reference, pts, cfg, spec_cfg, rcfg, m_cap, budget, rng)
-        for pts in bin_tuning_loads(cfg, n_bins, split)
-    ]
+    results = []
+    for pts in bin_tuning_loads(cfg, n_bins, split):
+        loads_i, tau_i = expand_load_torque_cases(cfg, pts)
+        results.append(tune(
+            reference, loads_i, cfg, spec_cfg, rcfg, m_cap, budget, rng, tau_ext=tau_i,
+        ))
     table = GainTable(edges=np.append(lo, hi[-1]), gains=np.array([r.gains for r in results]))
     return table, results
 
@@ -183,6 +196,33 @@ def bin_loads(cfg: Config, n_bins: int) -> tuple[np.ndarray, np.ndarray, np.ndar
 
 def _bin_overlaps_interval(lo: float, hi: float, hlo: float, hhi: float) -> bool:
     return lo <= hhi and hlo <= hi
+
+
+def b2_torque_grid(cfg: Config) -> np.ndarray | None:
+    """B2 torque grid, N·m on the output side, or None when load torque is off.
+
+    Fractions are {-fraction_max, 0, +fraction_max} times rated output torque.
+    """
+    lt = getattr(cfg, "load_torque", None)
+    if lt is None:
+        return None
+    from gaingen.env import rated_output_torque
+    signs = np.asarray(B2_TORQUE_FRACTION_SIGNS, dtype=float)
+    return signs * float(lt.fraction_max) * rated_output_torque(cfg)
+
+
+def expand_load_torque_cases(cfg: Config, loads: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+    """Repeat each tuning load across the torque grid.
+
+    Feature off: the same loads (kg·m²) and tau_ext None.
+    Feature on: each load repeated once per grid torque, and tau_ext (N·m,
+    output side) aligned with that repeated load array.
+    """
+    loads = np.asarray(loads, dtype=float)
+    grid = b2_torque_grid(cfg)
+    if grid is None:
+        return loads, None
+    return np.repeat(loads, len(grid)), np.tile(grid, len(loads))
 
 
 def bin_tuning_loads(cfg: Config, n_bins: int, split: SplitConfig) -> list[np.ndarray]:
