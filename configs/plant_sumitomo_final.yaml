@@ -1,0 +1,92 @@
+# Primary plant (2026-10-30): Sumitomo ECY plus held load, zeta_s = 0.03,
+# and the step cap in configs/specs_sumitomo_final.yaml. Does not replace
+# plant_sumitomo_ecy.yaml.
+
+# Second plant configuration (study, 2026-10-28). Does not replace plant.yaml.
+# Representative, not partner data. Every physical value is PLACEHOLDER.
+#
+# Gearbox: Sumitomo ECY series, ratio 50. Lost motion 1.0 arcmin (all published
+# ECY sizes). Torsional stiffness 11,000 N·m/rad = ECY 103 ratio-50 K1, the
+# low end of the published ECY stiffness range.
+#
+# Motor: median of three published 400 W, 3000 rpm PMSM servo datasheets.
+#   ATO-LCMT-04SLC17:     Kt 0.50 N·m/A,  J 0.52e-4 kg·m², Irated 2.5 A,
+#                         Ipeak 7.62 A (from Tpeak 3.81 / Kt), Ke 31.2 V/krpm
+#                         = 0.298 V·s/rad. https://www.ato.com/400w-ac-servo-motor
+#   KEYENCE SV-B040AS:    Kt 0.512 N·m/A, J 0.506e-4, Irated 2.7 Arms,
+#                         Ipeak 9.3 Arms. Ke not listed; SI Ke ≈ Kt = 0.512 V·s/rad.
+#                         https://www.keyence.com.ph/products/controls/motor/sv/models/sv-b040as/
+#   Delta ECM-B3M-C0604:  Kt 0.53 N·m/A,  J 0.254e-4 (w/o brake), Irated 2.40 Arms,
+#                         Ipeak 9.47 Arms, KE 19.76 mV/rpm = 0.189 V·s/rad.
+# Medians used below: Kt 0.512, J_m 5.06e-5, i_max 9.30 (peak), K_e 0.298.
+# Irated median 2.50 A is the continuous current for the held-load torque.
+#
+# Load inertia range and friction (b_m, b_L, tau_c, omega_eps, c_s) match
+# plant.yaml until the partner's no-load running torque is known.
+
+motor:
+  J_m: 5.06e-5       # kg·m², rotor inertia, motor side. PLACEHOLDER
+  K_t: 0.512         # N·m/A, torque constant. PLACEHOLDER
+  b_m: 1.0e-5        # N·m·s/rad, viscous friction, motor side. PLACEHOLDER
+  i_max: 9.30        # A, peak current. PLACEHOLDER
+  I_rated: 2.50      # A, continuous rated current. PLACEHOLDER
+
+gearbox:
+  N: 50.0            # motor turns per output turn. PLACEHOLDER
+  eta: 0.85          # efficiency, applied to motor driving torque only. PLACEHOLDER
+  tau_c: 0.05        # N·m, Coulomb friction, motor side. PLACEHOLDER
+  omega_eps: 1.0     # rad/s, tanh smoothing speed for Coulomb friction, motor side. PLACEHOLDER
+  lost_motion_arcmin: 1.0  # output-side peak-to-peak dead zone. PLACEHOLDER
+
+compliance:
+  k_s: 11000.0       # N·m/rad, torsional stiffness, output side. PLACEHOLDER
+  c_s: 0.5           # N·m·s/rad, replaced at load by zeta_s. PLACEHOLDER
+  zeta_s: 0.03       # compliance-mode damping ratio at nominal load
+
+load:
+  J_L_train_min: 0.005   # kg·m², training load range, sampled log-uniform. PLACEHOLDER
+  J_L_train_max: 0.5     # kg·m². PLACEHOLDER
+  J_L_nominal: 0.05      # kg·m², geometric mean of the training range. PLACEHOLDER
+  b_L: 1.0e-2            # N·m·s/rad, load bearing drag, output side. PLACEHOLDER
+
+current_loop:
+  bandwidth_hz: 1000.0   # -3 dB, first-order lag on applied current. PLACEHOLDER
+
+voltage:
+  V_bus: 310.0       # V, DC bus (~√2 × 220 VAC). PLACEHOLDER
+  K_e: 0.298         # V·s/rad, back-EMF constant. PLACEHOLDER
+
+features:
+  friction: true
+  compliance: true
+  saturation: true
+  current_lag: true
+  voltage_limit: true
+  backlash: true
+  load_torque: true
+
+sensor:
+  quantization: false
+  encoder_counts_per_rev: 131072   # output-side encoder (17 bit). PLACEHOLDER
+  noise: false
+  noise_std: 1.0e-5                # rad, white measurement noise. PLACEHOLDER
+
+sim:
+  control_rate_hz: 1000.0
+  substeps: 10
+  horizon_s: 2.0
+
+controller:
+  N_d: 20.0
+  feedback: output
+
+stability:
+  radius_margin: 1.0e-9
+  full_radius_tol: 1.0e-12
+
+gain_ranges:
+  bandwidth_min: 5.0     # rad/s
+  bandwidth_max: 150.0   # rad/s, must stay below the lowest compliance resonance
+  damping_ratio: 1.0
+  integral_ratio: 10.0
+  off_ratio: 0.01

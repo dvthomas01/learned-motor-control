@@ -1,0 +1,81 @@
+# Replication plant (2026-10-30): plant.yaml plus a held load torque.
+# Every other physical value matches plant.yaml. The step cap is not applied
+# here; the derived amplitude ceiling is already below pi.
+
+# Two-mass actuator model, discrete PID controller, and simulation settings.
+# SI units throughout. Angles and inertias are output-side (after the gearbox)
+# unless a comment says "motor side".
+#
+# Values marked PLACEHOLDER are order-of-magnitude guesses from hand
+# calculations, not datasheet values. Replace them with the industry partner's
+# actuator data when it arrives. Ask Dami before changing any range.
+
+motor:
+  J_m: 1.0e-5        # kg·m², rotor inertia, motor side. PLACEHOLDER
+  K_t: 0.05          # N·m/A, torque constant. PLACEHOLDER
+  b_m: 1.0e-5        # N·m·s/rad, viscous friction, motor side. PLACEHOLDER
+  i_max: 10.0        # A, current limit. PLACEHOLDER
+  I_rated: 2.69      # A, continuous current. PLACEHOLDER: (2.50/9.30)*i_max,
+                     # the Sumitomo rated-to-peak ratio. Not a datasheet value.
+
+gearbox:
+  N: 50.0            # motor turns per output turn. PLACEHOLDER
+  eta: 0.85          # efficiency, applied to motor driving torque only. PLACEHOLDER
+  tau_c: 0.05        # N·m, Coulomb friction, motor side. PLACEHOLDER
+  omega_eps: 1.0     # rad/s, tanh smoothing speed for Coulomb friction, motor side. PLACEHOLDER
+
+compliance:
+  k_s: 2000.0        # N·m/rad, torsional stiffness, output side. PLACEHOLDER
+  c_s: 0.5           # N·m·s/rad, torsional damping, output side. PLACEHOLDER
+
+load:
+  J_L_train_min: 0.005   # kg·m², training load range, sampled log-uniform. PLACEHOLDER
+  J_L_train_max: 0.5     # kg·m². PLACEHOLDER
+  J_L_nominal: 0.05      # kg·m², geometric mean of the training range. PLACEHOLDER
+  b_L: 1.0e-2            # N·m·s/rad, load bearing drag, output side. PLACEHOLDER
+
+features:
+  friction: true       # Coulomb friction tau_c (viscous terms are always on)
+  compliance: true     # false = rigid coupling, J_tot = J_L + J_m * N^2
+  saturation: true     # clip commanded current at ±i_max
+  load_torque: true    # held load; fraction_max defaults to 0.3
+
+sensor:
+  quantization: false
+  encoder_counts_per_rev: 131072   # output-side encoder (17 bit). PLACEHOLDER
+  noise: false
+  noise_std: 1.0e-5                # rad, white measurement noise. PLACEHOLDER
+
+sim:
+  control_rate_hz: 1000.0
+  substeps: 10          # RK4 substeps per control period (10 kHz at 1 kHz control)
+  horizon_s: 2.0
+
+controller:
+  N_d: 20.0             # derivative filter coefficient, filter time constant = (K_d / K_p) / N_d
+  feedback: output      # output = theta_L (default); motor = theta_m / N (study flag only)
+
+# Frictionless linear closed-loop spectral radius. An episode is stable iff both:
+#   (a) PD loop (integrator removed): R_PD <= 1 - radius_margin
+#   (b) full loop (integrator kept):  R_full < 1, with full_radius_tol for eigensolver noise only
+# tanh friction, saturation, and backlash are off; compliance, viscous damping, eta, and the
+# discrete PID (filter + integrator) stay. radius_margin is numerical only (1e-9).
+# Refined 2026-10-27 so a small positive K_i does not pass or fail depending on K_p.
+stability:
+  radius_margin: 1.0e-9
+  full_radius_tol: 1.0e-12
+
+# Gain ranges are derived from the plant, not set by hand (see gaingen.config).
+# Rigid-body approximation: J_tot = J_L + J_m * N^2, output torque per amp K_t * N * eta.
+# For closed-loop bandwidth w and inertia J:
+#   K_p = J w^2 / k_a,  K_d = 2 zeta J w / k_a,  K_i = K_p w / integral_ratio
+# K_p spans the (J_min, w_min) to (J_max, w_max) corners. The K_d and K_i lower
+# bounds are off_ratio times their smallest nominal value, standing in for
+# "term off" since log space cannot reach zero. Bounds are rounded outward to
+# whole decades. Only the training load range is used.
+gain_ranges:
+  bandwidth_min: 5.0     # rad/s
+  bandwidth_max: 150.0   # rad/s, must stay below the lowest compliance resonance
+  damping_ratio: 1.0
+  integral_ratio: 10.0   # integral zero one decade below the bandwidth
+  off_ratio: 0.01

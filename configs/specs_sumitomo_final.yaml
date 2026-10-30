@@ -1,0 +1,52 @@
+# Primary spec file. Same as specs.yaml except the step cap is pi rad.
+# Step-response spec sampling for training. SI units (s, rad).
+#
+# Ranges are derived from the plant config (configs/plant.yaml), so they
+# recompute when real actuator data arrives. Values marked PLACEHOLDER are the
+# rule constants; confirm them with Kamal and Abhishek. Ask Dami before
+# changing any range.
+#
+# Expected ranges for the current plant placeholders (Dami, 2026-10-26):
+#   T_r_max 0.02 to 0.4 s    T_s_max 0.04 to 1.0 s    OS_max 0.01 to 0.25    A 0.2 to 1.6 rad
+#
+# Derived bounds are rounded toward a looser spec: rise-time bounds up to one
+# significant figure, the amplitude floor up to one, the amplitude ceiling down to two.
+#
+# Sampling: T_r_max log-uniform; then T_s_max log-uniform on
+# [max(T_s_max lower, ratio * T_r_max), T_s_max upper]; OS_max uniform and A
+# log-uniform, independently. T_r_max stays log-uniform over its full range.
+
+rise_time:
+  # T_r_max in [coeff / bandwidth_max, coeff / bandwidth_min], with t_r ≈ coeff / w_n,
+  # the standard second-order approximation (accurate near zeta = 0.5).
+  coeff: 1.8              # PLACEHOLDER
+
+settling:
+  # Upper bound = horizon_fraction * horizon, so settled runs leave a clean e_ss window.
+  # Lower bound = settle_to_rise_ratio * T_r_max lower bound.
+  horizon_fraction: 0.5   # PLACEHOLDER
+
+overshoot:
+  floor: 0.01             # OS_max lower bound, equal to the v_os denominator floor. PLACEHOLDER
+  upper: 0.25             # PLACEHOLDER
+
+# Amplitude A has no constants of its own; both bounds come from the plant.
+#   Lower: smallest A whose e_ss limit (e_ss_fraction * A) exceeds the friction
+#   deadband tau_c / (K_t K_p), with K_p from the gain rule at the nominal load and
+#   bandwidth_max (the stiffest proportional gain the rule allows there).
+#   Upper: largest A whose saturated bang-bang move at the maximum training load
+#   fits within the T_r_max upper bound (conservative: rise time covers only 10 to
+#   90 percent of the move).
+
+amplitude:
+  # null: A_hi stays the derived ceiling. The enabled cap is pi rad
+  # (A_hi = min(derived A_hi, task_cap)).
+  task_cap: 3.141592653589793  # pi rad
+
+steady_state:
+  e_ss_fraction: 0.01     # e_ss_max = e_ss_fraction * A. PLACEHOLDER
+
+feasibility:
+  # Reject T_s_max < ratio * T_r_max. Second-order settling is at least about 1.7x rise
+  # time even with no overshoot; 2 leaves margin. Uses the spec only, never the load.
+  settle_to_rise_ratio: 2.0   # PLACEHOLDER
