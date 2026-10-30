@@ -25,6 +25,8 @@ PASSIVE_HASH = "3a98bd4695fb71f5"
 STEP_Y_HASH = "f7305831a61b058c"
 STEP_X_HASH = "f2ff427dd73d1eae"
 STEP_I_HASH = "4f5f936f490b6ab5"
+# Captured on the unmodified kernel, before hoisting exp and clip out of the substep loop.
+SUMITOMO_STEP_Y_HASH = "ed8b22630fba99e0"
 HIGH_BW_HZ = 1.0e6  # lag time constant << one RK4 substep
 SUMITOMO_YAML = Path(__file__).resolve().parents[1] / "configs" / "plant_sumitomo_ecy.yaml"
 
@@ -69,6 +71,13 @@ def test_flag_off_step_response_fingerprint(cfg):
     assert _sha16(resp.y) == STEP_Y_HASH
     assert _sha16(resp.x_final) == STEP_X_HASH
     assert _sha16(resp.i_applied) == STEP_I_HASH
+
+
+def test_sumitomo_step_y_fingerprint():
+    """Hash of resp.y on the Sumitomo plant, locked before the current-lag hoist."""
+    sumitomo = load_config(SUMITOMO_YAML)
+    resp = simulate_step(np.array([[32.0, 95.0, 2.1]]), np.array([0.05]), 0.5, sumitomo)
+    assert _sha16(resp.y) == SUMITOMO_STEP_Y_HASH
 
 
 def test_high_bandwidth_lag_matches_flag_off(cfg):

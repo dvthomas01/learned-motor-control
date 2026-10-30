@@ -89,6 +89,9 @@ def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, 
     y_meas = np.empty((batch, n))
     i_cmd = np.empty((batch, n))
     x_final = np.empty((batch, 4))
+    # Held command and substep length are constant inside one RK4 burst, so the
+    # lag pole and the clipped target are invariant across those substeps.
+    decay = math.exp(-p.current_bw * dt_sub)
 
     for b in prange(batch):
         x0 = x1 = x2 = x3 = 0.0
@@ -112,13 +115,13 @@ def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, 
             y_meas[b, k] = meas
             i_cmd[b, k] = u
             if k < n - 1:
-                for _ in range(substeps):
-                    if p.current_lag:
-                        i_des = clip_current(u, p)
-                        decay = math.exp(-p.current_bw * dt_sub)
+                if p.current_lag:
+                    i_des = clip_current(u, p)
+                    for _ in range(substeps):
                         i_app = i_des + (i_app - i_des) * decay
                         x0, x1, x2, x3 = rk4_scalar(x0, x1, x2, x3, i_app, J_L[b], p, dt_sub)
-                    else:
+                else:
+                    for _ in range(substeps):
                         x0, x1, x2, x3 = rk4_scalar(x0, x1, x2, x3, u, J_L[b], p, dt_sub)
         x_final[b, 0] = x0
         x_final[b, 1] = x1
