@@ -17,7 +17,11 @@ from gaingen.env import (
     MIN_LOAD_ESTIMATE_RATIO,
     LoadSampler,
     SpecSampler,
+    context_dim,
+    estimate_torque,
+    load_torque_params,
     normalize_context,
+    sample_tau_ext,
     score_gains,
     training_load_sampler,
     training_spec_sampler,
@@ -39,6 +43,7 @@ class GainGenVecEnv:
         load_sampler: LoadSampler | None = None,
         spec_sampler: SpecSampler | None = None,
         load_noise_std: float = 0.0,
+        torque_noise_std: float = 0.0,
         seed: int | None = None,
     ) -> None:
         if n_envs < 1:
@@ -47,6 +52,8 @@ class GainGenVecEnv:
             raise ValueError(f"reward must be one of {REWARD_KINDS}, got {reward!r}")
         if not load_noise_std >= 0:
             raise ValueError(f"load_noise_std must be non-negative, got {load_noise_std}")
+        if not torque_noise_std >= 0:
+            raise ValueError(f"torque_noise_std must be non-negative, got {torque_noise_std}")
         self.n_envs = int(n_envs)
         self.cfg = cfg if cfg is not None else load_config()
         self.spec_cfg = spec_cfg if spec_cfg is not None else load_spec_config(DEFAULT_SPECS_PATH, self.cfg)
@@ -55,10 +62,13 @@ class GainGenVecEnv:
         self.load_sampler = load_sampler if load_sampler is not None else training_load_sampler(self.cfg)
         self.spec_sampler = spec_sampler if spec_sampler is not None else training_spec_sampler(self.spec_cfg)
         self.load_noise_std = float(load_noise_std)
+        self.torque_noise_std = float(torque_noise_std)
         self._rng = np.random.default_rng(seed)
         self._specs: Specs | None = None
         self._J_L: np.ndarray | None = None
         self._J_L_hat: np.ndarray | None = None
+        self._tau_ext: np.ndarray | None = None  # N·m, output side; None when load torque is off
+        self._tau_hat: np.ndarray | None = None  # N·m
 
     def reset(self, seed: int | None = None, options: dict | None = None) -> np.ndarray:
         if seed is not None:
@@ -75,10 +85,12 @@ class GainGenVecEnv:
         gains = gains_from_normalized(actions, self.cfg.gain_ranges)
         rng = self._rng if self.cfg.sensor.noise else None
         m, radii, stable, reward, r_spec, passed, _ = score_gains(
-            self.cfg, self.reward_cfg, self._specs, self._J_L, gains, self.reward_kind, rng)
+            self.cfg, self.reward_cfg, self._specs, self._J_L, gains, self.reward_kind, rng,
+            tau_ext=self._tau_ext)
         terminal_obs = self._obs()
-        infos = [
-            {
+        infos = []
+        for i in range(self.n_envs):
+            info = {
                 "gains": gains[i], "J_L": float(self._J_L[i]), "J_L_hat": float(self._J_L_hat[i]),
                 "passed": bool(passed[i]), "spec_reward": float(r_spec[i]),
                 "radius": float(radii.full[i]), "radius_pd": float(radii.pd[i]),
@@ -86,8 +98,10 @@ class GainGenVecEnv:
                 "terminal_observation": terminal_obs[i],
                 **{k: v[i].item() for k, v in vars(m).items()},
             }
-            for i in range(self.n_envs)
-        ]
+            if self._tau_ext is not None:
+                info["tau_ext"] = float(self._tau_ext[i])
+                info["tau_ext_hat"] = float(self._tau_hat[i])
+            infos.append(info)
         self._draw()
         return self._obs(), np.asarray(reward, dtype=np.float64), np.ones(self.n_envs, dtype=bool), infos
 
@@ -108,14 +122,30 @@ class GainGenVecEnv:
                 ratio = np.maximum(1.0 + self.load_noise_std * self._rng.standard_normal(self.n_envs),
                                    MIN_LOAD_ESTIMATE_RATIO)
                 J_L_hat = J_L * ratio
-        obs = normalize_context(specs, J_L_hat, self.spec_cfg, self.cfg)
+        tau_ext, tau_hat = self._sample_torque(options)
+        obs = normalize_context(specs, J_L_hat, self.spec_cfg, self.cfg, tau_hat)
         if np.any(np.abs(obs) > OBS_BOUND):
             raise ValueError(f"case maps outside the observation space (±{OBS_BOUND})")
         self._specs, self._J_L, self._J_L_hat = specs, J_L, J_L_hat
+        self._tau_ext, self._tau_hat = tau_ext, tau_hat
+
+    def _sample_torque(self, options: dict) -> tuple[np.ndarray | None, np.ndarray | None]:
+        """True tau_ext and tau_ext_hat, N·m, shape (n_envs,). None when load torque is off."""
+        if load_torque_params(self.cfg) is None:
+            return None, None
+        if "tau_ext" in options:
+            tau = np.asarray(options["tau_ext"], dtype=float)
+            if tau.shape != (self.n_envs,):
+                raise ValueError(f"tau_ext must have shape ({self.n_envs},), got {tau.shape}")
+            return tau, tau.copy()
+        tau = sample_tau_ext(self.n_envs, self.cfg, self._rng)
+        if self.torque_noise_std == 0.0:
+            return tau, tau.copy()
+        return tau, estimate_torque(tau, self.torque_noise_std, self._rng)
 
     def _obs(self) -> np.ndarray:
         assert self._specs is not None and self._J_L_hat is not None
-        return normalize_context(self._specs, self._J_L_hat, self.spec_cfg, self.cfg)
+        return normalize_context(self._specs, self._J_L_hat, self.spec_cfg, self.cfg, self._tau_hat)
 
 
 def sb3_vec_env(n_envs: int, **kwargs):
@@ -129,7 +159,7 @@ def sb3_vec_env(n_envs: int, **kwargs):
         def __init__(self) -> None:
             super().__init__(
                 n_envs,
-                gym.spaces.Box(-OBS_BOUND, OBS_BOUND, shape=(5,), dtype=np.float32),
+                gym.spaces.Box(-OBS_BOUND, OBS_BOUND, shape=(context_dim(inner.cfg),), dtype=np.float32),
                 gym.spaces.Box(-1.0, 1.0, shape=(3,), dtype=np.float32),
             )
             self.inner = inner

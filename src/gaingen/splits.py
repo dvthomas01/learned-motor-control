@@ -17,6 +17,8 @@ from gaingen.specs import SpecConfig, Specs, sample_specs
 DEFAULT_EVAL_PATH = Path(__file__).resolve().parents[2] / "configs" / "eval.yaml"
 DEFAULT_SPLITS_DIR = Path(__file__).resolve().parents[2] / "experiments" / "splits"
 SPEC_KEYS = ("T_r_max", "T_s_max", "OS_max", "A")
+# Mixes with the split seed so tau_ext does not replay the load or spec stream.
+TAU_SPLIT_SALT = 0x7AE7
 
 
 @dataclass(frozen=True)
@@ -154,13 +156,31 @@ def _specs_and_loads(n: int, spec_cfg: SpecConfig, loads: np.ndarray, rng: np.ra
     return {**{k: getattr(s, k) for k in (*SPEC_KEYS, "e_ss_max")}, "J_L": loads}
 
 
+def _attach_tau_ext(arrays: dict[str, np.ndarray], cfg: Config, seed: int) -> dict[str, np.ndarray]:
+    """Add tau_ext (N·m, output side) when load torque is on.
+
+    Off: the same keys write_splits has always written.
+    """
+    if getattr(cfg, "load_torque", None) is None:
+        return arrays
+    from gaingen.env import sample_tau_ext
+    rng = np.random.default_rng(np.random.SeedSequence([int(seed), TAU_SPLIT_SALT]))
+    out = dict(arrays)
+    out["tau_ext"] = sample_tau_ext(len(arrays["J_L"]), cfg, rng)
+    return out
+
+
 def write_splits(
     out_dir: str | Path,
     cfg: Config,
     spec_cfg: SpecConfig,
     split: SplitConfig,
 ) -> dict[str, dict[str, np.ndarray]]:
-    """Write one npz per split. Returns the arrays for tests."""
+    """Write one npz per split. Returns the arrays for tests.
+
+    When load torque is on, each split also stores tau_ext (N·m, output side),
+    one value per case. When it is off, the npz keys are unchanged.
+    """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     n, seeds = split.n, split.seeds
@@ -207,7 +227,9 @@ def write_splits(
         "e_ss_max": spec_cfg.e_ss_fraction * A, "J_L": J_sp,
     }
 
-    for name, arrays in data.items():
+    for name, arrays in list(data.items()):
+        arrays = _attach_tau_ext(arrays, cfg, seeds[name])
+        data[name] = arrays
         np.savez(out_dir / f"{name}.npz", **arrays)
     (out_dir / "meta.yaml").write_text(yaml.safe_dump({
         "seeds": split.seeds, "n": split.n,

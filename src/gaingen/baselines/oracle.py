@@ -28,9 +28,9 @@ import yaml
 
 from gaingen.config import Config, _get, _positive
 from gaingen.controller import gains_from_normalized, normalized_from_gains
+from gaingen.env import call_simulate_step
 from gaingen.metrics import StepMetrics, metrics_from_response
 from gaingen.rewards import RewardConfig, passes, r_fail, spec_reward
-from gaingen.sim import simulate_step
 from gaingen.specs import SpecConfig, Specs
 from gaingen.stability import ClosedLoopRadii, closed_loop_radii, is_stable
 
@@ -133,8 +133,13 @@ def evaluate(
     actions: np.ndarray, specs: Specs, loads: np.ndarray, cfg: Config, rcfg: RewardConfig, m_cap: float,
     rng: np.random.Generator | None = None,
     require_stability: bool = True,
+    tau_ext: np.ndarray | None = None,
 ) -> tuple[np.ndarray, StepMetrics, np.ndarray]:
     """Objective (n_actions, n_loads), metrics (action-major), and radii (action-major).
+
+    tau_ext is N·m on the output side, aligned with loads. None means zeros and
+    does not pass a torque argument into simulate_step, so the default-tagging
+    random-number order is unchanged. Stability radii ignore torque.
 
     require_stability False is a study-only unconstrained search: spec pass can
     score above 1 even if the frictionless linear loop is unstable.
@@ -143,7 +148,14 @@ def evaluate(
     gains = np.repeat(gains_from_normalized(actions, cfg.gain_ranges), n_l, axis=0)
     J_L = np.tile(loads, n_a)
     rows = specs_repeat(specs, n_a * n_l)
-    resp = simulate_step(gains, J_L, rows.A, cfg, rng)
+    if tau_ext is not None:
+        tau_ext = np.asarray(tau_ext, dtype=float)
+        if tau_ext.shape != (n_l,):
+            raise ValueError(f"tau_ext must align with loads, shape ({n_l},), got {tau_ext.shape}")
+        tau_batch = np.tile(tau_ext, n_a)
+    else:
+        tau_batch = None
+    resp = call_simulate_step(gains, J_L, rows.A, cfg, rng, tau_batch)
     m = metrics_from_response(resp, rows.A, cfg)
     rad = closed_loop_radii(cfg, J_L, gains)
     pd = rad.pd.reshape(n_a, n_l)
@@ -199,8 +211,12 @@ def tune(
     require_stability: bool = True,
     extra_starts: np.ndarray | None = None,
     stop_at_pass: bool = False,
+    tau_ext: np.ndarray | None = None,
 ) -> OracleResult:
     """Best gains for one spec, scored by the worst of `loads` (kg·m²).
+
+    tau_ext is N·m on the output side, aligned with loads. None means zeros and
+    does not change the random-number order of a default tagging run.
 
     Restart 0 starts at the rule gains for the geometric-mean load at bandwidth
     rise_coeff / T_r_max (clipped to the rule range); the others start uniformly
@@ -212,6 +228,10 @@ def tune(
     loads = np.asarray(loads, dtype=float)
     if loads.ndim != 1 or len(loads) == 0:
         raise ValueError("loads must be a non-empty 1-D array")
+    if tau_ext is not None:
+        tau_ext = np.asarray(tau_ext, dtype=float)
+        if tau_ext.shape != loads.shape:
+            raise ValueError(f"tau_ext must align with loads, shape {loads.shape}, got {tau_ext.shape}")
     rule = cfg.gain_rule
     bw = float(np.clip(spec_cfg.rise_coeff / specs.T_r_max[0], rule.bandwidth_min, rule.bandwidth_max))
     x0_rule = rule_action(cfg, float(np.exp(np.mean(np.log(loads)))), bw)
@@ -236,7 +256,7 @@ def tune(
             X = np.clip(np.asarray(es.ask()), -1.0, 1.0)
             obj = evaluate(
                 X, specs, loads, cfg, rcfg, m_cap, rng if cfg.sensor.noise else None,
-                require_stability=require_stability,
+                require_stability=require_stability, tau_ext=tau_ext,
             )[0].min(axis=1)
             n_evals += len(X)
             es.tell(list(X), list(-obj))
@@ -265,6 +285,7 @@ def tune(
     per_load, m, rad = evaluate(
         best_a[None], specs, loads, cfg, rcfg, m_cap,
         rng if cfg.sensor.noise else None, require_stability=require_stability,
+        tau_ext=tau_ext,
     )
     per_load = per_load[0]
     return OracleResult(
