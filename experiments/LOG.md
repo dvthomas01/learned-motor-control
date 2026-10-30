@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-30  Sumitomo plant-correction oracle pilot
+- Commit: 2f1871d (code); this commit records the table.
+- Config: `plant_sumitomo_ecy.yaml` plus one change at a time. 200 cases, seed 0, torque stream seed 10001 when the load is on. Default oracle budget. No training. No splits.
+- Seeds: 0
+- Question: Does variant (e), all three corrections, keep a usable feasible rate, make integral action necessary, and keep the stability cost small?
+- Result: Variant (a) matches the earlier Sumitomo study, 119/200 constrained and 126/200 unconstrained. Variant (e) is 116/200 (58.0%) with stability required and 117/200 (58.5%) without, so the stability cost is 0.5 percentage points. Forcing K_i to the floor keeps 57 of 116 passes (50.9% lost). K_i of the passing gains: p10 0.0048, p50 27, p90 405 A/(rad·s). Infeasible cases are mostly rise, settle, or overshoot (73), plus 10 backlash or steady-state, and 1 unclassified. None are linear-unstable. Gate: feasible rate inside 40–75%, integral loss at least 25%, stability cost under 10 points. All three hold. Do not change the torque fraction, the cap, or zeta_s. Table: `experiments/results/plant_correction_pilot/summary.yaml`.
+- Next step: M3 on `plant_sumitomo_final.yaml` (variant e), then the current plant with only the load torque added.
+
 ## 2026-10-30  Plant and spec definition: held load, step cap, damping by ratio
 - Commit: f3cb796 (hoist 7cebe3d, load torque e632aba, cap and damping 81968cb, observation and B2 69cb3dc)
 - Config: all three options off unless a key turns them on. `plant.yaml` and `plant_sumitomo_ecy.yaml` physical numbers unchanged. `specs.yaml` `task_cap` is null. No training. No test-split eval.

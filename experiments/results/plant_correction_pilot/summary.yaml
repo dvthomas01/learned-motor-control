@@ -1,0 +1,261 @@
+commit: 2f1871d
+n: 200
+case_seed: 0
+torque_seed: 10001
+variants:
+  a_as_is:
+    variant: a_as_is
+    description:
+      spec_ranges:
+        T_r_max:
+        - 0.02
+        - 0.4
+        T_s_max:
+        - 0.04
+        - 1.0
+        OS_max:
+        - 0.01
+        - 0.25
+        A:
+        - 0.06
+        - 12.0
+        A_task_cap: null
+      c_s: 0.5
+      zeta:
+        min: 0.03436974243594484
+        nominal: 0.012591740244537863
+        max: 0.007501946088395145
+      load_torque: false
+      zeta_s: null
+    constrained:
+      n: 200
+      feasible: 119
+      feasible_rate: 0.595
+    ki:
+      n_pass: 119
+      ki_floor: 0.0001
+      ki_unit: "A/(rad\xB7s)"
+      p10: 0.00015336527238722983
+      p50: 0.0035118943906895534
+      p90: 0.35380153500723105
+      fraction_lost_at_floor: 0.0
+      still_pass_at_floor: 119
+    infeasible_reasons:
+      current_saturation: 2
+      voltage_limit: 0
+      backlash_or_ess: 0
+      linear_instability: 0
+      rise_settle_overshoot_unreachable: 79
+      unclassified: 0
+      n_infeasible: 81
+    unconstrained:
+      n: 200
+      feasible: 126
+      feasible_rate: 0.63
+    stability_cost: 0.03500000000000003
+    elapsed_s: 259.2191224999988
+  b_step_cap:
+    variant: b_step_cap
+    description:
+      spec_ranges:
+        T_r_max:
+        - 0.02
+        - 0.4
+        T_s_max:
+        - 0.04
+        - 1.0
+        OS_max:
+        - 0.01
+        - 0.25
+        A:
+        - 0.06
+        - 3.141592653589793
+        A_task_cap: 3.141592653589793
+      c_s: 0.5
+      zeta:
+        min: 0.03436974243594484
+        nominal: 0.012591740244537863
+        max: 0.007501946088395145
+      load_torque: false
+      zeta_s: null
+    constrained:
+      n: 200
+      feasible: 137
+      feasible_rate: 0.685
+    ki:
+      n_pass: 137
+      ki_floor: 0.0001
+      ki_unit: "A/(rad\xB7s)"
+      p10: 0.00017349578832962702
+      p50: 0.002769171751557061
+      p90: 0.12476617421107525
+      fraction_lost_at_floor: 0.0
+      still_pass_at_floor: 137
+    infeasible_reasons:
+      current_saturation: 1
+      voltage_limit: 0
+      backlash_or_ess: 1
+      linear_instability: 0
+      rise_settle_overshoot_unreachable: 61
+      unclassified: 0
+      n_infeasible: 63
+    unconstrained:
+      n: 200
+      feasible: 148
+      feasible_rate: 0.74
+    stability_cost: 0.05499999999999994
+    elapsed_s: 269.4068519160064
+  c_zeta:
+    variant: c_zeta
+    description:
+      spec_ranges:
+        T_r_max:
+        - 0.02
+        - 0.4
+        T_s_max:
+        - 0.04
+        - 1.0
+        OS_max:
+        - 0.01
+        - 0.25
+        A:
+        - 0.06
+        - 12.0
+        A_task_cap: null
+      c_s: 1.191257102568234
+      zeta:
+        min: 0.08188639958052023
+        nominal: 0.030000000000000002
+        max: 0.017873493121769394
+      load_torque: false
+      zeta_s: 0.03
+    constrained:
+      n: 200
+      feasible: 129
+      feasible_rate: 0.645
+    ki:
+      n_pass: 129
+      ki_floor: 0.0001
+      ki_unit: "A/(rad\xB7s)"
+      p10: 0.0001358009379555278
+      p50: 0.004818994749786367
+      p90: 1.5559550099815758
+      fraction_lost_at_floor: 0.007751937984496138
+      still_pass_at_floor: 128
+    infeasible_reasons:
+      current_saturation: 3
+      voltage_limit: 0
+      backlash_or_ess: 0
+      linear_instability: 0
+      rise_settle_overshoot_unreachable: 68
+      unclassified: 0
+      n_infeasible: 71
+    unconstrained:
+      n: 200
+      feasible: 131
+      feasible_rate: 0.655
+    stability_cost: 0.010000000000000009
+    elapsed_s: 239.6010868339945
+  d_load_torque:
+    variant: d_load_torque
+    description:
+      spec_ranges:
+        T_r_max:
+        - 0.02
+        - 0.4
+        T_s_max:
+        - 0.04
+        - 1.0
+        OS_max:
+        - 0.01
+        - 0.25
+        A:
+        - 0.06
+        - 12.0
+        A_task_cap: null
+      c_s: 0.5
+      zeta:
+        min: 0.03436974243594484
+        nominal: 0.012591740244537863
+        max: 0.007501946088395145
+      load_torque: true
+      zeta_s: null
+    constrained:
+      n: 200
+      feasible: 82
+      feasible_rate: 0.41
+    ki:
+      n_pass: 82
+      ki_floor: 0.0001
+      ki_unit: "A/(rad\xB7s)"
+      p10: 0.0012110493429020883
+      p50: 8.042232950039693
+      p90: 305.6651987481739
+      fraction_lost_at_floor: 0.46341463414634143
+      still_pass_at_floor: 44
+    infeasible_reasons:
+      current_saturation: 1
+      voltage_limit: 1
+      backlash_or_ess: 13
+      linear_instability: 0
+      rise_settle_overshoot_unreachable: 102
+      unclassified: 1
+      n_infeasible: 118
+    unconstrained:
+      n: 200
+      feasible: 91
+      feasible_rate: 0.455
+    stability_cost: 0.04500000000000004
+    elapsed_s: 169.39111258399498
+  e_all:
+    variant: e_all
+    description:
+      spec_ranges:
+        T_r_max:
+        - 0.02
+        - 0.4
+        T_s_max:
+        - 0.04
+        - 1.0
+        OS_max:
+        - 0.01
+        - 0.25
+        A:
+        - 0.06
+        - 3.141592653589793
+        A_task_cap: 3.141592653589793
+      c_s: 1.191257102568234
+      zeta:
+        min: 0.08188639958052023
+        nominal: 0.030000000000000002
+        max: 0.017873493121769394
+      load_torque: true
+      zeta_s: 0.03
+    constrained:
+      n: 200
+      feasible: 116
+      feasible_rate: 0.58
+    ki:
+      n_pass: 116
+      ki_floor: 0.0001
+      ki_unit: "A/(rad\xB7s)"
+      p10: 0.004848483144916224
+      p50: 26.58108772611599
+      p90: 405.24627846616056
+      fraction_lost_at_floor: 0.5086206896551724
+      still_pass_at_floor: 57
+    infeasible_reasons:
+      current_saturation: 0
+      voltage_limit: 0
+      backlash_or_ess: 10
+      linear_instability: 0
+      rise_settle_overshoot_unreachable: 73
+      unclassified: 1
+      n_infeasible: 84
+    unconstrained:
+      n: 200
+      feasible: 117
+      feasible_rate: 0.585
+    stability_cost: 0.0050000000000000044
+    elapsed_s: 175.5730169169983
+elapsed_s: 1113.7376902079995

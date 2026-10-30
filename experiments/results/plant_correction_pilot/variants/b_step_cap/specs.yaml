@@ -1,0 +1,13 @@
+rise_time:
+  coeff: 1.8
+settling:
+  horizon_fraction: 0.5
+overshoot:
+  floor: 0.01
+  upper: 0.25
+amplitude:
+  task_cap: 3.141592653589793
+steady_state:
+  e_ss_fraction: 0.01
+feasibility:
+  settle_to_rise_ratio: 2.0

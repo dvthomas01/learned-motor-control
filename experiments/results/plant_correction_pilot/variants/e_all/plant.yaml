@@ -1,0 +1,55 @@
+motor:
+  J_m: 5.06e-05
+  K_t: 0.512
+  b_m: 1.0e-05
+  i_max: 9.3
+  I_rated: 2.5
+gearbox:
+  N: 50.0
+  eta: 0.85
+  tau_c: 0.05
+  omega_eps: 1.0
+  lost_motion_arcmin: 1.0
+compliance:
+  k_s: 11000.0
+  c_s: 0.5
+  zeta_s: 0.03
+load:
+  J_L_train_min: 0.005
+  J_L_train_max: 0.5
+  J_L_nominal: 0.05
+  b_L: 0.01
+current_loop:
+  bandwidth_hz: 1000.0
+voltage:
+  V_bus: 310.0
+  K_e: 0.298
+features:
+  friction: true
+  compliance: true
+  saturation: true
+  current_lag: true
+  voltage_limit: true
+  backlash: true
+  load_torque: true
+sensor:
+  quantization: false
+  encoder_counts_per_rev: 131072
+  noise: false
+  noise_std: 1.0e-05
+sim:
+  control_rate_hz: 1000.0
+  substeps: 10
+  horizon_s: 2.0
+controller:
+  N_d: 20.0
+  feedback: output
+stability:
+  radius_margin: 1.0e-09
+  full_radius_tol: 1.0e-12
+gain_ranges:
+  bandwidth_min: 5.0
+  bandwidth_max: 150.0
+  damping_ratio: 1.0
+  integral_ratio: 10.0
+  off_ratio: 0.01
