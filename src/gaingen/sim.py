@@ -15,6 +15,7 @@ affecting other rows, and metrics later flag them as diverged.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -22,7 +23,7 @@ from numba import njit, prange
 
 from gaingen.config import Config
 from gaingen.controller import pid_scalar, validate_gains
-from gaingen.plant import applied_current, pack, rk4_scalar, validate_plant_inputs
+from gaingen.plant import applied_current, clip_current, pack, rk4_scalar, validate_plant_inputs
 
 
 @dataclass(frozen=True)
@@ -94,6 +95,7 @@ def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, 
         integral = 0.0
         deriv = 0.0
         y_prev = 0.0
+        i_app = 0.0
         for k in range(n):
             meas = x0 / p.N if motor_feedback else x2
             if quant_res > 0.0:
@@ -111,7 +113,13 @@ def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, 
             i_cmd[b, k] = u
             if k < n - 1:
                 for _ in range(substeps):
-                    x0, x1, x2, x3 = rk4_scalar(x0, x1, x2, x3, u, J_L[b], p, dt_sub)
+                    if p.current_lag:
+                        i_des = clip_current(u, p)
+                        decay = math.exp(-p.current_bw * dt_sub)
+                        i_app = i_des + (i_app - i_des) * decay
+                        x0, x1, x2, x3 = rk4_scalar(x0, x1, x2, x3, i_app, J_L[b], p, dt_sub)
+                    else:
+                        x0, x1, x2, x3 = rk4_scalar(x0, x1, x2, x3, u, J_L[b], p, dt_sub)
         x_final[b, 0] = x0
         x_final[b, 1] = x1
         x_final[b, 2] = x2

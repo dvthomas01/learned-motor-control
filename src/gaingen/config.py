@@ -8,6 +8,7 @@ quantities.
 from __future__ import annotations
 
 import math
+import os
 import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -22,6 +23,8 @@ import yaml
 FRICTION_STIFFNESS_LIMIT = 1.0
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "plant.yaml"
+PLANT_CONFIG_ENV = "GAINGEN_PLANT_CONFIG"
+ARCMIN_TO_RAD = math.pi / (180.0 * 60.0)
 
 
 @dataclass(frozen=True)
@@ -42,6 +45,13 @@ class PlantParams:
     friction: bool
     compliance: bool
     saturation: bool
+    current_lag: bool = False
+    voltage_limit: bool = False
+    backlash: bool = False
+    current_bw: float = 0.0     # rad/s, -3 dB of the current loop; used when current_lag
+    V_bus: float = 0.0          # V, DC bus; used when voltage_limit
+    K_e: float = 0.0            # V·s/rad, back-EMF; used when voltage_limit
+    lost_motion: float = 0.0    # rad, output-side peak-to-peak dead zone; used when backlash
 
     @property
     def J_m_reflected(self) -> float:
@@ -180,14 +190,40 @@ def derive_gain_ranges(plant: PlantParams, load: LoadRange, rule: GainRangeRule)
     )
 
 
-def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> Config:
+def default_config_path() -> Path:
+    """plant.yaml, or GAINGEN_PLANT_CONFIG when set (second-config studies)."""
+    override = os.environ.get(PLANT_CONFIG_ENV)
+    return Path(override) if override else DEFAULT_CONFIG_PATH
+
+
+def load_config(path: str | Path | None = None) -> Config:
     """Read a YAML config, validate it, and derive gain ranges.
 
     Raises ValueError with the offending key on any missing or invalid value.
+    Missing optional feature keys default off so plant.yaml can stay unchanged.
     """
-    raw = yaml.safe_load(Path(path).read_text())
+    path = default_config_path() if path is None else Path(path)
+    raw = yaml.safe_load(path.read_text())
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: expected a YAML mapping at top level")
+
+    current_lag = _optional_bool(raw, "features", "current_lag", False)
+    voltage_limit = _optional_bool(raw, "features", "voltage_limit", False)
+    backlash = _optional_bool(raw, "features", "backlash", False)
+    current_bw = (
+        2.0 * math.pi * _positive(raw, "current_loop", "bandwidth_hz")
+        if current_lag or _has_key(raw, "current_loop", "bandwidth_hz") else 0.0
+    )
+    V_bus = _optional_positive(raw, "voltage", "V_bus", 0.0)
+    K_e = _optional_positive(raw, "voltage", "K_e", 0.0)
+    lost_motion = (
+        _non_negative(raw, "gearbox", "lost_motion_arcmin") * ARCMIN_TO_RAD
+        if backlash or _has_key(raw, "gearbox", "lost_motion_arcmin") else 0.0
+    )
+    if current_lag and current_bw <= 0:
+        raise ValueError("features.current_lag is on: current_loop.bandwidth_hz must be positive")
+    if voltage_limit and not (V_bus > 0 and K_e > 0):
+        raise ValueError("features.voltage_limit is on: voltage.V_bus and voltage.K_e must be positive")
 
     plant = PlantParams(
         J_m=_positive(raw, "motor", "J_m"),
@@ -204,6 +240,13 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> Config:
         friction=_bool(raw, "features", "friction"),
         compliance=_bool(raw, "features", "compliance"),
         saturation=_bool(raw, "features", "saturation"),
+        current_lag=current_lag,
+        voltage_limit=voltage_limit,
+        backlash=backlash,
+        current_bw=current_bw,
+        V_bus=V_bus,
+        K_e=K_e,
+        lost_motion=lost_motion,
     )
     load = LoadRange(
         J_L_train_min=_positive(raw, "load", "J_L_train_min"),
@@ -318,6 +361,23 @@ def _check_consistency(plant: PlantParams, load: LoadRange, sim: SimParams, rule
         )
 
 
+def _has_key(raw: dict, section: str, key: str) -> bool:
+    block = raw.get(section)
+    return isinstance(block, dict) and key in block
+
+
+def _optional_bool(raw: dict, section: str, key: str, default: bool) -> bool:
+    if not _has_key(raw, section, key):
+        return default
+    return _bool(raw, section, key)
+
+
+def _optional_positive(raw: dict, section: str, key: str, default: float) -> float:
+    if not _has_key(raw, section, key):
+        return default
+    return _positive(raw, section, key)
+
+
 def _get(raw: dict, section: str, key: str) -> Any:
     block = raw.get(section)
     if not isinstance(block, dict) or key not in block:
@@ -371,4 +431,4 @@ def summarize(cfg: Config) -> str:
 
 
 if __name__ == "__main__":
-    print(summarize(load_config(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_CONFIG_PATH)))
+    print(summarize(load_config(sys.argv[1] if len(sys.argv) > 1 else None)))

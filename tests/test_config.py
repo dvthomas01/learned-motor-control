@@ -5,7 +5,9 @@ import numpy as np
 import pytest
 
 from gaingen.config import compliance_mode, load_config
-from tests.conftest import PLANT_YAML
+from tests.conftest import PLANT_YAML, REPO_ROOT
+
+SUMITOMO_YAML = REPO_ROOT / "configs" / "plant_sumitomo_ecy.yaml"
 
 
 def test_gain_ranges_derived_from_plant_match_hand_calculation(cfg):
@@ -99,16 +101,31 @@ def test_sim_timing_derived_from_rates(cfg):
     assert cfg.sim.n_steps == 2000
 
 
-def test_every_physical_parameter_is_flagged_placeholder():
-    # Lines inside the physical-parameter sections must carry the flag.
-    sections = {"motor", "gearbox", "compliance", "load"}
+def _unflagged_physical_lines(path, sections):
     current = None
     unflagged = []
-    for line in PLANT_YAML.read_text().splitlines():
+    for line in path.read_text().splitlines():
         header = re.match(r"^(\w+):\s*$", line)
         if header:
             current = header.group(1)
             continue
         if current in sections and re.match(r"^\s+\w+:", line) and "PLACEHOLDER" not in line:
             unflagged.append(line.strip())
-    assert unflagged == []
+    return unflagged
+
+
+def test_every_physical_parameter_is_flagged_placeholder():
+    assert _unflagged_physical_lines(PLANT_YAML, {"motor", "gearbox", "compliance", "load"}) == []
+
+
+def test_load_config_honors_plant_config_env(monkeypatch):
+    monkeypatch.setenv("GAINGEN_PLANT_CONFIG", str(SUMITOMO_YAML))
+    cfg = load_config()
+    assert cfg.plant.current_lag is True
+    assert cfg.plant.K_t == pytest.approx(0.512)
+    assert cfg.plant.k_s == 11000.0
+
+
+def test_sumitomo_every_physical_parameter_is_flagged_placeholder():
+    sections = {"motor", "gearbox", "compliance", "load", "current_loop", "voltage"}
+    assert _unflagged_physical_lines(SUMITOMO_YAML, sections) == []

@@ -1,0 +1,16 @@
+commit: 9689ee9
+seed: 0
+n_bins: 5
+candidates_tried:
+- n_bins: 5
+  n_pass: 5
+  T_r: 0.10939556250000002
+  T_s: 0.4
+first_pass_T_r_max: 0.10418625000000001
+binding_loads:
+- 0.5
+reference_spec:
+  T_r_max: 0.10939556250000002
+  T_s_max: 0.4
+  OS_max: 0.13
+  A: 0.57

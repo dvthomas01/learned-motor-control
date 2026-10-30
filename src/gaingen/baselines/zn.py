@@ -67,12 +67,19 @@ def load_zn_config(path: str | Path = DEFAULT_BASELINES_PATH) -> ZNConfig:
 
 
 def linear_zn_config(cfg: Config) -> Config:
-    """cfg with saturation and Coulomb friction off; everything else unchanged."""
-    return replace(cfg, plant=replace(cfg.plant, saturation=False, friction=False))
+    """Friction, saturation, backlash, and voltage limit off. Current lag stays if it was on."""
+    return replace(
+        cfg,
+        plant=replace(cfg.plant, saturation=False, friction=False, backlash=False, voltage_limit=False),
+    )
 
 
 def linear_plant(lin: Config, J_L: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Continuous (A, B, C): x' = A x + B i, y = C x = theta_L. lin must have friction and saturation off."""
+    """Continuous (A, B, C): x' = A x + B i, y = C x = theta_L. lin must have friction and saturation off.
+
+    Mechanical state is 4. When current_lag is on, a fifth state is the applied
+    current with i_dot = current_bw * (i_cmd - i).
+    """
     if lin.plant.friction or lin.plant.saturation:
         raise ValueError("linear_plant needs friction and saturation off (use linear_zn_config)")
     J = np.full(4, J_L)
@@ -82,17 +89,31 @@ def linear_plant(lin: Config, J_L: float) -> tuple[np.ndarray, np.ndarray, np.nd
         C = np.array([1.0 / lin.plant.N, 0.0, 0.0, 0.0])
     else:
         C = np.array([0.0, 0.0, 1.0, 0.0])
-    return A, B, C
+    if not lin.plant.current_lag:
+        return A, B, C
+    wc = float(lin.plant.current_bw)
+    if not (np.isfinite(wc) and wc > 0.0):
+        raise ValueError("current_lag is on: plant.current_bw must be positive")
+    A5 = np.zeros((5, 5))
+    A5[:4, :4] = A
+    A5[:4, 4] = B
+    A5[4, 4] = -wc
+    B5 = np.zeros(5)
+    B5[4] = wc
+    C5 = np.zeros(5)
+    C5[:4] = C
+    return A5, B5, C5
 
 
 def discretize(lin: Config, J_L: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Exact zero-order-hold (Ad, Bd, C) at the control period."""
     A, B, C = linear_plant(lin, J_L)
+    n = A.shape[0]
     dt = 1.0 / lin.sim.control_rate_hz
-    M = np.zeros((5, 5))
-    M[:4, :4], M[:4, 4] = A, B
+    M = np.zeros((n + 1, n + 1))
+    M[:n, :n], M[:n, n] = A, B
     E = expm(M * dt)
-    return E[:4, :4], E[:4, 4], C
+    return E[:n, :n], E[:n, n], C
 
 
 def closed_loop_radius(lin: Config, J_L: float, K_p: float) -> float:
@@ -107,22 +128,23 @@ def pid_closed_loop(lin: Config, J_L: float, gains: np.ndarray) -> tuple[np.ndar
     State s = [x (4), I, D, y_prev]; s[k+1] = M s[k] + N_r r, y = out @ s. gains (K_p, K_i, K_d).
     """
     Ad, Bd, C = discretize(lin, J_L)
+    n = Ad.shape[0]
     kp, ki, kd = (float(v) for v in gains)
     dt = 1.0 / lin.sim.control_rate_hz
     tf = kd / (kp * lin.controller.N_d)
     a, b = tf / (tf + dt), kd / (tf + dt)
     # u = kp r - (kp + b) C x + I + a D + b y_prev
     u_x, u_I, u_D, u_y, u_r = -(kp + b) * C, 1.0, a, b, kp
-    M = np.zeros((7, 7))
-    M[:4, :4] = Ad + np.outer(Bd, u_x)
-    M[:4, 4], M[:4, 5], M[:4, 6] = Bd * u_I, Bd * u_D, Bd * u_y
-    M[4, :4], M[4, 4] = -ki * dt * C, 1.0
-    M[5, :4], M[5, 5], M[5, 6] = -b * C, a, b
-    M[6, :4] = C
-    N_r = np.zeros(7)
-    N_r[:4], N_r[4] = Bd * u_r, ki * dt
-    out = np.zeros(7)
-    out[:4] = C
+    M = np.zeros((n + 3, n + 3))
+    M[:n, :n] = Ad + np.outer(Bd, u_x)
+    M[:n, n], M[:n, n + 1], M[:n, n + 2] = Bd * u_I, Bd * u_D, Bd * u_y
+    M[n, :n], M[n, n] = -ki * dt * C, 1.0
+    M[n + 1, :n], M[n + 1, n + 1], M[n + 1, n + 2] = -b * C, a, b
+    M[n + 2, :n] = C
+    N_r = np.zeros(n + 3)
+    N_r[:n], N_r[n] = Bd * u_r, ki * dt
+    out = np.zeros(n + 3)
+    out[:n] = C
     return M, N_r, out
 
 
@@ -130,7 +152,8 @@ def pid_closed_loop_radius(lin: Config, J_L: float, gains: np.ndarray) -> float:
     """Spectral radius of the linear discrete PID loop. With K_i = 0 the (uncontrollable) integrator is dropped."""
     M = pid_closed_loop(lin, J_L, gains)[0]
     if gains[1] == 0:
-        M = np.delete(np.delete(M, 4, axis=0), 4, axis=1)
+        n = M.shape[0] - 3
+        M = np.delete(np.delete(M, n, axis=0), n, axis=1)
     return float(np.max(np.abs(np.linalg.eigvals(M))))
 
 

@@ -21,8 +21,14 @@ import yaml
 from gaingen.runmeta import git_commit
 
 ROOT = Path(__file__).resolve().parents[1]
-SPLITS_DIR = ROOT / "experiments" / "splits"
-OUT_DIR = ROOT / "experiments" / "results" / "oracle_tags"
+
+
+def splits_dir() -> Path:
+    return Path(os.environ.get("GAINGEN_SPLITS_DIR", ROOT / "experiments" / "splits"))
+
+
+def out_dir() -> Path:
+    return Path(os.environ.get("GAINGEN_ORACLE_TAGS_DIR", ROOT / "experiments" / "results" / "oracle_tags"))
 SPLIT_NAMES = (
     "validation", "test_id", "heldout_interior",
     "extrapolation_lo", "extrapolation_hi", "heldout_specs",
@@ -82,7 +88,7 @@ def _done_indices(path: Path) -> set[int]:
 
 
 def _jobs_for_split(name: str, seed: int) -> list[tuple]:
-    data = np.load(SPLITS_DIR / f"{name}.npz")
+    data = np.load(splits_dir() / f"{name}.npz")
     n = len(data["J_L"])
     keys = ("T_r_max", "T_s_max", "OS_max", "A", "e_ss_max")
     seeds = np.random.SeedSequence(seed).generate_state(n)
@@ -115,7 +121,7 @@ def _rewrite(path: Path, commit: str, name: str, updates: dict[int, dict]) -> li
 
 
 def tag_split(name: str, seed: int, workers: int, commit: str, retry: set[int] | None = None) -> dict:
-    out = OUT_DIR / f"{name}.csv"
+    out = out_dir() / f"{name}.csv"
     _write_header(out, commit, name)
     done = _done_indices(out)
     retry = retry or set()
@@ -141,7 +147,7 @@ def tag_split(name: str, seed: int, workers: int, commit: str, retry: set[int] |
 def feasibility_map(commit: str) -> Path:
     import matplotlib.pyplot as plt
 
-    path = OUT_DIR / "test_id.csv"
+    path = out_dir() / "test_id.csv"
     rows = list(csv.DictReader(l for l in path.open() if not l.startswith("#")))
     J = np.array([float(r["J_L"]) for r in rows])
     Tr = np.array([float(r["T_r_max"]) for r in rows])
@@ -180,8 +186,9 @@ def main() -> None:
         for r in csv.DictReader(args.retry_flips.open()):
             retry_by_split[r["source"]].add(int(r["case"]))
         args.splits = [n for n in args.splits if retry_by_split[n]]
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    prev_path = OUT_DIR / "summary.yaml"
+    tags = out_dir()
+    tags.mkdir(parents=True, exist_ok=True)
+    prev_path = tags / "summary.yaml"
     summary = yaml.safe_load(prev_path.read_text()) if args.retry_flips and prev_path.exists() else {}
     if not isinstance(summary, dict):
         summary = {}
@@ -191,12 +198,12 @@ def main() -> None:
     for name in args.splits:
         summary["splits"][name] = tag_split(
             name, int(seeds[name]), args.workers, commit, retry_by_split.get(name))
-    if "test_id" in args.splits and (OUT_DIR / "test_id.csv").exists():
+    if "test_id" in args.splits and (tags / "test_id.csv").exists():
         fig = feasibility_map(commit)
         summary["feasibility_map"] = str(fig.relative_to(ROOT))
         print(f"map -> {fig.relative_to(ROOT)}")
     summary["elapsed_s"] = time.perf_counter() - t0
-    (OUT_DIR / "summary.yaml").write_text(yaml.safe_dump(summary, sort_keys=False))
+    (tags / "summary.yaml").write_text(yaml.safe_dump(summary, sort_keys=False))
     print("\nfeasible rates:")
     for name, s in summary["splits"].items():
         print(f"  {name:22s} {s['feasible']}/{s['n']} ({s['rate']:.1%})")

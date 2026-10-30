@@ -1,0 +1,106 @@
+commit: 9689ee9
+elapsed_s: 33806.27685
+headline_winner: pass_fail
+variants:
+  pass_fail:
+    best_success_feasible:
+    - 0.975925925925926
+    - 0.9722222222222222
+    - 0.9796296296296296
+    - 0.9703703703703703
+    - 0.9685185185185186
+    median_feasible: 0.9722222222222222
+    best_success_all:
+    - 0.529
+    - 0.53
+    - 0.533
+    - 0.527
+    - 0.526
+    median_all: 0.529
+  graded:
+    best_success_feasible:
+    - 0.9685185185185186
+    - 0.9703703703703703
+    - 0.9666666666666667
+    - 0.9666666666666667
+    - 0.9703703703703703
+    median_feasible: 0.9685185185185186
+    best_success_all:
+    - 0.527
+    - 0.53
+    - 0.526
+    - 0.526
+    - 0.528
+    median_all: 0.527
+runs:
+- commit: 9689ee9
+  variant: pass_fail
+  seed: 0
+  best_success_all: 0.529
+  best_success_feasible: 0.975925925925926
+  seconds: 3796.7336632080005
+  timesteps: 2200000
+- commit: 9689ee9
+  variant: pass_fail
+  seed: 1
+  best_success_all: 0.53
+  best_success_feasible: 0.9722222222222222
+  seconds: 4161.6620667920015
+  timesteps: 2150016
+- commit: 9689ee9
+  variant: pass_fail
+  seed: 2
+  best_success_all: 0.533
+  best_success_feasible: 0.9796296296296296
+  seconds: 4764.511630041998
+  timesteps: 2500032
+- commit: 9689ee9
+  variant: pass_fail
+  seed: 3
+  best_success_all: 0.527
+  best_success_feasible: 0.9703703703703703
+  seconds: 2652.4500389999994
+  timesteps: 1600000
+- commit: 9689ee9
+  variant: pass_fail
+  seed: 4
+  best_success_all: 0.526
+  best_success_feasible: 0.9685185185185186
+  seconds: 2930.433272625003
+  timesteps: 1750016
+- commit: 9689ee9
+  variant: graded
+  seed: 0
+  best_success_all: 0.527
+  best_success_feasible: 0.9685185185185186
+  seconds: 3814.2213923749987
+  timesteps: 2300032
+- commit: 9689ee9
+  variant: graded
+  seed: 1
+  best_success_all: 0.53
+  best_success_feasible: 0.9703703703703703
+  seconds: 3063.9816169170044
+  timesteps: 1950016
+- commit: 9689ee9
+  variant: graded
+  seed: 2
+  best_success_all: 0.526
+  best_success_feasible: 0.9666666666666667
+  seconds: 2761.2401560839935
+  timesteps: 1750016
+- commit: 9689ee9
+  variant: graded
+  seed: 3
+  best_success_all: 0.526
+  best_success_feasible: 0.9666666666666667
+  seconds: 2521.802651291
+  timesteps: 1400000
+- commit: 9689ee9
+  variant: graded
+  seed: 4
+  best_success_all: 0.528
+  best_success_feasible: 0.9703703703703703
+  seconds: 3336.792075582998
+  timesteps: 2050048
+learning_curves: figures/m4_sumitomo_learning_curves.png

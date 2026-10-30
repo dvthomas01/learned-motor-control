@@ -39,6 +39,17 @@ def test_m4_3m_config_scales_eval_and_early_stop_only():
     assert float(m3m["log_std_init"]) == -1.0
 
 
+def test_m4_sumitomo_config_matches_3m_except_out_dir():
+    m3m = yaml.safe_load((REPO_ROOT / "configs" / "train_m4_3m.yaml").read_text())
+    su = yaml.safe_load((REPO_ROOT / "configs" / "train_m4_sumitomo.yaml").read_text())
+    skip = {"out_dir", "tensorboard_log"}
+    for k, v in m3m.items():
+        if k in skip:
+            continue
+        assert su[k] == v, k
+    assert Path(su["out_dir"]).parts[-1] == "m4_sumitomo"
+
+
 def test_b3_config_matches_3m_ppo_and_declares_six_settings():
     m3m = yaml.safe_load((REPO_ROOT / "configs" / "train_m4_3m.yaml").read_text())
     b3 = yaml.safe_load((REPO_ROOT / "configs" / "train_b3.yaml").read_text())

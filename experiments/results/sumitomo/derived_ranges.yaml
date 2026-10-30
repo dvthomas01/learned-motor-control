@@ -1,0 +1,103 @@
+commit: 9689ee9
+current:
+  compliance:
+    min:
+      J_L: 0.005
+      omega_n: 692.8203230275509
+      zeta: 0.08660254037844385
+    nominal:
+      J_L: 0.05
+      omega_n: 346.41016151377545
+      zeta: 0.043301270189221926
+    max:
+      J_L: 0.5
+      omega_n: 289.8275349237888
+      zeta: 0.036228441865473596
+  bandwidth_max: 150.0
+  lowest_resonance: 289.8275349237888
+  gain_ranges:
+    K_p:
+    - 0.1
+    - 10000.0
+    K_i:
+    - 0.001
+    - 100000.0
+    K_d:
+    - 0.001
+    - 100.0
+  spec_ranges:
+    T_r_max:
+    - 0.02
+    - 0.4
+    T_s_max:
+    - 0.04
+    - 1.0
+    OS_max:
+    - 0.01
+    - 0.25
+    A:
+    - 0.2
+    - 1.6
+  printout: "Compliance mode (two-inertia approximation):\n  J_L     min = 0.005 \
+    \ kg\xB7m\xB2: w_n =  692.8 rad/s (110.3 Hz), zeta = 0.087\n  J_L nominal = 0.05\
+    \   kg\xB7m\xB2: w_n =  346.4 rad/s ( 55.1 Hz), zeta = 0.043\n  J_L     max =\
+    \ 0.5    kg\xB7m\xB2: w_n =  289.8 rad/s ( 46.1 Hz), zeta = 0.036\nFriction stiffness\
+    \ dt*(tau_c/omega_eps)/J_m = 0.500 (limit 1.0)\nGain ranges (from training load\
+    \ range):\n  K_p in [0.1, 10000] A/rad\n  K_i in [0.001, 100000] A/(rad\xB7s)\n\
+    \  K_d in [0.001, 100] A\xB7s/rad\nSpec ranges:\n  T_r_max in [0.02, 0.4] s  \
+    \ (derived from bandwidth 5 to 150 rad/s)\n  T_s_max in [0.04, 1] s   (lower =\
+    \ ratio * T_r_max lower; upper from horizon 2 s)\n  OS_max  in [0.01, 0.25]  \
+    \     (chosen)\n  A       in [0.2, 1.6] rad (lower: deadband 1.26e-03 rad at K_p\
+    \ 794 A/rad; upper: saturated move at J_L max takes 0.398 s)\n  feasibility: T_s_max\
+    \ >= 2 T_r_max; e_ss_max = 0.01 A"
+sumitomo:
+  compliance:
+    min:
+      J_L: 0.005
+      omega_n: 1512.2686671815727
+      zeta: 0.03436974243594484
+    nominal:
+      J_L: 0.05
+      omega_n: 554.036570759666
+      zeta: 0.012591740244537863
+    max:
+      J_L: 0.5
+      omega_n: 330.0856278893864
+      zeta: 0.007501946088395145
+  bandwidth_max: 150.0
+  lowest_resonance: 330.0856278893864
+  gain_ranges:
+    K_p:
+    - 0.1
+    - 1000.0
+    K_i:
+    - 0.0001
+    - 10000.0
+    K_d:
+    - 0.0001
+    - 10.0
+  spec_ranges:
+    T_r_max:
+    - 0.02
+    - 0.4
+    T_s_max:
+    - 0.04
+    - 1.0
+    OS_max:
+    - 0.01
+    - 0.25
+    A:
+    - 0.06
+    - 12.0
+  printout: "Compliance mode (two-inertia approximation):\n  J_L     min = 0.005 \
+    \ kg\xB7m\xB2: w_n = 1512.3 rad/s (240.7 Hz), zeta = 0.034\n  J_L nominal = 0.05\
+    \   kg\xB7m\xB2: w_n =  554.0 rad/s ( 88.2 Hz), zeta = 0.013\n  J_L     max =\
+    \ 0.5    kg\xB7m\xB2: w_n =  330.1 rad/s ( 52.5 Hz), zeta = 0.008\nFriction stiffness\
+    \ dt*(tau_c/omega_eps)/J_m = 0.099 (limit 1.0)\nGain ranges (from training load\
+    \ range):\n  K_p in [0.1, 1000] A/rad\n  K_i in [0.0001, 10000] A/(rad\xB7s)\n\
+    \  K_d in [0.0001, 10] A\xB7s/rad\nSpec ranges:\n  T_r_max in [0.02, 0.4] s  \
+    \ (derived from bandwidth 5 to 150 rad/s)\n  T_s_max in [0.04, 1] s   (lower =\
+    \ ratio * T_r_max lower; upper from horizon 2 s)\n  OS_max  in [0.01, 0.25]  \
+    \     (chosen)\n  A       in [0.06, 12] rad (lower: deadband 5.35e-04 rad at K_p\
+    \ 183 A/rad; upper: saturated move at J_L max takes 0.385 s)\n  feasibility: T_s_max\
+    \ >= 2 T_r_max; e_ss_max = 0.01 A"

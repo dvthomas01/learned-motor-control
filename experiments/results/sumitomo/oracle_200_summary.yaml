@@ -1,0 +1,19 @@
+commit: 9689ee9
+constrained:
+  n: 200
+  feasible: 119
+  feasible_rate: 0.595
+  median_gains:
+    K_p: 18.10078334468453
+    K_i: 0.0035118943906895534
+    K_d: 0.43144706107241004
+unconstrained:
+  n: 200
+  feasible: 126
+  feasible_rate: 0.63
+  median_gains:
+    K_p: 22.657784435532548
+    K_i: 0.005149855185640553
+    K_d: 0.5627647127976914
+elapsed_s: 234.03191420799976
+stability_cost: 0.03500000000000003

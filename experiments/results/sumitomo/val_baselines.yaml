@@ -1,0 +1,17 @@
+commit: 9689ee9
+split: validation
+B1_ZN:
+  success_all: 0.0
+  n_pass_all: 0
+  n: 1000
+  success_feasible: 0.0
+  n_pass_feasible: 0
+  n_feasible: 540
+B2_table:
+  n_bins: 5
+  success_all: 0.387
+  n_pass_all: 387
+  n: 1000
+  success_feasible: 0.7148148148148148
+  n_pass_feasible: 386
+  n_feasible: 540

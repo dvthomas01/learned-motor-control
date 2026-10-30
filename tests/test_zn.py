@@ -34,10 +34,19 @@ def test_config(zcfg):
     assert (zcfg.kp, zcfg.ki, zcfg.kd) == (0.6, 1.2, 0.075)
 
 
-def test_linear_config_turns_off_only_saturation_and_friction(cfg, lin):
+def test_linear_config_turns_off_saturation_friction_backlash_and_voltage(cfg, lin):
     assert not lin.plant.saturation and not lin.plant.friction
+    assert not lin.plant.backlash and not lin.plant.voltage_limit
     assert lin.plant.compliance == cfg.plant.compliance
-    assert replace(lin.plant, saturation=cfg.plant.saturation, friction=cfg.plant.friction) == cfg.plant
+    assert lin.plant.current_lag == cfg.plant.current_lag
+    restored = replace(
+        lin.plant,
+        saturation=cfg.plant.saturation,
+        friction=cfg.plant.friction,
+        backlash=cfg.plant.backlash,
+        voltage_limit=cfg.plant.voltage_limit,
+    )
+    assert restored == cfg.plant
     assert lin.sim == cfg.sim and lin.controller == cfg.controller
 
 

@@ -46,6 +46,13 @@ class PlantTuple(NamedTuple):
     friction: bool
     compliance: bool
     saturation: bool
+    current_lag: bool
+    voltage_limit: bool
+    backlash: bool
+    current_bw: float
+    V_bus: float
+    K_e: float
+    lost_motion: float
 
 
 def pack(plant: PlantParams) -> PlantTuple:
@@ -61,14 +68,51 @@ def clip_current(i_cmd: float, p: PlantTuple) -> float:
 
 
 @njit(cache=True)
+def delivered_current(i_cmd: float, omega_m: float, p: PlantTuple) -> float:
+    """Driver current after saturation and the optional voltage ceiling, A.
+
+    Voltage limit (when on): cut motoring current if |K_e omega_m| >= V_bus in
+    that direction. Braking current is kept. Off: identical to clip_current.
+    """
+    i = clip_current(i_cmd, p)
+    if p.voltage_limit:
+        back = p.K_e * omega_m
+        if i > 0.0 and back >= p.V_bus:
+            return 0.0
+        if i < 0.0 and back <= -p.V_bus:
+            return 0.0
+    return i
+
+
+@njit(cache=True)
+def shaft_torque(theta_m, omega_m, theta_L, omega_L, p):
+    """Output-side coupling torque (N·m): spring plus damper, optional backlash gap."""
+    phi = theta_m / p.N - theta_L
+    dphi = omega_m / p.N - omega_L
+    if p.backlash:
+        b = 0.5 * p.lost_motion
+        if phi > b:
+            phi_s = phi - b
+        elif phi < -b:
+            phi_s = phi + b
+        else:
+            return 0.0
+        return p.k_s * phi_s + p.c_s * dphi
+    return p.k_s * phi + p.c_s * dphi
+
+
+@njit(cache=True)
 def deriv_scalar(theta_m, omega_m, theta_L, omega_L, i_cmd, J_L, p):
     """State derivative for one environment, returned as a 4-tuple."""
-    tau_motor = p.eta * p.K_t * clip_current(i_cmd, p) - p.b_m * omega_m
+    tau_motor = p.eta * p.K_t * delivered_current(i_cmd, omega_m, p) - p.b_m * omega_m
     if p.friction:
         tau_motor -= p.tau_c * np.tanh(omega_m / p.omega_eps)
 
     if p.compliance:
-        tau_s = p.k_s * (theta_m / p.N - theta_L) + p.c_s * (omega_m / p.N - omega_L)
+        if p.backlash:
+            tau_s = shaft_torque(theta_m, omega_m, theta_L, omega_L, p)
+        else:
+            tau_s = p.k_s * (theta_m / p.N - theta_L) + p.c_s * (omega_m / p.N - omega_L)
         alpha_m = (tau_motor - tau_s / p.N) / p.J_m
         alpha_L = (tau_s - p.b_L * omega_L) / J_L
     else:
@@ -161,7 +205,12 @@ def energy(x: np.ndarray, J_L: np.ndarray, plant: PlantParams) -> np.ndarray:
     if not plant.compliance:
         return 0.5 * (J_L + plant.J_m_reflected) * omega_L**2
     deflection = theta_m / plant.N - theta_L
-    return 0.5 * plant.J_m * omega_m**2 + 0.5 * J_L * omega_L**2 + 0.5 * plant.k_s * deflection**2
+    if plant.backlash:
+        gap = np.abs(deflection) - 0.5 * plant.lost_motion
+        spring = 0.5 * plant.k_s * np.maximum(gap, 0.0) ** 2
+    else:
+        spring = 0.5 * plant.k_s * deflection**2
+    return 0.5 * plant.J_m * omega_m**2 + 0.5 * J_L * omega_L**2 + spring
 
 
 def _f64(a: np.ndarray) -> np.ndarray:

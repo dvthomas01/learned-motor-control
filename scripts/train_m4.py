@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import time
 from pathlib import Path
 
@@ -20,14 +21,19 @@ from gaingen.specs import Specs, load_spec_config
 from gaingen.train import DEFAULT_M4_PATH, load_train_config, make_ppo
 
 ROOT = Path(__file__).resolve().parents[1]
-VAL_NPZ = ROOT / "experiments" / "splits" / "validation.npz"
-VAL_TAGS = ROOT / "experiments" / "results" / "oracle_tags" / "validation.csv"
+
+
+def _val_paths():
+    splits = Path(os.environ.get("GAINGEN_SPLITS_DIR", ROOT / "experiments" / "splits"))
+    tags = Path(os.environ.get("GAINGEN_ORACLE_TAGS_DIR", ROOT / "experiments" / "results" / "oracle_tags"))
+    return splits / "validation.npz", tags / "validation.csv"
 
 
 def load_validation(cfg, spec_cfg):
-    data = np.load(VAL_NPZ)
+    val_npz, val_tags = _val_paths()
+    data = np.load(val_npz)
     rows = sorted(
-        csv.DictReader(l for l in VAL_TAGS.open() if not l.startswith("#")),
+        csv.DictReader(l for l in val_tags.open() if not l.startswith("#")),
         key=lambda r: int(r["case"]),
     )
     n = len(data["J_L"])

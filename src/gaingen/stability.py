@@ -45,7 +45,8 @@ def closed_loop_radii(cfg: Config, J_L: np.ndarray, gains: np.ndarray) -> Closed
     for J, g in zip(J_L, gains):
         M = pid_closed_loop(lin, float(J), g)[0]
         full.append(float(np.max(np.abs(np.linalg.eigvals(M)))))
-        M_pd = np.delete(np.delete(M, 4, axis=0), 4, axis=1)
+        n = M.shape[0] - 3
+        M_pd = np.delete(np.delete(M, n, axis=0), n, axis=1)
         pd.append(float(np.max(np.abs(np.linalg.eigvals(M_pd)))))
     return ClosedLoopRadii(np.asarray(pd), np.asarray(full))
 
