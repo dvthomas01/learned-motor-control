@@ -40,6 +40,7 @@ class SpecConfig:
     e_ss_fraction: float
     settle_to_rise_ratio: float
     rise_coeff: float  # rad, rise time ~ rise_coeff / bandwidth
+    A_task_cap: float | None = None  # rad; None leaves A_hi at the derived ceiling
 
 
 @dataclass(frozen=True)
@@ -85,15 +86,31 @@ def bang_bang_time(cfg: Config, J_L: float, A: float) -> float:
     return 2.0 * math.sqrt(A / max_acceleration(cfg, J_L))
 
 
+def _task_cap(raw: dict) -> float | None:
+    """amplitude.task_cap in rad. None when the key is absent or null."""
+    block = raw.get("amplitude")
+    if not isinstance(block, dict) or "task_cap" not in block:
+        return None
+    value = block["task_cap"]
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0.0:
+        raise ValueError(f"amplitude.task_cap must be a positive number or null, got {value!r}")
+    return float(value)
+
+
 def load_spec_config(path: str | Path, cfg: Config) -> SpecConfig:
     """Read specs.yaml, derive ranges from the plant config, and check consistency.
 
-    Raises ValueError naming the offending key.
+    amplitude.task_cap (rad), when a positive number, sets
+    A_hi = min(derived A_hi, task_cap). Absent or null leaves the derived ceiling.
+    A_lo is unchanged. Raises ValueError naming the offending key.
     """
     raw = yaml.safe_load(Path(path).read_text())
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: expected a YAML mapping at top level")
 
+    task_cap = _task_cap(raw)
     coeff = _positive(raw, "rise_time", "coeff")
     horizon_fraction = _positive(raw, "settling", "horizon_fraction")
     os_floor = _positive(raw, "overshoot", "floor")
@@ -108,7 +125,8 @@ def load_spec_config(path: str | Path, cfg: Config) -> SpecConfig:
     T_s_hi = horizon_fraction * cfg.sim.horizon_s
     K_p_stiff = rule_K_p(cfg, cfg.load.J_L_nominal, rule.bandwidth_max)
     A_lo = round_up_1sf(friction_deadband(cfg, K_p_stiff) / e_ss_fraction)
-    A_hi = round_down_2sf(max_acceleration(cfg, cfg.load.J_L_train_max) * T_r_hi**2 / 4.0)
+    derived_A_hi = round_down_2sf(max_acceleration(cfg, cfg.load.J_L_train_max) * T_r_hi**2 / 4.0)
+    A_hi = derived_A_hi if task_cap is None else min(derived_A_hi, task_cap)
 
     if not os_floor < os_upper < 1.0:
         raise ValueError(f"overshoot: need 0 < floor < upper < 1, got {os_floor}, {os_upper}")
@@ -119,9 +137,10 @@ def load_spec_config(path: str | Path, cfg: Config) -> SpecConfig:
             "or the slowest rise-time specs have no feasible T_s_max"
         )
     if not A_lo < A_hi:
+        bound = "task cap" if task_cap is not None and A_hi == task_cap else "saturation-derived upper bound"
         raise ValueError(
             f"amplitude: friction-derived lower bound {A_lo:.3g} rad is not below the "
-            f"saturation-derived upper bound {A_hi:.3g} rad"
+            f"{bound} {A_hi:.3g} rad"
         )
 
     ranges = SpecRanges(
@@ -130,7 +149,13 @@ def load_spec_config(path: str | Path, cfg: Config) -> SpecConfig:
         OS_max_lo=os_floor, OS_max_hi=os_upper,
         A_lo=A_lo, A_hi=A_hi,
     )
-    return SpecConfig(ranges=ranges, e_ss_fraction=e_ss_fraction, settle_to_rise_ratio=ratio, rise_coeff=coeff)
+    return SpecConfig(
+        ranges=ranges,
+        e_ss_fraction=e_ss_fraction,
+        settle_to_rise_ratio=ratio,
+        rise_coeff=coeff,
+        A_task_cap=task_cap,
+    )
 
 
 def is_feasible(specs: Specs, spec_cfg: SpecConfig) -> np.ndarray:
@@ -169,7 +194,9 @@ def summarize(spec_cfg: SpecConfig, cfg: Config) -> str:
         f"  T_r_max in [{r.T_r_max_lo:g}, {r.T_r_max_hi:g}] s   (derived from bandwidth {rule.bandwidth_min:g} to {rule.bandwidth_max:g} rad/s)",
         f"  T_s_max in [{r.T_s_max_lo:g}, {r.T_s_max_hi:g}] s   (lower = ratio * T_r_max lower; upper from horizon {cfg.sim.horizon_s:g} s)",
         f"  OS_max  in [{r.OS_max_lo:g}, {r.OS_max_hi:g}]       (chosen)",
-        f"  A       in [{r.A_lo:g}, {r.A_hi:g}] rad (lower: deadband {friction_deadband(cfg, K_p):.2e} rad at "
+        f"  A       in [{r.A_lo:g}, {r.A_hi:g}] rad"
+        + ("" if spec_cfg.A_task_cap is None else f" (task cap {spec_cfg.A_task_cap:g} rad)")
+        + f" (lower: deadband {friction_deadband(cfg, K_p):.2e} rad at "
         f"K_p {K_p:.0f} A/rad; upper: saturated move at J_L max takes {t_move:.3f} s)",
         f"  feasibility: T_s_max >= {spec_cfg.settle_to_rise_ratio:g} T_r_max; e_ss_max = {spec_cfg.e_ss_fraction:g} A",
     ])
