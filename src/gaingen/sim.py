@@ -1,8 +1,10 @@
 """Batch position step-response simulation.
 
 Each environment starts at rest at zero and is commanded to a step of size
-amplitude (rad) at t = 0. Per control period: measure, compute the PID output,
-then integrate the plant with RK4 substeps holding the current constant (ZOH).
+amplitude (rad) at t = 0. An optional load torque (N·m, output side) is
+applied from the same instant and held constant. Per control period: measure,
+compute the PID output, then integrate the plant with RK4 substeps holding
+the current and the load torque constant (ZOH).
 
 The loop is a single Numba kernel, parallel over environments, built from the
 same scalar kernels as ``gaingen.plant`` and ``gaingen.controller``.
@@ -48,6 +50,7 @@ def simulate_step(
     amplitude: float | np.ndarray,
     cfg: Config,
     rng: np.random.Generator | None = None,
+    tau_ext: float | np.ndarray = 0.0,
 ) -> StepResponse:
     """Simulate a batch of step responses.
 
@@ -55,8 +58,11 @@ def simulate_step(
     J_L: (batch,) load inertia, kg·m².
     amplitude: step size in rad, scalar or (batch,).
     rng: required when measurement noise is on.
+    tau_ext: external load torque, N·m on the output side, scalar or (batch,).
+        Constant from t = 0. Default 0. The state and the integrator still start at 0.
     """
     gains, J_L, r = _validate(gains, J_L, amplitude, cfg, rng)
+    torque = _tau_ext_batch(tau_ext, len(J_L))
     sim, sensor, p = cfg.sim, cfg.sensor, cfg.plant
     n = sim.n_steps + 1
 
@@ -70,7 +76,7 @@ def simulate_step(
     y, y_meas, i_cmd, x_final = _simulate_kernel(
         gains, J_L, r, noise, sensor.noise, quant_res, pack(p),
         sim.dt_control, sim.dt_sub, sim.substeps, cfg.controller.N_d, i_limit, n,
-        cfg.controller.feedback == "motor",
+        cfg.controller.feedback == "motor", torque,
     )
     return StepResponse(
         t=np.arange(n) * sim.dt_control,
@@ -83,7 +89,7 @@ def simulate_step(
 
 
 @njit(cache=True, parallel=True)
-def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, substeps, N_d, i_limit, n, motor_feedback):
+def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, substeps, N_d, i_limit, n, motor_feedback, tau_ext):
     batch = J_L.shape[0]
     y = np.empty((batch, n))
     y_meas = np.empty((batch, n))
@@ -119,15 +125,34 @@ def _simulate_kernel(gains, J_L, r, noise, use_noise, quant_res, p, dt, dt_sub, 
                     i_des = clip_current(u, p)
                     for _ in range(substeps):
                         i_app = i_des + (i_app - i_des) * decay
-                        x0, x1, x2, x3 = rk4_scalar(x0, x1, x2, x3, i_app, J_L[b], p, dt_sub)
+                        x0, x1, x2, x3 = rk4_scalar(x0, x1, x2, x3, i_app, J_L[b], p, dt_sub, tau_ext[b])
                 else:
                     for _ in range(substeps):
-                        x0, x1, x2, x3 = rk4_scalar(x0, x1, x2, x3, u, J_L[b], p, dt_sub)
+                        x0, x1, x2, x3 = rk4_scalar(x0, x1, x2, x3, u, J_L[b], p, dt_sub, tau_ext[b])
         x_final[b, 0] = x0
         x_final[b, 1] = x1
         x_final[b, 2] = x2
         x_final[b, 3] = x3
     return y, y_meas, i_cmd, x_final
+
+
+def _tau_ext_batch(tau_ext: float | np.ndarray, batch: int) -> np.ndarray:
+    """External load torque, N·m on the output side, as a contiguous (batch,) array."""
+    values = np.asarray(tau_ext, dtype=np.float64)
+    if values.ndim == 0:
+        scalar = float(values)
+        if not math.isfinite(scalar):
+            raise ValueError("tau_ext must be finite")
+        out = np.empty(batch, dtype=np.float64)
+        out.fill(scalar)
+        return out
+    try:
+        out = np.broadcast_to(values, (batch,))
+    except ValueError as exc:
+        raise ValueError(f"tau_ext must be a scalar or shape ({batch},), got {values.shape}") from exc
+    if not np.all(np.isfinite(out)):
+        raise ValueError("tau_ext must be finite")
+    return np.ascontiguousarray(out, dtype=np.float64)
 
 
 def _validate(

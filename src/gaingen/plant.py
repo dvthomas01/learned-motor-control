@@ -12,6 +12,10 @@ b_m, b_L, and c_s.
 With compliance off the coupling is rigid (theta_m = N theta_L) and the state
 must start consistent; the derivative keeps it consistent.
 
+An external load torque (N·m, output side) is an argument of the scalar
+kernels, not a field of PlantParams. It adds to the load-side torque sum
+with the same sign as the shaft torque. Zero leaves finite states unchanged.
+
 The per-environment math lives in Numba scalar kernels (``deriv_scalar``,
 ``rk4_scalar``) shared by the batch functions here and the fused loop in
 ``gaingen.sim``, so there is one copy of the physics.
@@ -102,8 +106,12 @@ def shaft_torque(theta_m, omega_m, theta_L, omega_L, p):
 
 
 @njit(cache=True)
-def deriv_scalar(theta_m, omega_m, theta_L, omega_L, i_cmd, J_L, p):
-    """State derivative for one environment, returned as a 4-tuple."""
+def deriv_scalar(theta_m, omega_m, theta_L, omega_L, i_cmd, J_L, p, tau_ext=0.0):
+    """State derivative for one environment, returned as a 4-tuple.
+
+    tau_ext is an external torque on the load, N·m, output side. It is held
+    constant by the caller and is not stored on the plant.
+    """
     tau_motor = p.eta * p.K_t * delivered_current(i_cmd, omega_m, p) - p.b_m * omega_m
     if p.friction:
         tau_motor -= p.tau_c * np.tanh(omega_m / p.omega_eps)
@@ -114,22 +122,22 @@ def deriv_scalar(theta_m, omega_m, theta_L, omega_L, i_cmd, J_L, p):
         else:
             tau_s = p.k_s * (theta_m / p.N - theta_L) + p.c_s * (omega_m / p.N - omega_L)
         alpha_m = (tau_motor - tau_s / p.N) / p.J_m
-        alpha_L = (tau_s - p.b_L * omega_L) / J_L
+        alpha_L = (tau_s + tau_ext - p.b_L * omega_L) / J_L
     else:
         J_tot = J_L + p.J_m * p.N * p.N
-        alpha_L = (p.N * tau_motor - p.b_L * omega_L) / J_tot
+        alpha_L = (p.N * tau_motor + tau_ext - p.b_L * omega_L) / J_tot
         alpha_m = p.N * alpha_L
     return omega_m, alpha_m, omega_L, alpha_L
 
 
 @njit(cache=True)
-def rk4_scalar(x0, x1, x2, x3, i_cmd, J_L, p, dt):
-    """One classical RK4 step of length dt (s) for one environment, i_cmd held constant."""
-    a0, a1, a2, a3 = deriv_scalar(x0, x1, x2, x3, i_cmd, J_L, p)
+def rk4_scalar(x0, x1, x2, x3, i_cmd, J_L, p, dt, tau_ext=0.0):
+    """One classical RK4 step of length dt (s). i_cmd (A) and tau_ext (N·m, output side) stay constant."""
+    a0, a1, a2, a3 = deriv_scalar(x0, x1, x2, x3, i_cmd, J_L, p, tau_ext)
     h = 0.5 * dt
-    b0, b1, b2, b3 = deriv_scalar(x0 + h * a0, x1 + h * a1, x2 + h * a2, x3 + h * a3, i_cmd, J_L, p)
-    c0, c1, c2, c3 = deriv_scalar(x0 + h * b0, x1 + h * b1, x2 + h * b2, x3 + h * b3, i_cmd, J_L, p)
-    d0, d1, d2, d3 = deriv_scalar(x0 + dt * c0, x1 + dt * c1, x2 + dt * c2, x3 + dt * c3, i_cmd, J_L, p)
+    b0, b1, b2, b3 = deriv_scalar(x0 + h * a0, x1 + h * a1, x2 + h * a2, x3 + h * a3, i_cmd, J_L, p, tau_ext)
+    c0, c1, c2, c3 = deriv_scalar(x0 + h * b0, x1 + h * b1, x2 + h * b2, x3 + h * b3, i_cmd, J_L, p, tau_ext)
+    d0, d1, d2, d3 = deriv_scalar(x0 + dt * c0, x1 + dt * c1, x2 + dt * c2, x3 + dt * c3, i_cmd, J_L, p, tau_ext)
     s = dt / 6.0
     return (
         x0 + s * (a0 + 2.0 * b0 + 2.0 * c0 + d0),
@@ -144,7 +152,7 @@ def _derivatives_batch(x, i_cmd, J_L, p):
     out = np.empty_like(x)
     for b in prange(x.shape[0]):
         out[b, 0], out[b, 1], out[b, 2], out[b, 3] = deriv_scalar(
-            x[b, 0], x[b, 1], x[b, 2], x[b, 3], i_cmd[b], J_L[b], p
+            x[b, 0], x[b, 1], x[b, 2], x[b, 3], i_cmd[b], J_L[b], p, 0.0
         )
     return out
 
@@ -154,7 +162,7 @@ def _rk4_batch(x, i_cmd, J_L, p, dt):
     out = np.empty_like(x)
     for b in prange(x.shape[0]):
         out[b, 0], out[b, 1], out[b, 2], out[b, 3] = rk4_scalar(
-            x[b, 0], x[b, 1], x[b, 2], x[b, 3], i_cmd[b], J_L[b], p, dt
+            x[b, 0], x[b, 1], x[b, 2], x[b, 3], i_cmd[b], J_L[b], p, dt, 0.0
         )
     return out
 
