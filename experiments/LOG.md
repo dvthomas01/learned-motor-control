@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-10-30  M3 primary: B2 reference search has no feasible spec
+- Commit: b30edd9 (configs and the runner). The search writes nothing on failure.
+- Config: `configs/plant_sumitomo_final.yaml`, `configs/specs_sumitomo_final.yaml` for the runner, oracle budget A, `configs/baselines.yaml` gain table. The reference search itself still loads `configs/specs.yaml`. That does not change this search: A is 0.57 rad and OS_max is 0.13, both below the cap, and the rise-time limit is 0.4 s in both spec files. Torque grid is {-16.32, 0, +16.32} N·m, 0.3 of the 54.4 N·m rated output. 8 workers.
+- Seeds: reference search seed 0. Diagnostic tunes used seeds 0 and 7.
+- Question: Is there a reference rise time, on the ×1.05 grid from 0.09 s up to 0.4 s, that one gain set can meet at every training-region load under all three load torques, for n_bins in {5, 7, 10}?
+- Result: No. All three counts raise `no T_r_max up to the limit 0.4 s is feasible at every load`. Best pass counts on the grid: 7/13 (5 bins), 9/17 (7 bins), 12/23 (10 bins). The loads that never pass are the heavier ones, from about 0.05 kg·m² through 0.5. Slowing the rise spec does not clear them. A check at J_L = 0.5, T_r 0.389 s, T_s 0.778 s, seed 0: torque -16.32 N·m passes (K_i 10.9) and zero torque passes (K_i 0.0018, at the floor). Torque +16.32 N·m fails on overshoot (0.735 against 0.13) while settling in 0.713 s. A 150-point gain grid at that same positive torque has 0 passes. The closest point is K_p 15, K_i 80, K_d 1: overshoot 0.341, settling 0.507 s, steady-state error 0.08% of A. Lower K_i brings overshoot under 0.13 and then the response does not settle inside the horizon. No table was built. n_bins stays 10, which is the fallback when no candidate works, and there is no gain schedule. Torque fraction, step cap, and zeta_s are unchanged.
+- Next step: stopped. Splits, the replication config, tagging, and M4 are not started. Dami decides whether a missing B2 table still counts as the weak baseline the protocol allows.
+
 ## 2026-10-30  Sumitomo plant-correction oracle pilot
 - Commit: 2f1871d (code); this commit records the table.
 - Config: `plant_sumitomo_ecy.yaml` plus one change at a time. 200 cases, seed 0, torque stream seed 10001 when the load is on. Default oracle budget. No training. No splits.
