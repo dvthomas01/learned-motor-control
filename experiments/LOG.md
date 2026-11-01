@@ -115,7 +115,7 @@ Template:
 - Config: applies to every PPO-trained method (pass/fail, graded, and B3 later)
 - Seeds: n/a
 - Question: How is `log_std_init` chosen so it cannot be tuned after seeing the 3M results?
-- Result: If the 250k diagnostics show more than half of actions clipped at a bound during the first 50k episodes, set `log_std_init = -1`. Otherwise keep the SB3 default. No other hyperparameter changes. Written into the project notes section 10 before any 3M training. Trigger metric: median across seeds and variants of P(any of the 3 gains at ±1).
+- Result: If the 250k diagnostics show more than half of actions clipped at a bound during the first 50k episodes, set `log_std_init = -1`. Otherwise keep the SB3 default. No other hyperparameter changes. Fixed before any 3M training. Trigger metric: median across seeds and variants of P(any of the 3 gains at ±1).
 - Next step: diagnose the 250k runs, then apply this rule and raise the budget.
 
 ## 2026-10-27  M4 budget raise (reason logged before the 3M run)
@@ -235,7 +235,7 @@ Template:
 - Config: configs/plant.yaml `stability.radius_margin: 1e-6` (new). Plant parameter defaults unchanged. Output-side feedback remains the default; motor-side stays a config option.
 - Seeds: none (definition change). Study hashes at d454e8c: summary.csv SHA-256 e3496b151930309357914278801c6a59eb148d1c3216e12f1dcaff1114111bcb; cases.csv 7402ba06eb4b20d697c278ec934dbc085520cd121ac710990fb020dd88c40452; creep.csv 62669b65e6a76ed398b49e6736d3e6a09cb01b2ccd09498e0b5a170009f35650.
 - Question: Dami, 2026-10-27: make frictionless linear stability part of the pass condition for every method. Study d454e8c showed the unconstrained oracle is 71.5% feasible but 99.5% of those gains have R ≥ 1 on the frictionless plant; requiring R ≤ 1 − 1e-6 costs about 4 points (67.5%) and drops median K_p from 197 to 78.
-- Result: `gaingen.stability.closed_loop_radii` / `is_stable` is the one check. R is the spectral radius of the discrete PID loop (filter + integrator kept even at K_i = 0) on the linear plant (tanh friction, saturation, backlash off; compliance, viscous damping, eta on), exact ZOH at the control rate. Stable iff R ≤ 1 − radius_margin. Unstable gains get r_fail in pass/fail, graded, and B3; no graded stability term. Env info carries `radius` and `stable`. `oracle_feasible` is now “meets specs and is stable”; the oracle search caps unstable candidates at 0 so CMA still sees spec quality among them. the project notes §§5, 6.2, 6.3, 7, 8 updated.
+- Result: `gaingen.stability.closed_loop_radii` / `is_stable` is the one check. R is the spectral radius of the discrete PID loop (filter + integrator kept even at K_i = 0) on the linear plant (tanh friction, saturation, backlash off; compliance, viscous damping, eta on), exact ZOH at the control rate. Stable iff R ≤ 1 − radius_margin. Unstable gains get r_fail in pass/fail, graded, and B3; no graded stability term. Env info carries `radius` and `stable`. `oracle_feasible` is now “meets specs and is stable”; the oracle search caps unstable candidates at 0 so CMA still sees spec quality among them.
 - Next step: rerun the 200-case oracle, B2 reference search + table, ZN R, and the light-load check under the new definition (study runs). VecEnv and PPO smoke. No real training, no test splits.
 
 ## 2026-10-26  M3: stability sensitivity study (no defaults changed)
@@ -290,7 +290,7 @@ Template:
 - Commit: ff4f4c8
 - Config: configs/baselines.yaml (gain_table: 5 bins; reference A 0.57, OS 0.13; rise_search step_ratio 1.05, extra_steps 1), oracle budget A
 - Seeds: scripts/m3_b2_reference_search.py --seed 0 (oracle seeds spawned per step from SeedSequence(0))
-- Question: The center reference spec (T_r 0.09 s) is infeasible at the heaviest bin. What is the smallest T_r_max (on the ×1.05 grid from 0.09 s, with T_s_max = max(0.4, 2 T_r_max)) that the oracle meets at the lower edge, center, and upper edge of every bin? Procedure from Dami, recorded in the project notes section 7.
+- Question: The center reference spec (T_r 0.09 s) is infeasible at the heaviest bin. What is the smallest T_r_max (on the ×1.05 grid from 0.09 s, with T_s_max = max(0.4, 2 T_r_max)) that the oracle meets at the lower edge, center, and upper edge of every bin? Procedure from Dami.
 - Result: 11 unique loads (bin edges 0.005, 0.01256, 0.03155, 0.07924, 0.1991, 0.5 kg·m² plus 5 centers). Trace: T_r 0.0900 and 0.0945 fail at 0.3155 and 0.5. Steps 0.0992, 0.1042, 0.1094, 0.1149, and 0.1206 fail only at 0.5. All 11 pass at 0.1266. The binding load is 0.5 kg·m², the upper edge of the heaviest bin. Reference spec, one step looser: T_r_max 0.1330 s, T_s_max 0.400 s (the 2·T_r rule never binds), OS_max 0.13, A 0.57 rad. 93 s on 8 workers. Outputs: experiments/results/m3_b2_reference_search.csv (per step and load), m3_b2_reference_spec.yaml.
 - Next step: build the B2 table (worst-case oracle per bin) for this spec, after the gain-range check and B1.
 
@@ -314,10 +314,10 @@ Template:
 - Commit: de9d6d8
 - Config: configs/rewards.yaml (new), configs/specs.yaml (overshoot floor)
 - Seeds: test property check uses np.random.default_rng(0), 20,000 settled episodes plus an all-capped worst case
-- Question: Does a diverged or unsettled run always score below every settled run? With the project notes's original fixed r_fail = -2, no: the graded reward reaches -8 (4 terms x v_cap 2), so an unsettled run could outscore a settled run with large violations.
-- Change (approved by Dami): r_fail = (reward floor of the active variant) - 1, computed in code from w_i and v_cap. Graded: -8 - 1 = -9. Pass/fail: 0 - 1 = -1. The cliff is intentional. the project notes section 6.2 updated.
+- Question: Does a diverged or unsettled run always score below every settled run? With the original fixed r_fail = -2, no: the graded reward reaches -8 (4 terms x v_cap 2), so an unsettled run could outscore a settled run with large violations.
+- Change (approved by Dami): r_fail = (reward floor of the active variant) - 1, computed in code from w_i and v_cap. Graded: -8 - 1 = -9. Pass/fail: 0 - 1 = -1. The cliff is intentional.
 - Result: test_every_non_failed_episode_scores_strictly_above_r_fail passes for both variants; the minimum settled reward equals the floor exactly. A real diverged metrics result (inf values) gets r_fail under both variants, with NumPy floating-point errors set to raise.
-- Also decided: B3 hand-shaped reward is spec-normalized (the project notes 6.3). B3 weights are PLACEHOLDERs (all 1.0, diverged penalty -10) until its M5 tuning budget on the validation split. The envelope reward keeps fixed defaults (w_i = 1, v_cap = 2) and gets no tuning.
+- Also decided: B3 hand-shaped reward is spec-normalized. B3 weights are PLACEHOLDERs (all 1.0, diverged penalty -10) until its M5 tuning budget on the validation split. The envelope reward keeps fixed defaults (w_i = 1, v_cap = 2) and gets no tuning.
 - Next step: Gymnasium env.
 
 ## 2026-10-26  Plant input validation (validation-only change)

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gaingen"
 version = "0.1.0"
-description = "Spec-conditioned PID gain generator for a simulated actuator (thesis Part A)"
+description = "Spec-conditioned PID gain generator for a simulated actuator, part of my thesis"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "numpy>=2.0",

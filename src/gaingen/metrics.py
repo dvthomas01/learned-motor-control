@@ -1,6 +1,6 @@
 """Step-response metrics, batched. Every method (learned and baseline) is scored here.
 
-Definitions follow the project notes section 5 and are computed on z = y / A, so the
+Definitions are computed on z = y / A, so the
 sign of the step does not matter:
 - t_r (s): first crossing of 10% to first crossing of 90%, both linearly
   interpolated between samples. If either level is never reached, t_r = horizon

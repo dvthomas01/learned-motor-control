@@ -1,6 +1,6 @@
 """Rewards: the spec-envelope reward (pass/fail, graded) and the hand-shaped baseline B3.
 
-Spec-envelope reward (the project notes 6.2). With normalized violations
+Spec-envelope reward. With normalized violations
     v_r  = max(0, (t_r - T_r_max) / T_r_max)
     v_s  = max(0, (t_s - T_s_max) / T_s_max)
     v_os = max(0, (OS - OS_max) / max(OS_max, os_floor))
@@ -14,7 +14,7 @@ stability term.
 
 No other shaping terms. sat_frac, effort, and i_peak never enter any reward.
 
-Hand-shaped B3 (the project notes 6.3), spec-normalized but deliberately not the envelope:
+Hand-shaped B3, spec-normalized but deliberately not the envelope:
     r = -(w_iae IAE / (|A| T_r_max) + w_os OS / max(OS_max, os_floor) + w_ts t_s / T_s_max)
 IAE is dense and not a spec, and there is no hinge, so it keeps rewarding
 improvement past the target. Diverged or unstable runs get the fixed penalty.

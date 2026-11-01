@@ -1,1 +1,1 @@
-"""Spec-conditioned PID gain generator (thesis Part A)."""
+"""Spec-conditioned PID gain generator, part of my thesis."""

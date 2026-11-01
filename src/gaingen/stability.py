@@ -1,4 +1,4 @@
-"""Frictionless linear closed-loop spectral radius (the project notes section 5).
+"""Frictionless linear closed-loop spectral radius.
 
 The plant is linearized with tanh friction, saturation, and backlash off;
 compliance, viscous damping, and eta stay. Combined with the discrete PID

@@ -1,4 +1,4 @@
-# Rewards (the project notes sections 6.2 and 6.3). Ask Dami before changing any definition.
+# Rewards. Ask Dami before changing any definition.
 #
 # r_fail is not set here. It is computed as (reward floor of the active variant) - 1,
 # so a diverged, unsettled, or frictionless-linear-unstable run always scores below

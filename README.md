@@ -1,6 +1,6 @@
 # gaingen
 
-Simulation code for my MEng thesis, part A. A model picks PID gains for one actuator. It gets a requested step response and a load estimate, chooses the three gains, and a simulator runs that one step.
+Simulation code for part of my MEng thesis. A model picks PID gains for one actuator. It gets a requested step response and a load estimate, chooses the three gains, and a simulator runs that one step.
 
 The gains stay fixed for the step. This repo is one actuator in simulation. Hardware, and gains that change during the move, come later.
 
@@ -57,5 +57,3 @@ tests/          pytest
 experiments/    run log, splits, results
 figures/        plots the scripts write
 ```
-
-`the project notes` is the longer brief, if you want the design decisions rather than how to run the code.
