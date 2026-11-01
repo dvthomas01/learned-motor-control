@@ -14,6 +14,14 @@ Template:
 - Next step:
 ```
 
+## 2026-11-01  Gate passes; 1D gain table cannot cover load torque
+- Commit: the plant-correction pilot table is `experiments/results/plant_correction_pilot/summary.yaml`. The 1D search stdout is `experiments/results/sumitomo_final/b2_1d_search_trace.txt`.
+- Config: Sumitomo final plant for variant (e). 200 cases, seed 0, torque seed 10001. Default oracle budget. The 1D search used 8 workers, n_bins in {5, 7, 10}, torque fractions {-0.3, 0, +0.3} of the 54.4 N·m rated output.
+- Seeds: 0
+- Question: Does variant (e) pass the gate, and can one gain set per inertia bin hold every training load at all three torque fractions?
+- Result: The gate passes. Variant (e) is 116/200 feasible with stability required (58%) and 117/200 without (58.5%), so the stability cost is 0.5 points. Forcing K_i to the floor keeps 57 of 116 passes (50.9% lost). K_i of the passing gains: p10 0.0048, p50 26.6, p90 405 A/(rad·s). Infeasible cases: 73 rise, settle, or overshoot, 10 backlash or steady-state, 1 unclassified, 0 linear-unstable. The other variants are in the same table. The 1D search is a result, not only a crash. No rise time up to 0.4 s makes one gain set per inertia bin pass every training load at all three torques. Best counts: 7/13, 9/17, and 12/23. The loads that never pass are the heavier ones, from about 0.05 kg·m² through 0.5. A torque in the direction of the step needs integral action, and enough of it overshoots the 0.13 reference limit. Inertia-only scheduling cannot cover the load-torque range. No 1D table was built. Replication continuous current is now i_max/3 = 3.333 A (placeholder), rated output torque 7.083 N·m, load torque ±2.125 N·m.
+- Next step: build the 2D schedule on the primary plant. Torque bins 3, then 5, then 7, with 10 inertia bins.
+
 ## 2026-10-30  M3 primary: B2 reference search has no feasible spec
 - Commit: b30edd9 (configs and the runner). The search writes nothing on failure.
 - Config: `configs/plant_sumitomo_final.yaml`, `configs/specs_sumitomo_final.yaml` for the runner, oracle budget A, `configs/baselines.yaml` gain table. The reference search itself still loads `configs/specs.yaml`. That does not change this search: A is 0.57 rad and OS_max is 0.13, both below the cap, and the rise-time limit is 0.4 s in both spec files. Torque grid is {-16.32, 0, +16.32} N·m, 0.3 of the 54.4 N·m rated output. 8 workers.

@@ -133,6 +133,13 @@ def test_load_config_honors_plant_config_env(monkeypatch):
     assert cfg.plant.k_s == 11000.0
 
 
+def test_replication_continuous_current_is_peak_over_three():
+    cfg = load_config(REPO_ROOT / "configs" / "plant_current_torque.yaml")
+    assert cfg.load_torque is not None
+    assert cfg.load_torque.I_rated == pytest.approx(cfg.plant.i_max / 3)
+    assert "PLACEHOLDER" in (REPO_ROOT / "configs" / "plant_current_torque.yaml").read_text()
+
+
 def test_sumitomo_every_physical_parameter_is_flagged_placeholder():
     sections = {"motor", "gearbox", "compliance", "load", "current_loop", "voltage"}
     assert _unflagged_physical_lines(SUMITOMO_YAML, sections) == []

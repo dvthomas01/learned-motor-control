@@ -52,6 +52,7 @@ class GainTableConfig:
     check_reference_loads: int
     check_near_cases: int
     check_near_factor: float
+    n_torque_bins_candidates: tuple[int, ...]  # try in this order; smallest that qualifies, else the last
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,14 @@ def load_gain_table_config(path: str | Path = DEFAULT_BASELINES_PATH) -> GainTab
         raise ValueError(f"gain_table.n_bins_candidates must be distinct positive integers, got {cands!r}")
     if n_bins not in n_bins_candidates:
         raise ValueError(f"gain_table.n_bins ({n_bins}) must be in n_bins_candidates {n_bins_candidates}")
+    torque_cands = _get(raw, "gain_table", "n_torque_bins_candidates")
+    if not isinstance(torque_cands, list) or not torque_cands:
+        raise ValueError("gain_table.n_torque_bins_candidates must be a non-empty list of positive integers")
+    n_torque_bins_candidates = tuple(int(x) for x in torque_cands)
+    if any(c < 1 for c in n_torque_bins_candidates) or len(set(n_torque_bins_candidates)) != len(n_torque_bins_candidates):
+        raise ValueError(
+            f"gain_table.n_torque_bins_candidates must be distinct positive integers, got {torque_cands!r}"
+        )
     ratio = _positive({"rise_search": rs}, "rise_search", "step_ratio")
     if ratio <= 1.0:
         raise ValueError(f"gain_table.rise_search.step_ratio must be > 1, got {ratio}")
@@ -120,6 +129,7 @@ def load_gain_table_config(path: str | Path = DEFAULT_BASELINES_PATH) -> GainTab
         check_reference_loads=counts["reference_loads"],
         check_near_cases=counts["near_cases"],
         check_near_factor=near_factor,
+        n_torque_bins_candidates=n_torque_bins_candidates,
     )
 
 
@@ -299,3 +309,192 @@ def search_reference_rise_time(
     binding = tuple(float(j) for j in loads[~prev])
     return ReferenceSearch(T_r=T_ref, T_s=T_s_of(T_ref), first_pass_T_r=trace[-1].T_r,
                            binding_loads=binding, loads=loads, trace=tuple(trace))
+
+
+@dataclass(frozen=True)
+class ExclusionSearch:
+    """Reference rise time when points the oracle never meets are left out.
+
+    ``excluded`` is aligned with ``loads``. ``T_r`` is seconds. When every
+    point is excluded, ``T_r`` is the loosest on-grid value and ``first_pass_T_r``
+    is NaN. ``margin_clipped`` is true when the extra margin step would have
+    passed ``T_r_limit``.
+    """
+
+    T_r: float
+    T_s: float
+    first_pass_T_r: float
+    loads: np.ndarray
+    trace: tuple[SearchStep, ...]
+    excluded: np.ndarray
+    margin_clipped: bool
+
+
+def torque_fraction_edges(n_bins: int, fraction_max: float) -> np.ndarray:
+    """Uniform bin edges on [-fraction_max, fraction_max]. Shape (n_bins + 1,)."""
+    if n_bins < 1:
+        raise ValueError(f"n_bins must be positive, got {n_bins}")
+    if not np.isfinite(fraction_max) or fraction_max <= 0:
+        raise ValueError(f"fraction_max must be positive and finite, got {fraction_max}")
+    return np.linspace(-float(fraction_max), float(fraction_max), n_bins + 1)
+
+
+def cell_torque_fractions(edges: np.ndarray) -> list[np.ndarray]:
+    """Lower edge, center, and upper edge of each torque bin, as fractions of rated torque."""
+    edges = np.asarray(edges, dtype=float)
+    if edges.ndim != 1 or len(edges) < 2 or np.any(np.diff(edges) <= 0):
+        raise ValueError("torque edges must be strictly increasing")
+    out = []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        out.append(np.array([lo, 0.5 * (lo + hi), hi], dtype=float))
+    return out
+
+
+def choose_torque_bin_count(passed_by_count: dict[int, bool], candidates: tuple[int, ...] = (3, 5, 7)) -> tuple[int, bool]:
+    """Smallest candidate whose cells all qualify. Otherwise the last candidate and False.
+
+    ``passed_by_count[n]`` is true when every cell at that torque-bin count passes
+    all of its oracle-feasible tuning points. A cell with no such points does not
+    fail the count. Declared before the search: candidates are (3, 5, 7).
+    """
+    if not candidates:
+        raise ValueError("candidates must be non-empty")
+    for n in candidates:
+        if n not in passed_by_count:
+            raise KeyError(f"passed_by_count is missing torque-bin count {n}")
+        if passed_by_count[n]:
+            return int(n), True
+    return int(candidates[-1]), False
+
+
+@dataclass(frozen=True)
+class GainSchedule:
+    """Gains indexed by inertia bin and load-torque-fraction bin.
+
+    ``torque_edges`` are fractions of rated output torque, shape (n_t + 1,).
+    ``gains`` is (n_inertia, n_torque, 3). Lookup uses J_L (kg·m²) and tau_hat
+    (N·m, output side). Values outside either edge range use the nearest cell.
+    An interior edge belongs to the higher bin.
+    """
+
+    inertia_edges: np.ndarray
+    torque_edges: np.ndarray
+    gains: np.ndarray
+
+    def __post_init__(self):
+        ie = np.asarray(self.inertia_edges, dtype=float)
+        te = np.asarray(self.torque_edges, dtype=float)
+        g = np.asarray(self.gains, dtype=float)
+        if ie.ndim != 1 or te.ndim != 1 or g.shape != (len(ie) - 1, len(te) - 1, 3):
+            raise ValueError(
+                f"need inertia edges (n+1,), torque edges (m+1,), gains (n, m, 3), got {ie.shape}, {te.shape}, {g.shape}"
+            )
+        if len(ie) < 2 or len(te) < 2 or np.any(np.diff(ie) <= 0) or ie[0] <= 0 or np.any(np.diff(te) <= 0):
+            raise ValueError("inertia edges must be positive and strictly increasing; torque edges must be strictly increasing")
+        object.__setattr__(self, "inertia_edges", ie)
+        object.__setattr__(self, "torque_edges", te)
+        object.__setattr__(self, "gains", g)
+
+    def _index(self, values: np.ndarray, edges: np.ndarray) -> np.ndarray:
+        return np.clip(np.searchsorted(edges, values, side="right") - 1, 0, len(edges) - 2)
+
+    def lookup(self, J_L: np.ndarray, tau_hat: np.ndarray, rated: float) -> np.ndarray:
+        """Gains (batch, 3) from the load estimate and the load-torque estimate.
+
+        ``rated`` is N·m. ``tau_hat / rated`` is the fraction used for the torque bin.
+        """
+        J_L = np.asarray(J_L, dtype=float)
+        tau_hat = np.asarray(tau_hat, dtype=float)
+        if J_L.shape != tau_hat.shape:
+            raise ValueError(f"J_L and tau_hat must have the same shape, got {J_L.shape} and {tau_hat.shape}")
+        if not np.all(np.isfinite(J_L)) or np.any(J_L <= 0):
+            raise ValueError("J_L must be finite and positive")
+        if not np.all(np.isfinite(tau_hat)):
+            raise ValueError("tau_hat must be finite")
+        if not np.isfinite(rated) or rated <= 0:
+            raise ValueError(f"rated output torque must be positive and finite, got {rated}")
+        i = self._index(J_L, self.inertia_edges)
+        j = self._index(tau_hat / float(rated), self.torque_edges)
+        return self.gains[i, j]
+
+    def save(self, path: str | Path, meta: dict | None = None) -> None:
+        Path(path).write_text(yaml.safe_dump({
+            **(meta or {}),
+            "inertia_edges": self.inertia_edges.tolist(),
+            "torque_edges": self.torque_edges.tolist(),
+            "gains": self.gains.tolist(),
+        }, sort_keys=False))
+
+    @classmethod
+    def load(cls, path: str | Path) -> "GainSchedule":
+        raw = yaml.safe_load(Path(path).read_text())
+        return cls(
+            inertia_edges=np.array(raw["inertia_edges"]),
+            torque_edges=np.array(raw["torque_edges"]),
+            gains=np.array(raw["gains"]),
+        )
+
+
+def search_reference_excluding(
+    feasible: FeasibilityFn,
+    loads: np.ndarray,
+    T_r_start: float,
+    T_s_center: float,
+    settle_ratio: float,
+    step_ratio: float,
+    extra_steps: int,
+    T_r_limit: float,
+) -> ExclusionSearch:
+    """Rise-time search that drops points the oracle never meets.
+
+    Same grid as ``search_reference_rise_time``. A point counts only if it
+    passes on some on-grid spec at or below ``T_r_limit``. The reference is
+    the first such spec where every counted point has passed, plus
+    ``extra_steps``, clipped to the last on-grid value when the margin step
+    would pass the limit. Points that never pass are ``excluded``. When every
+    point is excluded, the reference is the loosest on-grid spec.
+    """
+    loads = np.asarray(loads, dtype=float)
+    T_s_of = lambda T_r: max(T_s_center, settle_ratio * T_r)
+    trace: list[SearchStep] = []
+    ever = np.zeros(len(loads), dtype=bool)
+    k = 0
+    while True:
+        T_r = T_r_start * step_ratio**k
+        if T_r > T_r_limit * (1 + 1e-12):
+            break
+        passed = np.asarray(feasible(T_r, T_s_of(T_r), loads), dtype=bool)
+        if passed.shape != loads.shape:
+            raise ValueError(f"feasible() must return shape {loads.shape}, got {passed.shape}")
+        trace.append(SearchStep(T_r=T_r, T_s=T_s_of(T_r), passed=passed))
+        ever |= passed
+        if passed.all():
+            break
+        k += 1
+    if not trace:
+        raise RuntimeError(f"no rise-time step at or below the limit {T_r_limit} s")
+    excluded = ~ever
+    if bool(excluded.all()):
+        last = trace[-1]
+        return ExclusionSearch(
+            T_r=last.T_r, T_s=last.T_s, first_pass_T_r=float("nan"), loads=loads,
+            trace=tuple(trace), excluded=excluded, margin_clipped=False,
+        )
+    cumulative = np.zeros(len(loads), dtype=bool)
+    first_i = None
+    for i, step in enumerate(trace):
+        cumulative |= step.passed
+        if np.all(cumulative[~excluded]):
+            first_i = i
+            break
+    if first_i is None:
+        raise RuntimeError("counted points never pass together")
+    T_ref = T_r_start * step_ratio ** (first_i + extra_steps)
+    clipped = False
+    if T_ref > T_r_limit * (1 + 1e-12):
+        T_ref = trace[-1].T_r
+        clipped = True
+    return ExclusionSearch(
+        T_r=float(T_ref), T_s=T_s_of(float(T_ref)), first_pass_T_r=trace[first_i].T_r,
+        loads=loads, trace=tuple(trace), excluded=excluded, margin_clipped=clipped,
+    )

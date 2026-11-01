@@ -15,8 +15,9 @@ motor:
   K_t: 0.05          # N·m/A, torque constant. PLACEHOLDER
   b_m: 1.0e-5        # N·m·s/rad, viscous friction, motor side. PLACEHOLDER
   i_max: 10.0        # A, current limit. PLACEHOLDER
-  I_rated: 2.69      # A, continuous current. PLACEHOLDER: (2.50/9.30)*i_max,
-                     # the Sumitomo rated-to-peak ratio. Not a datasheet value.
+  I_rated: 3.3333333333333335  # A, continuous current. PLACEHOLDER: i_max / 3.
+                                # plant.yaml has no continuous rating. Peak-to-continuous
+                                # ratios around 3 are typical for servo drives.
 
 gearbox:
   N: 50.0            # motor turns per output turn. PLACEHOLDER

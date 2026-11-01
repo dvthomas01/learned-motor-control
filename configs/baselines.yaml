@@ -43,6 +43,12 @@ gain_table:
   # no gains that pass specs and linear stability at lo/center/hi, try the next
   # count. Use the smallest that works; if none do, keep 10 and report failures.
   n_bins_candidates: [5, 7, 10]
+  # Declared 2026-11-01 before any 2D search, not tuned on test data.
+  # With load torque on, inertia bins stay at n_bins and torque bins are uniform
+  # on [-fraction_max, fraction_max]. Try these counts. Use the smallest where
+  # every cell passes all of its oracle-feasible tuning points. If none do, use
+  # the last count and report the failing cells.
+  n_torque_bins_candidates: [3, 5, 7]
   # Center of the spec ranges (Dami 2026-10-26). PLACEHOLDER: follows specs.yaml ranges.
   # The center T_r_max is infeasible at the heaviest bin, so the reference T_r_max
   # comes from rise_search below; T_s_max = max(center T_s_max, settle_to_rise_ratio * T_r_max).
