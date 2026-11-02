@@ -70,9 +70,8 @@ def _cell_oracle(args):
     ocfg = load_oracle_config()
     g = load_gain_table_config()
     specs = Specs(
-        T_r_max=np.full(len(J_L), T_r), T_s_max=np.full(len(J_L), T_s),
-        OS_max=np.full(len(J_L), g.OS_max), A=np.full(len(J_L), g.A),
-        e_ss_max=np.full(len(J_L), spec_cfg.e_ss_fraction * g.A),
+        T_r_max=np.array([T_r]), T_s_max=np.array([T_s]), OS_max=np.array([g.OS_max]),
+        A=np.array([g.A]), e_ss_max=np.array([spec_cfg.e_ss_fraction * g.A]),
     )
     res = tune(
         specs, np.asarray(J_L, dtype=float), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget,
@@ -159,6 +158,13 @@ def _run_count(n_torque, cfg, split, g, spec_cfg, specs_path, rated, fraction_ma
         feasible, ids, g.T_r_start, g.T_s_center, spec_cfg.settle_to_rise_ratio,
         g.step_ratio, g.extra_steps, spec_cfg.ranges.T_r_max_hi,
     )
+    prefix = out_dir / f"torque_bins_{n_torque}"
+    prefix.mkdir(parents=True, exist_ok=True)
+    if rows:
+        with (prefix / "reference_search.csv").open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
     excluded_keys = {unique[i] for i in np.flatnonzero(search.excluded)}
     cell_jobs = []
     for c_i, cell in enumerate(cells):
@@ -188,13 +194,6 @@ def _run_count(n_torque, cfg, split, g, spec_cfg, specs_path, rated, fraction_ma
         if not result["best_effort"] and not result["passed"]:
             failing.append({"inertia_bin": cell["i"], "torque_bin": cell["j"], "objective": result["objective"]})
     all_pass = len(failing) == 0
-    prefix = out_dir / f"torque_bins_{n_torque}"
-    prefix.mkdir(parents=True, exist_ok=True)
-    if rows:
-        with (prefix / "reference_search.csv").open("w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0]))
-            w.writeheader()
-            w.writerows(rows)
     excluded_rows = [
         {"J_L": J, "tau_ext": tau, "fraction": tau / rated}
         for i, (J, tau) in enumerate(unique) if search.excluded[i]
