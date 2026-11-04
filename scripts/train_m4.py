@@ -15,6 +15,7 @@ from gaingen.config import load_config
 from gaingen.controller import gains_from_normalized
 from gaingen.diagnostics import failure_fractions, should_stop_seed
 from gaingen.env import normalize_context, score_gains
+from gaingen.reporting import b2_envelope_mask, load_b2_envelope, subset_success
 from gaingen.rewards import VARIANTS, load_reward_config
 from gaingen.runmeta import git_commit
 from gaingen.specs import Specs, load_spec_config
@@ -41,21 +42,22 @@ def load_validation(cfg, spec_cfg):
         raise RuntimeError(f"validation tags {len(rows)} != split {n}")
     specs = Specs(**{k: np.asarray(data[k]) for k in ("T_r_max", "T_s_max", "OS_max", "A", "e_ss_max")})
     J_L = np.asarray(data["J_L"])
-    obs = normalize_context(specs, J_L, spec_cfg, cfg)
+    tau = np.asarray(data["tau_ext"], dtype=float) if "tau_ext" in data.files else None
+    obs = normalize_context(specs, J_L, spec_cfg, cfg, tau_ext_hat=tau)
     feasible = np.array([str(r["passed"]) == "True" for r in rows])
     if not np.any(feasible):
         raise RuntimeError("validation split has no oracle-feasible cases")
-    return specs, J_L, obs, feasible
+    return specs, J_L, obs, feasible, tau
 
 
-def evaluate_policy(model, cfg, rcfg, specs, J_L, obs):
+def evaluate_policy(model, cfg, rcfg, specs, J_L, obs, tau_ext=None):
     actions, _ = model.policy.predict(obs, deterministic=True)
     gains = gains_from_normalized(np.asarray(actions, dtype=np.float64), cfg.gain_ranges)
-    m, _, stable, _, _, passed, _ = score_gains(cfg, rcfg, specs, J_L, gains)
+    m, _, stable, _, _, passed, _ = score_gains(cfg, rcfg, specs, J_L, gains, tau_ext=tau_ext)
     return np.asarray(passed, dtype=bool), m, np.asarray(stable, dtype=bool)
 
 
-def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_dir, commit, min_t, patience):
+def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_dir, commit, min_t, patience, tau_ext=None, envelope=None):
     from stable_baselines3.common.callbacks import BaseCallback
 
     class ValidationCallback(BaseCallback):
@@ -67,13 +69,16 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
             self._last_eval_t = None
             self.best_feasible = -1.0
             self.best_all = float("nan")
+            self.best_envelope = float("nan")
+            self.best_n_envelope = 0
             self.last_high_t = 0
             self.eval_path = out_dir / "eval.csv"
             self.best_path = out_dir / "best"
             self.eval_path.write_text(
                 f"# commit {commit}\n"
                 "timestep,success_all,success_feasible,n_pass_all,n_pass_feasible,"
-                "n,n_feasible,unstable,diverged,unsettled,"
+                "n,n_feasible,success_envelope,n_pass_envelope,n_envelope,"
+                "unstable,diverged,unsettled,"
                 "fail_rise,fail_settle,fail_overshoot,fail_ess\n"
             )
 
@@ -96,12 +101,13 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
             if self._last_eval_t == int(t):
                 return
             self._last_eval_t = int(t)
-            passed, m, stable = evaluate_policy(self.model, cfg, rcfg, specs, J_L, obs)
+            passed, m, stable = evaluate_policy(self.model, cfg, rcfg, specs, J_L, obs, tau_ext)
             n_all = int(passed.sum())
             n_feas = int(passed[feasible].sum())
             success_all = n_all / len(passed)
             success_feasible = n_feas / int(feasible.sum())
             fr = failure_fractions(m, specs, stable)
+            env = subset_success(passed, envelope)
             row = {
                 "timestep": int(t),
                 "success_all": success_all,
@@ -110,6 +116,9 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
                 "n_pass_feasible": n_feas,
                 "n": len(passed),
                 "n_feasible": int(feasible.sum()),
+                "success_envelope": env["rate"],
+                "n_pass_envelope": env["n_pass"],
+                "n_envelope": env["n"],
                 **fr,
             }
             with self.eval_path.open("a", newline="") as fh:
@@ -119,6 +128,8 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
             if success_feasible > self.best_feasible:
                 self.best_feasible = success_feasible
                 self.best_all = success_all
+                self.best_envelope = env["rate"]
+                self.best_n_envelope = env["n"]
                 self.last_high_t = int(t)
                 self.model.save(str(self.best_path))
             print(
@@ -130,7 +141,7 @@ def _make_validation_callback(every, cfg, rcfg, specs, J_L, obs, feasible, out_d
     return ValidationCallback()
 
 
-def train_one(train_cfg, variant: str, seed: int, cfg, spec_cfg, specs, J_L, obs, feasible, commit: str):
+def train_one(train_cfg, variant: str, seed: int, cfg, spec_cfg, specs, J_L, obs, feasible, commit: str, tau_ext=None):
     from dataclasses import replace
 
     from gaingen.env import DEFAULT_REWARDS_PATH
@@ -150,11 +161,17 @@ def train_one(train_cfg, variant: str, seed: int, cfg, spec_cfg, specs, J_L, obs
         train_cfg, cfg,
         reward_variant=spec_variant if train_cfg.get("reward", "spec") == "spec" else None,
         seed=seed,
+        spec_cfg=spec_cfg,
+    )
+    envelope = b2_envelope_mask(
+        specs.T_r_max, specs.T_s_max, specs.OS_max, load_b2_envelope(),
     )
     cb = _make_validation_callback(
         int(train_cfg["eval_every"]), cfg, rcfg, specs, J_L, obs, feasible, out_dir, commit,
         min_t=int(train_cfg.get("min_timesteps", 0)),
         patience=int(train_cfg.get("early_stop_patience", 10**18)),
+        tau_ext=tau_ext,
+        envelope=envelope,
     )
     t0 = time.perf_counter()
     model.learn(
@@ -170,6 +187,8 @@ def train_one(train_cfg, variant: str, seed: int, cfg, spec_cfg, specs, J_L, obs
         "commit": commit, "variant": variant, "seed": seed,
         "best_success_all": cb.best_all,
         "best_success_feasible": cb.best_feasible,
+        "best_success_envelope": cb.best_envelope,
+        "n_envelope": cb.best_n_envelope,
         "seconds": elapsed, "timesteps": int(model.num_timesteps),
     }
     (out_dir / "summary.yaml").write_text(yaml.safe_dump(summary, sort_keys=False))
@@ -219,14 +238,15 @@ def main() -> None:
     ap.add_argument("--allow-dirty", action="store_true")
     ap.add_argument("--variants", nargs="*", default=None)
     ap.add_argument("--seeds", nargs="*", type=int, default=None)
+    ap.add_argument("--specs", type=Path, default=ROOT / "configs" / "specs.yaml")
     args = ap.parse_args()
     commit = git_commit(allow_dirty=args.allow_dirty, cwd=ROOT)
     train_cfg = load_train_config(args.config)
     variants = args.variants or list(train_cfg["variants"])
     seeds = args.seeds or list(train_cfg["seeds"])
     cfg = load_config()
-    spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
-    specs, J_L, obs, feasible = load_validation(cfg, spec_cfg)
+    spec_cfg = load_spec_config(args.specs, cfg)
+    specs, J_L, obs, feasible, tau = load_validation(cfg, spec_cfg)
     print(f"commit {commit}; validation {feasible.sum()}/{len(feasible)} oracle-feasible", flush=True)
     summaries = []
     t0 = time.perf_counter()
@@ -244,18 +264,23 @@ def main() -> None:
                 import shutil
                 shutil.rmtree(seed_dir)
             summaries.append(
-                train_one(train_cfg, variant, seed, cfg, spec_cfg, specs, J_L, obs, feasible, commit))
+                train_one(train_cfg, variant, seed, cfg, spec_cfg, specs, J_L, obs, feasible, commit, tau))
     fig = plot_curves(train_cfg, commit)
     elapsed = time.perf_counter() - t0
     by_var = {}
     for variant in variants:
-        feas = [s["best_success_feasible"] for s in summaries if s["variant"] == variant]
-        alls = [s["best_success_all"] for s in summaries if s["variant"] == variant]
+        rows = [s for s in summaries if s["variant"] == variant]
+        feas = [s["best_success_feasible"] for s in rows]
+        alls = [s["best_success_all"] for s in rows]
+        env = [s.get("best_success_envelope", float("nan")) for s in rows]
         by_var[variant] = {
             "best_success_feasible": feas,
             "median_feasible": float(np.median(feas)),
             "best_success_all": alls,
             "median_all": float(np.median(alls)),
+            "best_success_envelope": env,
+            "median_envelope": float(np.nanmedian(env)),
+            "n_envelope": int(rows[0].get("n_envelope", 0)) if rows else 0,
         }
     winner = max(by_var, key=lambda v: by_var[v]["median_feasible"])
     out = {

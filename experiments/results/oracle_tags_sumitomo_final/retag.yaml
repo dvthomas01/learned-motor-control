@@ -1,0 +1,87 @@
+phase: retag
+commit: cb56bc3
+splits:
+  validation:
+    n: 1000
+    feasible: 626
+    rate: 0.626
+    seconds: 1643.6785861250246
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  test_id:
+    n: 1000
+    feasible: 601
+    rate: 0.601
+    seconds: 1750.2745837919647
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  heldout_interior:
+    n: 1000
+    feasible: 655
+    rate: 0.655
+    seconds: 1400.3851884999895
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  extrapolation_lo:
+    n: 500
+    feasible: 442
+    rate: 0.884
+    seconds: 176.22982874995796
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  extrapolation_hi:
+    n: 500
+    feasible: 150
+    rate: 0.3
+    seconds: 1796.1071767079993
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  heldout_specs:
+    n: 1000
+    feasible: 506
+    rate: 0.506
+    seconds: 2064.331044334045
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6

@@ -1,0 +1,8 @@
+commit: cb56bc3
+variant: pass_fail
+seed: 4
+total_timesteps: 3000000
+n_envs: 64
+n_steps: 8
+reward: spec
+hand_shaped: null

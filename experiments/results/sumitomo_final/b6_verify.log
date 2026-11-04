@@ -1,0 +1,18 @@
+ideal            feasible 30/626 (0.048)  envelope 0/18
+compliance       feasible 2/626 (0.003)  envelope 0/18
+friction         feasible 31/626 (0.050)  envelope 0/18
+backlash         feasible 30/626 (0.048)  envelope 0/18
+lag              feasible 31/626 (0.050)  envelope 0/18
+voltage_limit    feasible 23/626 (0.037)  envelope 0/18
+saturation       feasible 65/626 (0.104)  envelope 0/18
+load_torque      feasible 36/626 (0.058)  envelope 0/18
+alpha 4 margin 1.5 c 1  feasible 26/626 (0.042)  envelope 0/18  clip 0.314
+alpha 4 margin 1.5 c 0.5  feasible 33/626 (0.053)  envelope 0/18  clip 0.285
+alpha 4 margin 1.5 c 0.25  feasible 59/626 (0.094)  envelope 3/18  clip 0.273
+alpha 4 margin 2 c 1  feasible 25/626 (0.040)  envelope 0/18  clip 0.411
+alpha 4 margin 2 c 0.5  feasible 47/626 (0.075)  envelope 0/18  clip 0.391
+alpha 4 margin 2 c 0.25  feasible 69/626 (0.110)  envelope 5/18  clip 0.381
+alpha 4 margin 3 c 1  feasible 30/626 (0.048)  envelope 1/18  clip 0.551
+alpha 4 margin 3 c 0.5  feasible 45/626 (0.072)  envelope 1/18  clip 0.517
+alpha 4 margin 3 c 0.25  feasible 68/626 (0.109)  envelope 4/18  clip 0.506
+adopted extension: alpha 4 margin 2 c 0.25

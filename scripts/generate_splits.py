@@ -19,9 +19,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_SPLITS_DIR)
+    ap.add_argument("--specs", type=Path, default=ROOT / "configs" / "specs.yaml")
     args = ap.parse_args()
     cfg = load_config()
-    spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
+    spec_cfg = load_spec_config(args.specs, cfg)
     split = load_split_config()
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
     data = write_splits(args.out_dir, cfg, spec_cfg, split)

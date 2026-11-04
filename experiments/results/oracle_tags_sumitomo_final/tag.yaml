@@ -1,0 +1,57 @@
+phase: tag
+commit: cb56bc3
+splits:
+  validation:
+    n: 1000
+    feasible: 569
+    rate: 0.569
+    seconds: 505.3250963340106
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  test_id:
+    n: 1000
+    feasible: 548
+    rate: 0.548
+    seconds: 488.41159841697663
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  heldout_interior:
+    n: 1000
+    feasible: 580
+    rate: 0.58
+    seconds: 508.2055799170048
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  extrapolation_lo:
+    n: 500
+    feasible: 422
+    rate: 0.844
+    seconds: 255.217177582992
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  extrapolation_hi:
+    n: 500
+    feasible: 127
+    rate: 0.254
+    seconds: 252.86558712497936
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  heldout_specs:
+    n: 1000
+    feasible: 497
+    rate: 0.497
+    seconds: 533.7721240000101
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3

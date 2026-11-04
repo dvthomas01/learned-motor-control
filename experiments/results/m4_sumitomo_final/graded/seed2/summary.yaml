@@ -1,0 +1,9 @@
+commit: cb56bc3
+variant: graded
+seed: 2
+best_success_all: 0.573
+best_success_feasible: 0.9153354632587859
+best_success_envelope: 0.8333333333333334
+n_envelope: 18
+seconds: 1625.34912025003
+timesteps: 3000320

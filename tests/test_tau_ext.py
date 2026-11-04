@@ -377,18 +377,21 @@ def test_tagging_protocol_budgets_and_warm_starts(cfg):
     assert mod.LARGE_POPSIZE == 32
     assert mod.LARGE_MAX_GENERATIONS == 100
     assert mod.LARGE_RESTARTS == 5
-    assert mod.WARM_STARTS == ("B1", "B2", "rule_action")
+    assert mod.WARM_STARTS == ("B1", "B2", "rule_action", "B6")
 
     spec_cfg = load_spec_config(REPO_ROOT / "configs" / "specs.yaml", cfg)
     a_zn = np.array([0.2, -0.3, 0.1])
     a_b2 = np.array([-0.4, 0.5, 0.0])
+    a_b6 = np.array([0.1, 0.2, -0.2])
     zn = gains_from_normalized(a_zn[None], cfg.gain_ranges)[0]
     b2 = gains_from_normalized(a_b2[None], cfg.gain_ranges)[0]
+    b6 = gains_from_normalized(a_b6[None], cfg.gain_ranges)[0]
     J_L, T_r = 0.05, 0.2
-    starts = mod.warm_start_actions(cfg, spec_cfg, J_L, T_r, zn, b2)
-    assert starts.shape == (3, 3)
+    starts = mod.warm_start_actions(cfg, spec_cfg, J_L, T_r, zn, b2, b6)
+    assert starts.shape == (4, 3)
     np.testing.assert_allclose(starts[0], np.clip(normalized_from_gains(zn[None], cfg.gain_ranges)[0], -X0_LIMIT, X0_LIMIT))
     np.testing.assert_allclose(starts[1], np.clip(normalized_from_gains(b2[None], cfg.gain_ranges)[0], -X0_LIMIT, X0_LIMIT))
+    np.testing.assert_allclose(starts[3], np.clip(normalized_from_gains(b6[None], cfg.gain_ranges)[0], -X0_LIMIT, X0_LIMIT))
     bw = float(np.clip(spec_cfg.rise_coeff / T_r, cfg.gain_rule.bandwidth_min, cfg.gain_rule.bandwidth_max))
     np.testing.assert_allclose(starts[2], rule_action(cfg, J_L, bw))
 
@@ -414,3 +417,264 @@ def test_tagging_protocol_does_not_read_a_learned_checkpoint():
     sig = __import__("inspect").signature(_protocol().warm_start_actions)
     for banned in ("checkpoint", "policy", "model"):
         assert banned not in sig.parameters
+
+
+def test_protocol_indexes_a_2d_schedule_by_inertia_and_torque(tmp_path):
+    from gaingen.baselines.gain_table import GainSchedule
+
+    mod = _protocol()
+    sched = GainSchedule(
+        inertia_edges=np.array([0.005, 0.5]),
+        torque_edges=np.array([-0.3, 0.0, 0.3]),
+        gains=np.array([[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]]),
+    )
+    path = tmp_path / "schedule.yaml"
+    sched.save(path)
+    loaded = mod._table(path)
+    neg = mod.b2_case_gains(loaded, 0.01, tau=-1.0, rated=10.0)
+    pos = mod.b2_case_gains(loaded, 0.01, tau=1.0, rated=10.0)
+    np.testing.assert_allclose(neg, [1.0, 2.0, 3.0])
+    np.testing.assert_allclose(pos, [4.0, 5.0, 6.0])
+
+    one_d = tmp_path / "table.yaml"
+    one_d.write_text(
+        "bins:\n"
+        "- {J_L_lo: 0.005, J_L_hi: 0.5, gains: [7.0, 8.0, 9.0]}\n"
+    )
+    loaded_1d = mod._table(one_d)
+    np.testing.assert_allclose(mod.b2_case_gains(loaded_1d, 0.01, tau=None, rated=10.0), [7.0, 8.0, 9.0])
+
+
+def _train_m4():
+    path = REPO_ROOT / "scripts" / "train_m4.py"
+    name = "train_m4"
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _make_b5_labels():
+    path = REPO_ROOT / "scripts" / "make_b5_labels.py"
+    name = "make_b5_labels"
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _train_b3():
+    path = REPO_ROOT / "scripts" / "train_b3.py"
+    name = "train_b3_under_test"
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_b3_forwards_validation_torque_and_specs(tmp_path, monkeypatch):
+    tau = np.array([0.4, -0.2])
+    captured = {}
+
+    def fake_train_one(*args, **kwargs):
+        captured["tau"] = args[10] if len(args) > 10 else kwargs.get("tau_ext")
+        return {
+            "best_success_feasible": 0.1,
+            "best_success_all": 0.05,
+            "best_success_envelope": 0.0,
+            "timesteps": 1000,
+        }
+
+    mod = _train_b3()
+    monkeypatch.setattr(mod.train_m4, "train_one", fake_train_one)
+    monkeypatch.setattr(
+        mod.train_m4, "load_validation",
+        lambda cfg, spec_cfg: (None, None, None, np.array([True]), tau),
+    )
+    monkeypatch.setattr(mod, "git_commit", lambda **kwargs: "abc")
+    cfg_path = tmp_path / "b3.yaml"
+    cfg_path.write_text(
+        "tune_out_dir: " + str(tmp_path / "tune") + "\n"
+        "out_dir: " + str(tmp_path / "full") + "\n"
+        "tune_timesteps: 1000\n"
+        "seeds: [0]\n"
+        "weight_grid:\n"
+        "  - {name: default, w_iae: 1.0, w_os: 1.0, w_ts: 1.0}\n"
+    )
+    monkeypatch.setattr(sys, "argv", [
+        "train_b3.py", "--config", str(cfg_path),
+        "--specs", str(REPO_ROOT / "configs" / "specs_sumitomo_final.yaml"),
+        "--allow-dirty", "--tune-only",
+    ])
+    mod.main()
+    np.testing.assert_allclose(captured["tau"], tau)
+
+
+def test_m4_validation_context_includes_the_split_torque(tmp_path, monkeypatch, cfg):
+    on = _with_torque(cfg)
+    spec_cfg = load_spec_config(REPO_ROOT / "configs" / "specs.yaml", cfg)
+    tau = np.array([0.4, -0.2])
+    np.savez(
+        tmp_path / "validation.npz",
+        T_r_max=np.array([0.2, 0.3]), T_s_max=np.array([0.5, 0.7]),
+        OS_max=np.array([0.1, 0.2]), A=np.array([0.5, 0.6]),
+        e_ss_max=np.array([0.005, 0.006]), J_L=np.array([0.02, 0.1]),
+        tau_ext=tau,
+    )
+    (tmp_path / "validation.csv").write_text("case,passed\n0,True\n1,False\n")
+    monkeypatch.setenv("GAINGEN_SPLITS_DIR", str(tmp_path))
+    monkeypatch.setenv("GAINGEN_ORACLE_TAGS_DIR", str(tmp_path))
+    specs, J_L, obs, feasible, got = _train_m4().load_validation(on, spec_cfg)
+    assert obs.shape == (2, 6)
+    assert feasible.tolist() == [True, False]
+    np.testing.assert_allclose(J_L, [0.02, 0.1])
+    np.testing.assert_allclose(got, tau)
+    tau_max = FRACTION_MAX * (cfg.plant.K_t * I_RATED * cfg.plant.N * cfg.plant.eta)
+    np.testing.assert_allclose(obs[:, 5], tau / tau_max, atol=1e-6)
+    assert specs.A.shape == (2,)
+
+
+def test_m4_eval_scores_the_held_load(cfg):
+    on = _with_torque(cfg)
+    spec_cfg = load_spec_config(REPO_ROOT / "configs" / "specs.yaml", cfg)
+    rcfg = load_reward_config(REPO_ROOT / "configs" / "rewards.yaml", spec_cfg)
+    specs = _one_spec()
+    J_L = np.array([0.05])
+    tau = np.array([1.5])
+    obs = normalize_context(specs, J_L, spec_cfg, on, tau_ext_hat=tau)
+    gains = gains_from_normalized(np.zeros((1, 3)), on.gain_ranges)
+
+    class _Fake:
+        class policy:
+            @staticmethod
+            def predict(obs, deterministic=True):
+                return np.zeros((obs.shape[0], 3)), None
+
+    _, m, _ = _train_m4().evaluate_policy(_Fake(), on, rcfg, specs, J_L, obs, tau)
+    m_ref, *_ = score_gains(on, rcfg, specs, J_L, gains, tau_ext=tau)
+    m_zero, *_ = score_gains(on, rcfg, specs, J_L, gains, tau_ext=None)
+    np.testing.assert_allclose(m.e_ss, m_ref.e_ss)
+    assert not np.allclose(m.e_ss, m_zero.e_ss)
+
+
+def test_make_ppo_trains_on_the_supplied_spec(monkeypatch):
+    import yaml
+    from gaingen.config import load_config
+    from gaingen.train import make_ppo
+
+    plant = load_config(REPO_ROOT / "configs" / "plant_sumitomo_final.yaml")
+    spec = load_spec_config(REPO_ROOT / "configs" / "specs_sumitomo_final.yaml", plant)
+    captured = {}
+
+    class _FakePPO:
+        def __init__(self, policy, env, **kwargs):
+            captured["A_hi"] = env.inner.spec_cfg.ranges.A_hi
+
+    monkeypatch.setattr("stable_baselines3.PPO", _FakePPO)
+    train = yaml.safe_load((REPO_ROOT / "configs" / "train_m4_3m.yaml").read_text())
+    train["n_envs"] = 2
+    make_ppo(train, plant, spec_cfg=spec, seed=0)
+    assert captured["A_hi"] == pytest.approx(np.pi)
+
+
+def test_b5_label_jobs_use_capped_specs_and_training_torque(monkeypatch):
+    monkeypatch.setenv("GAINGEN_PLANT_CONFIG", str(REPO_ROOT / "configs" / "plant_sumitomo_final.yaml"))
+    from gaingen.config import load_config, rated_output_torque
+    from gaingen.splits import in_heldout_loads, in_heldout_spec_box, load_split_config
+
+    mod = _make_b5_labels()
+    specs_path = REPO_ROOT / "configs" / "specs_sumitomo_final.yaml"
+    rows = mod.jobs(40, 201, specs_path)
+    cfg = load_config()
+    split = load_split_config()
+    tau_limit = cfg.load_torque.fraction_max * rated_output_torque(cfg)
+    J = np.array([row[2] for row in rows])
+    T_r = np.array([row[1]["T_r_max"] for row in rows])
+    OS = np.array([row[1]["OS_max"] for row in rows])
+    A = np.array([row[1]["A"] for row in rows])
+    tau = np.array([row[4] for row in rows])
+    assert all(len(row) == 6 for row in rows)
+    assert all(row[5] == str(specs_path) for row in rows)
+    assert A.max() <= np.pi + 1e-9
+    assert not np.any(in_heldout_loads(J, split))
+    assert not np.any(in_heldout_spec_box(T_r, OS, split))
+    assert np.all(np.abs(tau) <= tau_limit + 1e-9)
+    assert np.any(tau > 0.0) and np.any(tau < 0.0)
+
+
+def _train_b5():
+    path = REPO_ROOT / "scripts" / "train_b5.py"
+    name = "train_b5_under_test"
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_b5_carries_torque_into_labels_validation_and_scoring(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAINGEN_PLANT_CONFIG", str(REPO_ROOT / "configs" / "plant_sumitomo_final.yaml"))
+    monkeypatch.setenv("GAINGEN_SPLITS_DIR", str(REPO_ROOT / "experiments" / "splits" / "sumitomo_final"))
+    monkeypatch.setenv(
+        "GAINGEN_ORACLE_TAGS_DIR",
+        str(REPO_ROOT / "experiments" / "results" / "oracle_tags_sumitomo_final"),
+    )
+    from gaingen.config import load_config, rated_output_torque
+
+    cfg = load_config()
+    spec_cfg = load_spec_config(REPO_ROOT / "configs" / "specs_sumitomo_final.yaml", cfg)
+    mod = _train_b5()
+    specs, J_L, obs, feasible, tau = mod.load_validation(cfg, spec_cfg)
+    assert obs.shape == (1000, 6)
+    assert int(feasible.sum()) == 626
+    tau_max = cfg.load_torque.fraction_max * rated_output_torque(cfg)
+    np.testing.assert_allclose(obs[:, 5], tau / tau_max, atol=1e-6)
+
+    import csv
+
+    path = tmp_path / "labels.csv"
+    fields = ["T_r_max", "T_s_max", "OS_max", "A", "e_ss_max", "J_L", "tau_ext", "a_K_p", "a_K_i", "a_K_d"]
+    row = {k: "0.2" for k in fields}
+    row["tau_ext"] = "3.0"
+    row["a_K_p"], row["a_K_i"], row["a_K_d"] = "0.1", "-0.2", "0.3"
+    with path.open("w", newline="") as fh:
+        fh.write("# commit test\n")
+        writer = csv.DictWriter(fh, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow(row)
+    label_obs, actions, _ = mod.load_labels(path, spec_cfg, cfg)
+    assert label_obs.shape == (1, 6)
+    np.testing.assert_allclose(label_obs[0, 5], 3.0 / tau_max, atol=1e-6)
+    np.testing.assert_allclose(actions[0], [0.1, -0.2, 0.3])
+
+    seen = {}
+
+    def fake_score(*args, **kwargs):
+        seen["tau"] = kwargs.get("tau_ext")
+        return (None, None, None, None, None, np.array([True, False]), None)
+
+    monkeypatch.setattr(mod, "score_gains", fake_score)
+    monkeypatch.setattr(mod, "predict_actions", lambda model, obs: np.zeros((len(obs), 3)))
+    two = np.array([True, False])
+    mod.evaluate(None, cfg, None, specs, J_L[:2], obs[:2], two, tau_ext=tau[:2])
+    np.testing.assert_allclose(seen["tau"], tau[:2])
+
+    monkeypatch.setattr(mod, "evaluate", lambda *a, **k: (0.5, 0.4, 0.25))
+    b5 = {
+        "net_arch": [8, 8],
+        "epochs": 1,
+        "batch_size": 2,
+        "learning_rate": 1e-3,
+        "eval_every_epochs": 1,
+    }
+    summary = mod.train_one(
+        np.zeros((4, 6), np.float32),
+        np.zeros((4, 3), np.float32),
+        (specs, J_L, obs[:4], feasible[:4], tau[:4]),
+        cfg, None, b5, 0, tmp_path / "run", 4, "test",
+    )
+    assert summary["best_success_feasible"] == 0.4
+    assert summary["best_success_envelope"] == 0.25

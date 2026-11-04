@@ -65,3 +65,27 @@ gain_table:
   rise_search:
     step_ratio: 1.05   # T_r_max multiplied by this per step
     extra_steps: 1     # steps looser than the first all-pass T_r_max, for margin
+  # Validation and test reports score every method on specs at least this loose.
+  # Declared 2026-11-03. T_s_max is the search center, 0.40 s, not the tuned reference.
+  envelope:
+    T_r_max: 0.370     # s
+    T_s_max: 0.40      # s
+    OS_max: 0.13
+
+# B6 pole placement. Declared 2026-11-03 before any score and before any test evaluation.
+# Rigid-body model. Viscous friction is ignored. The constant load torque is not an input:
+# it does not move the linear poles. Tuning grid is alphas x margins, scored on
+# oracle-feasible validation success. Ties keep the earliest setting, alpha then margin.
+pole_placement:
+  rise_coeff: 1.8        # t_r ≈ rise_coeff / omega
+  settle_nepers: 4.0     # 2% settling: zeta * omega * T_s ≈ 4
+  alphas: [2, 4, 8]
+  margins: [1.0, 1.2, 1.5]
+
+# Second B6 round, declared before it was scored. alpha stays 4.
+# zeta is computed from c * OS_max. The better of this round and the first
+# grid is the reported setting.
+pole_placement_extension:
+  alpha: 4.0
+  margins: [1.5, 2.0, 3.0]
+  os_factors: [1.0, 0.5, 0.25]

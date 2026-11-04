@@ -1,0 +1,46 @@
+commit: cb56bc3
+sample_seed: 201
+n_infeasible: 374
+n_sample: 100
+n_flip: 0
+flip_rate: 0.0
+expanded: false
+n_flip_rest: 0
+seconds: 1660.0700942500262
+budget:
+  popsize: 64
+  max_generations: 200
+  restarts: 8
+  warm_starts:
+  - B1
+  - B2
+  - rule_action
+  - B6
+  b6:
+    alpha: 4.0
+    margin: 2.0
+    os_factor: 0.25
+methods_on_infeasible_tags:
+  B1:
+    n_pass: 0
+    cases: []
+  B2:
+    n_pass: 0
+    cases: []
+  B6:
+    n_pass: 0
+    cases: []
+  learned_passes:
+    pass_fail_seed0: 1
+    pass_fail_seed1: 0
+    pass_fail_seed2: 1
+    pass_fail_seed3: 0
+    pass_fail_seed4: 0
+    graded_seed0: 0
+    graded_seed1: 0
+    graded_seed2: 0
+    graded_seed3: 0
+    graded_seed4: 0
+  learned_union: 1
+  any_method: 1
+  n_infeasible: 374

@@ -50,6 +50,21 @@ def test_m4_sumitomo_config_matches_3m_except_out_dir():
     assert Path(su["out_dir"]).parts[-1] == "m4_sumitomo"
 
 
+def test_torque_rerun_configs_match_3m_except_out_dir():
+    m3m = yaml.safe_load((REPO_ROOT / "configs" / "train_m4_3m.yaml").read_text())
+    expected = {
+        "train_m4_sumitomo_final.yaml": "m4_sumitomo_final",
+        "train_m4_current_torque.yaml": "m4_current_torque",
+    }
+    for name, out in expected.items():
+        raw = yaml.safe_load((REPO_ROOT / "configs" / name).read_text())
+        for k, v in m3m.items():
+            if k == "out_dir":
+                continue
+            assert raw[k] == v, (name, k)
+        assert Path(raw["out_dir"]).parts[-1] == out
+
+
 def test_b3_config_matches_3m_ppo_and_declares_six_settings():
     m3m = yaml.safe_load((REPO_ROOT / "configs" / "train_m4_3m.yaml").read_text())
     b3 = yaml.safe_load((REPO_ROOT / "configs" / "train_b3.yaml").read_text())
@@ -64,3 +79,13 @@ def test_b3_config_matches_3m_ppo_and_declares_six_settings():
     names = [s["name"] for s in b3["weight_grid"]]
     assert names[0] == "default"
     assert len(names) == len(set(names))
+
+
+def test_primary_b3_config_keeps_the_declared_grid():
+    b3 = yaml.safe_load((REPO_ROOT / "configs" / "train_b3.yaml").read_text())
+    primary = yaml.safe_load((REPO_ROOT / "configs" / "train_b3_sumitomo_final.yaml").read_text())
+    assert primary["weight_grid"] == b3["weight_grid"]
+    assert primary["tune_timesteps"] == b3["tune_timesteps"]
+    assert primary["reward"] == "hand_shaped"
+    assert Path(primary["out_dir"]).parts[-1] == "b3_sumitomo_final"
+    assert Path(primary["tune_out_dir"]).parts[-1] == "b3_tune_sumitomo_final"

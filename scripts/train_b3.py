@@ -40,7 +40,7 @@ def with_weights(train_cfg: dict, setting: dict, *, tune: bool) -> dict:
     return t
 
 
-def run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit: str):
+def run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit: str, tau_ext=None):
     summaries = []
     for variant in tcfg["variants"]:
         for seed in tcfg["seeds"]:
@@ -56,7 +56,9 @@ def run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit: str):
                 print(f"incomplete {variant} seed {seed}; restarting from scratch", flush=True)
                 shutil.rmtree(seed_dir)
             summaries.append(
-                train_m4.train_one(tcfg, variant, seed, cfg, spec_cfg, specs, J_L, obs, feasible, commit)
+                train_m4.train_one(
+                    tcfg, variant, seed, cfg, spec_cfg, specs, J_L, obs, feasible, commit, tau_ext,
+                )
             )
     return summaries
 
@@ -64,6 +66,7 @@ def run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit: str):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", type=Path, default=DEFAULT_B3)
+    ap.add_argument("--specs", type=Path, default=ROOT / "configs" / "specs.yaml")
     ap.add_argument("--allow-dirty", action="store_true")
     ap.add_argument("--tune-only", action="store_true")
     ap.add_argument("--full-only", action="store_true")
@@ -71,8 +74,8 @@ def main() -> None:
     commit = git_commit(allow_dirty=args.allow_dirty, cwd=ROOT)
     train_cfg = load_train_config(args.config)
     cfg = load_config()
-    spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
-    specs, J_L, obs, feasible = train_m4.load_validation(cfg, spec_cfg)
+    spec_cfg = load_spec_config(args.specs, cfg)
+    specs, J_L, obs, feasible, tau = train_m4.load_validation(cfg, spec_cfg)
     print(f"commit {commit}; B3 validation {feasible.sum()}/{len(feasible)} oracle-feasible", flush=True)
     t0 = time.perf_counter()
     grid = list(train_cfg["weight_grid"])
@@ -84,12 +87,14 @@ def main() -> None:
         for setting in grid:
             tcfg = with_weights(train_cfg, setting, tune=True)
             print(f"\n=== tune {setting['name']} {tcfg['hand_shaped']} seed 0, 1M ===", flush=True)
-            summaries = run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit)
+            summaries = run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit, tau)
             s = summaries[0]
             tune_rows.append({
                 "name": setting["name"], **tcfg["hand_shaped"],
                 "best_success_feasible": s["best_success_feasible"],
                 "best_success_all": s["best_success_all"],
+                "best_success_envelope": s.get("best_success_envelope"),
+                "n_envelope": s.get("n_envelope"),
                 "timesteps": s["timesteps"],
             })
         winner_row = max(tune_rows, key=lambda r: r["best_success_feasible"])
@@ -110,9 +115,10 @@ def main() -> None:
     setting = next(s for s in grid if s["name"] == winner_name)
     tcfg = with_weights(train_cfg, setting, tune=False)
     print(f"\n=== full B3 {setting['name']} seeds {tcfg['seeds']} 3M ===", flush=True)
-    summaries = run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit)
+    summaries = run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit, tau)
     feas = [s["best_success_feasible"] for s in summaries]
     alls = [s["best_success_all"] for s in summaries]
+    envs = [s.get("best_success_envelope") for s in summaries]
     fig = train_m4.plot_curves(tcfg, commit)
     out = {
         "commit": commit,
@@ -122,6 +128,9 @@ def main() -> None:
         "median_feasible": float(np.median(feas)),
         "best_success_all": alls,
         "median_all": float(np.median(alls)),
+        "best_success_envelope": envs,
+        "median_envelope": float(np.median(envs)),
+        "n_envelope": summaries[0].get("n_envelope") if summaries else None,
         "runs": summaries,
         "learning_curves": str(fig.relative_to(ROOT)),
     }

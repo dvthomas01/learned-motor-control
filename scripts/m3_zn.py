@@ -11,6 +11,7 @@ Writes experiments/results/m3_zn.yaml.
 
 from __future__ import annotations
 
+import argparse
 import subprocess
 from pathlib import Path
 
@@ -26,6 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path, default=ROOT / "experiments" / "results" / "m3_zn.yaml")
+    args = ap.parse_args()
     cfg = load_config()
     zcfg = load_zn_config()
     lin = linear_zn_config(cfg)
@@ -62,7 +66,8 @@ def main() -> None:
               f"{str(v['unsettled']):>6} {str(v['diverged']):>5} {v['sat_frac']:5.2f}")
 
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
-    out = ROOT / "experiments" / "results" / "m3_zn.yaml"
+    out = args.out
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(yaml.safe_dump({
         "commit": commit, "J_L_nominal": float(J),
         "frequency_response": {"K_u": K_f, "T_u": T_f, "crossings": [list(c) for c in crossings]},
@@ -71,7 +76,7 @@ def main() -> None:
         "inside_ranges": [bool(x) for x in inside],
         "sanity": sanity,
     }, sort_keys=False))
-    print(f"\n-> {out.relative_to(ROOT)}")
+    print(f"\n-> {out.resolve().relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

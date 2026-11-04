@@ -2,8 +2,8 @@
 
 1. Default oracle budget on every case.
 2. Every case still infeasible: population 32, 100 generations, 5 restarts,
-   plus extra restarts warm-started from B1, B2, and rule_action.
-   Never from learned outputs.
+   plus extra restarts warm-started from B1, B2, rule_action, and B6.
+   Never from learned outputs. The default-budget pass does not use warm starts.
 
 Writes under experiments/results/oracle_protocol/. Do not point it at the
 committed splits during development, and do not run it on the full splits
@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from gaingen.baselines.gain_table import GainTable
+from gaingen.baselines.gain_table import GainSchedule, GainTable
 from gaingen.baselines.oracle import OracleBudget, X0_LIMIT, rule_action
 from gaingen.controller import gains_from_normalized, normalized_from_gains
 from gaingen.runmeta import git_commit
@@ -34,7 +34,7 @@ from gaingen.runmeta import git_commit
 LARGE_POPSIZE = 32
 LARGE_MAX_GENERATIONS = 100
 LARGE_RESTARTS = 5
-WARM_STARTS = ("B1", "B2", "rule_action")
+WARM_STARTS = ("B1", "B2", "rule_action", "B6")
 
 ROOT = Path(__file__).resolve().parents[1]
 SPLIT_NAMES = (
@@ -60,6 +60,8 @@ class Study:
     zn: Path
     table: Path
     out: Path
+    specs: Path = ROOT / "configs" / "specs.yaml"
+    pole: Path | None = None
 
 
 STUDIES = {
@@ -78,6 +80,25 @@ STUDIES = {
         zn=ROOT / "experiments" / "results" / "sumitomo" / "m3_zn.yaml",
         table=ROOT / "experiments" / "results" / "sumitomo" / "m3_b2_table.yaml",
         out=ROOT / "experiments" / "results" / "oracle_protocol" / "sumitomo",
+    ),
+    "sumitomo_final": Study(
+        name="sumitomo_final",
+        plant=ROOT / "configs" / "plant_sumitomo_final.yaml",
+        splits=ROOT / "experiments" / "splits" / "sumitomo_final",
+        zn=ROOT / "experiments" / "results" / "sumitomo_final" / "m3_zn.yaml",
+        table=ROOT / "experiments" / "results" / "sumitomo_final" / "b2_2d" / "m3_b2_schedule.yaml",
+        out=ROOT / "experiments" / "results" / "oracle_tags_sumitomo_final",
+        specs=ROOT / "configs" / "specs_sumitomo_final.yaml",
+        pole=ROOT / "experiments" / "results" / "sumitomo_final" / "b6.yaml",
+    ),
+    "current_torque": Study(
+        name="current_torque",
+        plant=ROOT / "configs" / "plant_current_torque.yaml",
+        splits=ROOT / "experiments" / "splits" / "current_torque",
+        zn=ROOT / "experiments" / "results" / "current_torque" / "m3_zn.yaml",
+        table=ROOT / "experiments" / "results" / "current_torque" / "b2_2d" / "m3_b2_schedule.yaml",
+        out=ROOT / "experiments" / "results" / "oracle_tags_current_torque",
+        pole=ROOT / "experiments" / "results" / "current_torque" / "b6.yaml",
     ),
 }
 
@@ -104,10 +125,12 @@ def warm_start_actions(
     T_r_max: float,
     zn_gains: np.ndarray,
     b2_gains: np.ndarray,
+    b6_gains: np.ndarray,
 ) -> np.ndarray:
-    """Normalized actions, shape (3, 3), in order B1, B2, rule_action.
+    """Normalized actions, shape (4, 3), in order B1, B2, rule_action, B6.
 
     Rows are clipped into the open action box. Learned outputs are not read.
+    B6 is pole placement on this case. It does not use the load torque.
     """
     bw = float(np.clip(
         spec_cfg.rise_coeff / T_r_max,
@@ -117,7 +140,8 @@ def warm_start_actions(
     rule = rule_action(cfg, float(J_L), bw)
     zn_a = np.clip(normalized_from_gains(np.asarray(zn_gains, dtype=float)[None], cfg.gain_ranges)[0], -X0_LIMIT, X0_LIMIT)
     b2_a = np.clip(normalized_from_gains(np.asarray(b2_gains, dtype=float)[None], cfg.gain_ranges)[0], -X0_LIMIT, X0_LIMIT)
-    return np.stack([zn_a, b2_a, rule])
+    b6_a = np.clip(normalized_from_gains(np.asarray(b6_gains, dtype=float)[None], cfg.gain_ranges)[0], -X0_LIMIT, X0_LIMIT)
+    return np.stack([zn_a, b2_a, rule, b6_a])
 
 
 def case_tau_ext(data, i: int) -> np.ndarray | None:
@@ -132,12 +156,23 @@ def case_tau_ext(data, i: int) -> np.ndarray | None:
     return np.array([float(data["tau_ext"][i])], dtype=float)
 
 
-def _table(path: Path) -> GainTable:
+def _table(path: Path) -> GainTable | GainSchedule:
     raw = yaml.safe_load(path.read_text())
+    if "inertia_edges" in raw:
+        return GainSchedule.load(path)
     bins = raw["bins"]
     edges = np.array([bins[0]["J_L_lo"]] + [b["J_L_hi"] for b in bins], dtype=float)
     gains = np.array([b["gains"] for b in bins], dtype=float)
     return GainTable(edges=edges, gains=gains)
+
+
+def b2_case_gains(table: GainTable | GainSchedule, J_L: float, tau: float | None, rated: float) -> np.ndarray:
+    """Gains for one case. A schedule uses J_L and tau (N·m); a 1D table uses J_L only."""
+    if isinstance(table, GainSchedule):
+        if tau is None:
+            raise ValueError("a 2D schedule needs tau_ext (N·m) for the torque bin")
+        return table.lookup(np.array([float(J_L)]), np.array([float(tau)]), float(rated))[0]
+    return table.lookup(np.array([float(J_L)]))[0]
 
 
 def _zn_gains(path: Path) -> np.ndarray:
@@ -149,7 +184,7 @@ def _run_case(args):
     """One oracle case. extra is None on the default-budget pass."""
     os.environ.setdefault("NUMBA_NUM_THREADS", "1")
     (
-        i, spec_row, J_L, seed, tau, plant_path, m_cap,
+        i, spec_row, J_L, seed, tau, plant_path, specs_path, m_cap,
         popsize, max_gen, restarts, sigma0, extra, stop_at_pass,
     ) = args
     from gaingen.baselines.oracle import OracleBudget, evaluate, margins, tune
@@ -159,7 +194,7 @@ def _run_case(args):
     from gaingen.stability import ClosedLoopRadii, closed_loop_radii, is_stable
 
     cfg = load_config(plant_path)
-    spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
+    spec_cfg = load_spec_config(specs_path, cfg)
     rcfg = load_reward_config(ROOT / "configs" / "rewards.yaml", spec_cfg)
     s = Specs(**{k: np.array([v]) for k, v in spec_row.items()})
     budget = OracleBudget(popsize=popsize, max_generations=max_gen, restarts=restarts, sigma0=sigma0)
@@ -222,7 +257,19 @@ def _jobs(study: Study, name: str, seed: int, budget: OracleBudget, m_cap: float
         from gaingen.config import load_config
         from gaingen.specs import load_spec_config
         cfg = load_config(study.plant)
-        spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
+        spec_cfg = load_spec_config(study.specs, cfg)
+    rated = 1.0
+    alpha = margin = None
+    if retag:
+        if study.pole is None or not study.pole.is_file():
+            raise FileNotFoundError(f"B6 tune file is required for the large-budget pass: {study.pole}")
+        from gaingen.baselines.pole_placement import pole_placement_gains
+        chosen = yaml.safe_load(study.pole.read_text())
+        alpha, margin = float(chosen["alpha"]), float(chosen["margin"])
+        os_factor = float(chosen.get("os_factor", 1.0))
+        if isinstance(table, GainSchedule):
+            from gaingen.config import rated_output_torque
+            rated = rated_output_torque(cfg)
     jobs = []
     for i in range(n):
         spec_row = {k: float(data[k][i]) for k in SPEC_KEYS}
@@ -230,13 +277,20 @@ def _jobs(study: Study, name: str, seed: int, budget: OracleBudget, m_cap: float
         tau_value = None if tau is None else float(tau[0])
         extra = None
         if retag:
-            b2 = table.lookup(np.array([float(data["J_L"][i])]))[0]
+            b2 = b2_case_gains(table, float(data["J_L"][i]), tau_value, rated)
+            b6, _clip = pole_placement_gains(
+                np.array([float(data["J_L"][i])]),
+                np.array([spec_row["T_r_max"]]),
+                np.array([spec_row["T_s_max"]]),
+                np.array([spec_row["OS_max"]]),
+                cfg, alpha, margin, os_factor=os_factor,
+            )
             extra = warm_start_actions(
-                cfg, spec_cfg, float(data["J_L"][i]), spec_row["T_r_max"], zn, b2,
+                cfg, spec_cfg, float(data["J_L"][i]), spec_row["T_r_max"], zn, b2, b6[0],
             ).tolist()
         jobs.append((
             i, spec_row, float(data["J_L"][i]), int(seeds[i] % 2**31) or 1, tau_value,
-            str(study.plant), float(m_cap), int(budget.popsize), int(budget.max_generations),
+            str(study.plant), str(study.specs), float(m_cap), int(budget.popsize), int(budget.max_generations),
             int(budget.restarts), float(budget.sigma0), extra, retag,
         ))
     return jobs

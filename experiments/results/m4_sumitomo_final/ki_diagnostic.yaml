@@ -1,0 +1,774 @@
+ki_floor: 0.0001
+ki_floor_unit: "A/(rad\xB7s)"
+torque_bands: abs(tau)/rated split at fraction_max/3 and 2*fraction_max/3
+load_bands: log thirds of the training J_L range
+variants:
+  pass_fail:
+    median_frac_at_floor: 0.0
+    median_ki_p50: 54.906352412705445
+    median_frac_passes_kept: 0.4553415061295972
+    seeds:
+    - ki_p10: 3.564415399243364
+      ki_p50: 60.93672452076409
+      ki_p90: 342.8094049205629
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 568
+      passes_kept_at_floor: 256
+      frac_passes_kept: 0.4507042253521127
+      success_all: 0.568
+      success_feasible: 0.9057507987220448
+      success_feasible_at_floor: 0.4185303514376997
+      n_infeasible_passed: 1
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 148.47171803357284
+          n_pass: 274
+          passes_kept_at_floor: 164
+          frac_passes_kept: 0.5985401459854015
+          success_feasible: 0.9716312056737588
+          success_feasible_at_floor: 0.5851063829787234
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 61.15441278666539
+          n_pass: 202
+          passes_kept_at_floor: 74
+          frac_passes_kept: 0.36633663366336633
+          success_feasible: 0.9351851851851852
+          success_feasible_at_floor: 0.3425925925925926
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 34.332294134482545
+          n_pass: 92
+          passes_kept_at_floor: 18
+          frac_passes_kept: 0.1956521739130435
+          success_feasible: 0.7109375
+          success_feasible_at_floor: 0.1796875
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 15.126420459900721
+          n_pass: 198
+          passes_kept_at_floor: 137
+          frac_passes_kept: 0.6919191919191919
+          success_feasible: 0.88
+          success_feasible_at_floor: 0.6311111111111111
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 78.33316855142112
+          n_pass: 193
+          passes_kept_at_floor: 66
+          frac_passes_kept: 0.34196891191709844
+          success_feasible: 0.9186602870813397
+          success_feasible_at_floor: 0.3157894736842105
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 92.34105977795267
+          n_pass: 177
+          passes_kept_at_floor: 53
+          frac_passes_kept: 0.2994350282485876
+          success_feasible: 0.921875
+          success_feasible_at_floor: 0.28125
+      seed: 0
+    - ki_p10: 3.3019403530763958
+      ki_p50: 41.71400218885245
+      ki_p90: 275.26181031726844
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 567
+      passes_kept_at_floor: 261
+      frac_passes_kept: 0.4603174603174603
+      success_all: 0.567
+      success_feasible: 0.9057507987220448
+      success_feasible_at_floor: 0.4233226837060703
+      n_infeasible_passed: 0
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 112.68449096800937
+          n_pass: 275
+          passes_kept_at_floor: 170
+          frac_passes_kept: 0.6181818181818182
+          success_feasible: 0.975177304964539
+          success_feasible_at_floor: 0.6028368794326241
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 47.498823649735996
+          n_pass: 200
+          passes_kept_at_floor: 72
+          frac_passes_kept: 0.36
+          success_feasible: 0.9259259259259259
+          success_feasible_at_floor: 0.3333333333333333
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 20.431134479811806
+          n_pass: 92
+          passes_kept_at_floor: 19
+          frac_passes_kept: 0.20652173913043478
+          success_feasible: 0.71875
+          success_feasible_at_floor: 0.1796875
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 11.840705310560306
+          n_pass: 198
+          passes_kept_at_floor: 140
+          frac_passes_kept: 0.7070707070707071
+          success_feasible: 0.88
+          success_feasible_at_floor: 0.64
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 65.00464819498717
+          n_pass: 190
+          passes_kept_at_floor: 68
+          frac_passes_kept: 0.35789473684210527
+          success_feasible: 0.9090909090909091
+          success_feasible_at_floor: 0.3253588516746411
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 71.91972224553287
+          n_pass: 179
+          passes_kept_at_floor: 53
+          frac_passes_kept: 0.29608938547486036
+          success_feasible: 0.9322916666666666
+          success_feasible_at_floor: 0.2760416666666667
+      seed: 1
+    - ki_p10: 5.581594821506817
+      ki_p50: 54.906352412705445
+      ki_p90: 363.98786333555614
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 565
+      passes_kept_at_floor: 282
+      frac_passes_kept: 0.49911504424778763
+      success_all: 0.565
+      success_feasible: 0.9009584664536742
+      success_feasible_at_floor: 0.45527156549520764
+      n_infeasible_passed: 1
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 171.11442379443795
+          n_pass: 273
+          passes_kept_at_floor: 185
+          frac_passes_kept: 0.6776556776556777
+          success_feasible: 0.9680851063829787
+          success_feasible_at_floor: 0.6560283687943262
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 62.18335458536025
+          n_pass: 198
+          passes_kept_at_floor: 77
+          frac_passes_kept: 0.3888888888888889
+          success_feasible: 0.9166666666666666
+          success_feasible_at_floor: 0.35648148148148145
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 27.375936762396332
+          n_pass: 94
+          passes_kept_at_floor: 20
+          frac_passes_kept: 0.2127659574468085
+          success_feasible: 0.7265625
+          success_feasible_at_floor: 0.1796875
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 20.567214923161323
+          n_pass: 201
+          passes_kept_at_floor: 142
+          frac_passes_kept: 0.7064676616915423
+          success_feasible: 0.8933333333333333
+          success_feasible_at_floor: 0.6444444444444445
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 73.27537469123901
+          n_pass: 190
+          passes_kept_at_floor: 73
+          frac_passes_kept: 0.38421052631578945
+          success_feasible: 0.9043062200956937
+          success_feasible_at_floor: 0.3492822966507177
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 86.82954710373842
+          n_pass: 174
+          passes_kept_at_floor: 67
+          frac_passes_kept: 0.3850574712643678
+          success_feasible: 0.90625
+          success_feasible_at_floor: 0.3489583333333333
+      seed: 2
+    - ki_p10: 7.27598895250615
+      ki_p50: 65.75918969120426
+      ki_p90: 607.0332819660681
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 561
+      passes_kept_at_floor: 239
+      frac_passes_kept: 0.42602495543672014
+      success_all: 0.561
+      success_feasible: 0.8961661341853036
+      success_feasible_at_floor: 0.3977635782747604
+      n_infeasible_passed: 0
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 337.086371148872
+          n_pass: 270
+          passes_kept_at_floor: 157
+          frac_passes_kept: 0.5814814814814815
+          success_feasible: 0.9574468085106383
+          success_feasible_at_floor: 0.5673758865248227
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 74.6893859192645
+          n_pass: 202
+          passes_kept_at_floor: 63
+          frac_passes_kept: 0.3118811881188119
+          success_feasible: 0.9351851851851852
+          success_feasible_at_floor: 0.2916666666666667
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 31.733232640465754
+          n_pass: 89
+          passes_kept_at_floor: 19
+          frac_passes_kept: 0.21348314606741572
+          success_feasible: 0.6953125
+          success_feasible_at_floor: 0.203125
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 29.84023748366875
+          n_pass: 199
+          passes_kept_at_floor: 136
+          frac_passes_kept: 0.6834170854271356
+          success_feasible: 0.8844444444444445
+          success_feasible_at_floor: 0.6355555555555555
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 85.5127819591532
+          n_pass: 189
+          passes_kept_at_floor: 62
+          frac_passes_kept: 0.328042328042328
+          success_feasible: 0.9043062200956937
+          success_feasible_at_floor: 0.3014354066985646
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 102.97188844400478
+          n_pass: 173
+          passes_kept_at_floor: 41
+          frac_passes_kept: 0.23699421965317918
+          success_feasible: 0.9010416666666666
+          success_feasible_at_floor: 0.22395833333333334
+      seed: 3
+    - ki_p10: 3.3822284671537046
+      ki_p50: 42.70300430482334
+      ki_p90: 255.1063435409941
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 571
+      passes_kept_at_floor: 260
+      frac_passes_kept: 0.4553415061295972
+      success_all: 0.571
+      success_feasible: 0.9121405750798722
+      success_feasible_at_floor: 0.42012779552715657
+      n_infeasible_passed: 0
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 84.04703554940988
+          n_pass: 275
+          passes_kept_at_floor: 171
+          frac_passes_kept: 0.6218181818181818
+          success_feasible: 0.975177304964539
+          success_feasible_at_floor: 0.6063829787234043
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 49.956635480355274
+          n_pass: 201
+          passes_kept_at_floor: 69
+          frac_passes_kept: 0.34328358208955223
+          success_feasible: 0.9305555555555556
+          success_feasible_at_floor: 0.3194444444444444
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 31.704501202427103
+          n_pass: 95
+          passes_kept_at_floor: 20
+          frac_passes_kept: 0.21052631578947367
+          success_feasible: 0.7421875
+          success_feasible_at_floor: 0.1796875
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 13.117127571802069
+          n_pass: 203
+          passes_kept_at_floor: 140
+          frac_passes_kept: 0.6896551724137931
+          success_feasible: 0.9022222222222223
+          success_feasible_at_floor: 0.6355555555555555
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 52.42678574488291
+          n_pass: 190
+          passes_kept_at_floor: 66
+          frac_passes_kept: 0.3473684210526316
+          success_feasible: 0.9090909090909091
+          success_feasible_at_floor: 0.3157894736842105
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 62.20933342738519
+          n_pass: 178
+          passes_kept_at_floor: 54
+          frac_passes_kept: 0.30337078651685395
+          success_feasible: 0.9270833333333334
+          success_feasible_at_floor: 0.28125
+      seed: 4
+  graded:
+    median_frac_at_floor: 0.0
+    median_ki_p50: 53.712656567523624
+    median_frac_passes_kept: 0.45549738219895286
+    seeds:
+    - ki_p10: 1.9854452483327285
+      ki_p50: 46.13899747687512
+      ki_p90: 276.4731294630208
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 573
+      passes_kept_at_floor: 235
+      frac_passes_kept: 0.41012216404886565
+      success_all: 0.573
+      success_feasible: 0.9153354632587859
+      success_feasible_at_floor: 0.37859424920127793
+      n_infeasible_passed: 0
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 101.73192357103169
+          n_pass: 276
+          passes_kept_at_floor: 148
+          frac_passes_kept: 0.5362318840579711
+          success_feasible: 0.9787234042553191
+          success_feasible_at_floor: 0.524822695035461
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 47.26035957193601
+          n_pass: 202
+          passes_kept_at_floor: 65
+          frac_passes_kept: 0.3217821782178218
+          success_feasible: 0.9351851851851852
+          success_feasible_at_floor: 0.30092592592592593
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 31.22197303528797
+          n_pass: 95
+          passes_kept_at_floor: 22
+          frac_passes_kept: 0.23157894736842105
+          success_feasible: 0.7421875
+          success_feasible_at_floor: 0.1875
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 8.557806452017145
+          n_pass: 200
+          passes_kept_at_floor: 136
+          frac_passes_kept: 0.68
+          success_feasible: 0.8888888888888888
+          success_feasible_at_floor: 0.6133333333333333
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 60.959825680103044
+          n_pass: 194
+          passes_kept_at_floor: 61
+          frac_passes_kept: 0.31443298969072164
+          success_feasible: 0.9282296650717703
+          success_feasible_at_floor: 0.291866028708134
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 93.9157400788898
+          n_pass: 179
+          passes_kept_at_floor: 38
+          frac_passes_kept: 0.2122905027932961
+          success_feasible: 0.9322916666666666
+          success_feasible_at_floor: 0.19791666666666666
+      seed: 0
+    - ki_p10: 2.613335521617955
+      ki_p50: 53.712656567523624
+      ki_p90: 281.907946796655
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 572
+      passes_kept_at_floor: 278
+      frac_passes_kept: 0.486013986013986
+      success_all: 0.572
+      success_feasible: 0.9137380191693291
+      success_feasible_at_floor: 0.4520766773162939
+      n_infeasible_passed: 0
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 96.93166942391382
+          n_pass: 275
+          passes_kept_at_floor: 184
+          frac_passes_kept: 0.6690909090909091
+          success_feasible: 0.975177304964539
+          success_feasible_at_floor: 0.6560283687943262
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 56.104146099386696
+          n_pass: 201
+          passes_kept_at_floor: 73
+          frac_passes_kept: 0.36318407960199006
+          success_feasible: 0.9305555555555556
+          success_feasible_at_floor: 0.33796296296296297
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 39.38244734285467
+          n_pass: 96
+          passes_kept_at_floor: 21
+          frac_passes_kept: 0.21875
+          success_feasible: 0.75
+          success_feasible_at_floor: 0.1953125
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 10.414406879681323
+          n_pass: 202
+          passes_kept_at_floor: 141
+          frac_passes_kept: 0.698019801980198
+          success_feasible: 0.8977777777777778
+          success_feasible_at_floor: 0.6444444444444445
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 66.71249552795862
+          n_pass: 193
+          passes_kept_at_floor: 75
+          frac_passes_kept: 0.38860103626943004
+          success_feasible: 0.9234449760765551
+          success_feasible_at_floor: 0.3588516746411483
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 86.66239491069676
+          n_pass: 177
+          passes_kept_at_floor: 62
+          frac_passes_kept: 0.3502824858757062
+          success_feasible: 0.921875
+          success_feasible_at_floor: 0.328125
+      seed: 1
+    - ki_p10: 5.809058597988098
+      ki_p50: 60.19707996974698
+      ki_p90: 327.89160926100305
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 573
+      passes_kept_at_floor: 261
+      frac_passes_kept: 0.45549738219895286
+      success_all: 0.573
+      success_feasible: 0.9153354632587859
+      success_feasible_at_floor: 0.4329073482428115
+      n_infeasible_passed: 0
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 136.12909231102404
+          n_pass: 273
+          passes_kept_at_floor: 170
+          frac_passes_kept: 0.6227106227106227
+          success_feasible: 0.9680851063829787
+          success_feasible_at_floor: 0.6134751773049646
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 62.018429469117976
+          n_pass: 203
+          passes_kept_at_floor: 72
+          frac_passes_kept: 0.35467980295566504
+          success_feasible: 0.9398148148148148
+          success_feasible_at_floor: 0.33796296296296297
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 40.09287127766633
+          n_pass: 97
+          passes_kept_at_floor: 19
+          frac_passes_kept: 0.1958762886597938
+          success_feasible: 0.7578125
+          success_feasible_at_floor: 0.1953125
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 15.919323868232775
+          n_pass: 201
+          passes_kept_at_floor: 139
+          frac_passes_kept: 0.6915422885572139
+          success_feasible: 0.8933333333333333
+          success_feasible_at_floor: 0.6488888888888888
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 76.77548245300281
+          n_pass: 192
+          passes_kept_at_floor: 68
+          frac_passes_kept: 0.3541666666666667
+          success_feasible: 0.9186602870813397
+          success_feasible_at_floor: 0.33014354066985646
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 91.37830253610699
+          n_pass: 180
+          passes_kept_at_floor: 54
+          frac_passes_kept: 0.3
+          success_feasible: 0.9375
+          success_feasible_at_floor: 0.2916666666666667
+      seed: 2
+    - ki_p10: 3.2604639457622318
+      ki_p50: 50.342678270167745
+      ki_p90: 301.25700124036166
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 562
+      passes_kept_at_floor: 250
+      frac_passes_kept: 0.44483985765124556
+      success_all: 0.562
+      success_feasible: 0.8977635782747604
+      success_feasible_at_floor: 0.4073482428115016
+      n_infeasible_passed: 0
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 101.1439785806114
+          n_pass: 270
+          passes_kept_at_floor: 161
+          frac_passes_kept: 0.5962962962962963
+          success_feasible: 0.9574468085106383
+          success_feasible_at_floor: 0.5780141843971631
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 55.01757224718031
+          n_pass: 199
+          passes_kept_at_floor: 67
+          frac_passes_kept: 0.33668341708542715
+          success_feasible: 0.9212962962962963
+          success_feasible_at_floor: 0.3148148148148148
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 34.676765827101775
+          n_pass: 93
+          passes_kept_at_floor: 22
+          frac_passes_kept: 0.23655913978494625
+          success_feasible: 0.7265625
+          success_feasible_at_floor: 0.1875
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 10.503130988902269
+          n_pass: 199
+          passes_kept_at_floor: 136
+          frac_passes_kept: 0.6834170854271356
+          success_feasible: 0.8844444444444445
+          success_feasible_at_floor: 0.6177777777777778
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 62.10885520891897
+          n_pass: 191
+          passes_kept_at_floor: 65
+          frac_passes_kept: 0.3403141361256545
+          success_feasible: 0.9138755980861244
+          success_feasible_at_floor: 0.31100478468899523
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 86.7166007385086
+          n_pass: 172
+          passes_kept_at_floor: 49
+          frac_passes_kept: 0.28488372093023256
+          success_feasible: 0.8958333333333334
+          success_feasible_at_floor: 0.265625
+      seed: 3
+    - ki_p10: 2.8559886893922597
+      ki_p50: 56.6952575728513
+      ki_p90: 347.59053619127917
+      frac_at_floor: 0.0
+      n_at_floor: 0
+      n_pass: 570
+      passes_kept_at_floor: 285
+      frac_passes_kept: 0.5
+      success_all: 0.57
+      success_feasible: 0.9105431309904153
+      success_feasible_at_floor: 0.4696485623003195
+      n_infeasible_passed: 0
+      by_load:
+        light:
+          n: 313
+          n_feasible: 282
+          frac_at_floor: 0.0
+          ki_p50: 145.18730829962144
+          n_pass: 276
+          passes_kept_at_floor: 191
+          frac_passes_kept: 0.6920289855072463
+          success_feasible: 0.9787234042553191
+          success_feasible_at_floor: 0.6808510638297872
+        medium:
+          n: 326
+          n_feasible: 216
+          frac_at_floor: 0.0
+          ki_p50: 58.18538222353362
+          n_pass: 201
+          passes_kept_at_floor: 74
+          frac_passes_kept: 0.3681592039800995
+          success_feasible: 0.9305555555555556
+          success_feasible_at_floor: 0.35185185185185186
+        heavy:
+          n: 361
+          n_feasible: 128
+          frac_at_floor: 0.0
+          ki_p50: 39.82849152608874
+          n_pass: 93
+          passes_kept_at_floor: 20
+          frac_passes_kept: 0.21505376344086022
+          success_feasible: 0.7265625
+          success_feasible_at_floor: 0.203125
+      by_torque:
+        small:
+          n: 332
+          n_feasible: 225
+          frac_at_floor: 0.0
+          ki_p50: 12.830922759181517
+          n_pass: 202
+          passes_kept_at_floor: 143
+          frac_passes_kept: 0.7079207920792079
+          success_feasible: 0.8977777777777778
+          success_feasible_at_floor: 0.6622222222222223
+        medium:
+          n: 333
+          n_feasible: 209
+          frac_at_floor: 0.0
+          ki_p50: 75.16708409491794
+          n_pass: 189
+          passes_kept_at_floor: 75
+          frac_passes_kept: 0.3968253968253968
+          success_feasible: 0.9043062200956937
+          success_feasible_at_floor: 0.3684210526315789
+        large:
+          n: 335
+          n_feasible: 192
+          frac_at_floor: 0.0
+          ki_p50: 97.0566951837617
+          n_pass: 179
+          passes_kept_at_floor: 67
+          frac_passes_kept: 0.3743016759776536
+          success_feasible: 0.9322916666666666
+          success_feasible_at_floor: 0.3541666666666667
+      seed: 4
+oracle:
+  n_pass: 626
+  ki_p10: 0.005416803611726182
+  ki_p50: 39.522148135215275
+  ki_p90: 507.69523583321217
+  frac_at_floor: 0.0
+  passes_kept_at_floor: 323
+  frac_passes_kept: 0.5159744408945687
+  fraction_lost_at_floor: 0.4840255591054313

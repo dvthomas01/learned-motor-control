@@ -51,13 +51,19 @@ def _case(args):
     from gaingen.specs import Specs, load_spec_config
     from gaingen.stability import closed_loop_radii, is_stable
 
-    i, spec_row, J_L, seed = args
+    i, spec_row, J_L, seed = args[:4]
+    tau = args[4] if len(args) > 4 else None
+    specs_path = Path(args[5]) if len(args) > 5 else ROOT / "configs" / "specs.yaml"
     cfg = load_config()
-    spec_cfg = load_spec_config(ROOT / "configs" / "specs.yaml", cfg)
+    spec_cfg = load_spec_config(specs_path, cfg)
     rcfg = load_reward_config(ROOT / "configs" / "rewards.yaml", spec_cfg)
     ocfg = load_oracle_config()
     s = Specs(**{k: np.array([v]) for k, v in spec_row.items()})
-    res = tune(s, np.array([J_L]), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget, np.random.default_rng(seed))
+    tau_ext = None if tau is None else np.array([float(tau)])
+    res = tune(
+        s, np.array([J_L]), cfg, spec_cfg, rcfg, ocfg.m_cap, ocfg.budget,
+        np.random.default_rng(seed), tau_ext=tau_ext,
+    )
     rad = closed_loop_radii(cfg, np.array([J_L]), res.gains[None])
     m = res.metrics
     mg = margins(m, s, rcfg)[0]
@@ -77,6 +83,7 @@ def _case(args):
         "restart_objectives": ";".join(f"{o:.6g}" for o in restarts),
         "restarts_passed": ";".join(str(int(o >= 1.0)) for o in restarts),
         "n_evals": res.n_evals,
+        **({} if tau is None else {"tau_ext": float(tau)}),
     }
 
 

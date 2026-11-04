@@ -1,0 +1,92 @@
+commit: cb56bc3
+J_L_nominal: 0.05
+frequency_response:
+  K_u: 32.17137949272506
+  T_u: 0.2073299709975239
+  crossings:
+  - - 30.305243747198638
+    - 32.17137949272506
+sweep:
+  K_u: 32.171383495140454
+  T_u: 0.20728571428571427
+gains:
+  K_p: 19.302827695635035
+  K_i: 186.20392992642212
+  K_d: 0.5002568382882766
+inside_ranges:
+- true
+- true
+- true
+sanity:
+  J_L=0.005, A=0.2:
+    t_r: 0.046258331806644036
+    t_s: 1.9503295594461814
+    overshoot: 0.20087026727878077
+    e_ss_over_A: 0.024219759378242004
+    unsettled: false
+    diverged: false
+    sat_frac: 0.0
+  J_L=0.05, A=0.2:
+    t_r: 0.055327119343686046
+    t_s: 2.0
+    overshoot: 0.5447029669019419
+    e_ss_over_A: 0.04565851057636149
+    unsettled: true
+    diverged: false
+    sat_frac: 0.0
+  J_L=0.5, A=0.2:
+    t_r: 0.10262589368765193
+    t_s: 2.0
+    overshoot: 4.199117723736932
+    e_ss_over_A: 3.4724348530934845
+    unsettled: true
+    diverged: false
+    sat_frac: 0.321
+  J_L=0.005, A=0.57:
+    t_r: 0.0400331606905239
+    t_s: 0.3440581266767902
+    overshoot: 0.31875608362784424
+    e_ss_over_A: 0.005087110819052294
+    unsettled: false
+    diverged: false
+    sat_frac: 0.003
+  J_L=0.05, A=0.57:
+    t_r: 0.05164446256359851
+    t_s: 0.7325275056730025
+    overshoot: 0.6363541926013683
+    e_ss_over_A: 0.008552715916919706
+    unsettled: false
+    diverged: false
+    sat_frac: 0.005
+  J_L=0.5, A=0.57:
+    t_r: 0.11438934311962817
+    t_s: 2.0
+    overshoot: 1.4869884375879905
+    e_ss_over_A: 0.7795643740171967
+    unsettled: true
+    diverged: false
+    sat_frac: 0.468
+  J_L=0.005, A=1.6:
+    t_r: 0.05193369248296754
+    t_s: 0.20509565325357537
+    overshoot: 0.22313497604716037
+    e_ss_over_A: 0.002810782852154493
+    unsettled: false
+    diverged: false
+    sat_frac: 0.02
+  J_L=0.05, A=1.6:
+    t_r: 0.07560491084107059
+    t_s: 0.8927225563782484
+    overshoot: 0.3939163317811869
+    e_ss_over_A: 0.005704612270426864
+    unsettled: false
+    diverged: false
+    sat_frac: 0.0525
+  J_L=0.5, A=1.6:
+    t_r: 0.19093465761081474
+    t_s: 2.0
+    overshoot: 0.7749592753028112
+    e_ss_over_A: 0.521983061178642
+    unsettled: true
+    diverged: false
+    sat_frac: 0.654

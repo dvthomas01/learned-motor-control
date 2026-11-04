@@ -14,6 +14,125 @@ Template:
 - Next step:
 ```
 
+## 2026-11-04  M5 report, primary plant
+- Commit: cb56bc3, dirty worktree. Validation only. No test split was scored.
+- Config: plant `configs/plant_sumitomo_final.yaml`, specs `configs/specs_sumitomo_final.yaml`, tags 626/1000. Envelope subset is 18 cases.
+- Question: On the frozen benchmark, how do B1, B2, B6, B3, B5, and the two envelope rewards compare?
+- Result: Graded remains the headline method. Median oracle-feasible success: graded 0.914 (572/626), pass/fail 0.906 (567/626), B3 0.850 (532/626), B5 0.577 (361/626), B2 0.537 (336/626), B6 0.110 (69/626), B1 0. All-cases medians: 0.572, 0.567, 0.532, 0.361, 0.336, 0.069, 0. Envelope medians: 15/18, 15/18, 14/18, 10/18, 10/18, 5/18, 0/18. B5 seed 0 scales 0.337, 0.518, 0.580 from 1k to 5k to 20k labels. No learned method sits at the K_i floor. Simulator calls: pass/fail 12,150,400 episodes, graded 11,650,432, B3 tune 6,002,688 plus full run 8,300,160, B5 labels 33,348,512 oracle evaluations, B6 grids 18,000 step responses.
+- Next step: Stop. M6 starts only after review. Replication M4 has not been started.
+
+## 2026-11-04  B5 MLP, primary plant
+- Commit: cb56bc3, dirty worktree. Validation only.
+- Config: `configs/train_b5_sumitomo_final.yaml`. MLP [64, 64], 80 epochs, seeds 0–4 on 20,000 labels. Subsets 1,000 and 5,000 are seed 0 only. Selection is oracle-feasible validation success.
+- Question: Does a network trained on oracle gains match the envelope policies?
+- Result: No. Feasible 0.580, 0.577, 0.565, 0.594, 0.543, median 0.577. All-cases median 0.361. Envelope median 10/18. Wall time 4.4 min. Median K_i 15 A/(rad·s), floor fraction 0, and forcing the floor keeps 0.636 of the passes.
+- Next step: The M5 report, then stop.
+
+## 2026-11-04  B5 oracle labels, primary plant
+- Commit: cb56bc3, dirty worktree. No validation or test cases.
+- Config: `configs/train_b5_sumitomo_final.yaml`, plant `configs/plant_sumitomo_final.yaml`, specs `configs/specs_sumitomo_final.yaml`. 20,000 new training-region cases, label seed 201, default oracle budget. Each case carries `tau_ext`. The label is the oracle's best gains whether or not the case passed.
+- Question: What supervised targets does the amortized oracle get, and how many simulator calls do they cost?
+- Result: 11,107 of 20,000 feasible (55.5%). 33,348,512 oracle evaluations. Wall time 2.55 h. Sidecar: `experiments/results/b5_sumitomo_final/labels.csv`.
+- Next step: Train the MLP on 1,000 and 5,000 prefixes (seed 0) and on all 20,000 (seeds 0–4). Selection is oracle-feasible validation success.
+
+## 2026-11-04  B3 hand-shaped reward, primary plant
+- Commit: cb56bc3, dirty worktree. Validation only.
+- Config: `configs/train_b3_sumitomo_final.yaml`, plant `configs/plant_sumitomo_final.yaml`, specs `configs/specs_sumitomo_final.yaml`. Same PPO as M4, `log_std_init` -1, `tau_ext_hat` in the observation. Tuning: six declared weight settings, seed 0, 1,000,448 episodes each, scored by oracle-feasible validation success. The winner then gets seeds 0–4 at the 3M budget with the same early stop as M4.
+- Question: How does the spec-normalized hand-shaped reward compare with the envelope rewards on the frozen benchmark?
+- Result: The search kept the default weights, w_iae = w_os = w_ts = 1. Feasible / all / envelope on the 1M tune: default 0.850 / 0.532 / 14 of 18; iae_x3 0.845 / 0.529 / 13; os_x3 0.711 / 0.445 / 10; ts_x3 0.826 / 0.517 / 13; os_ts_x3 0.652 / 0.408 / 10; iae_ts_x3 0.813 / 0.509 / 13. Full run, feasible: 0.850, 0.850, 0.845, 0.864, 0.850 (counts 532, 532, 529, 541, 532 of 626). Median 0.850. All-cases equals those counts, median 0.532, so every B3 pass sits inside the oracle-feasible set. Envelope: 14, 13, 14, 14, 14 of 18, median 14/18. Graded M4 is higher on all three (0.914, 0.572, 15/18). Wall time of tune plus full run 2.00 h. Curves: `figures/b3_sumitomo_final_learning_curves.png`, beside `figures/m4_sumitomo_final_learning_curves.png`. B3 received this six-setting budget. The envelope reward uses fixed defaults and was not tuned. Integral diagnostic: no validation action is at the K_i floor. Median K_i is 45 A/(rad·s). Forcing the floor keeps half of the passes, and the loss is larger at heavy loads and at large |torque|, same pattern as the envelope policies. `experiments/results/b3_sumitomo_final/ki_diagnostic.yaml`.
+- Next step: B5 labels, 20,000 training-region cases, seed 201, then the MLP.
+
+## 2026-11-04  Benchmark freeze
+- Commit: cb56bc3. The worktree is dirty, so this hash is HEAD and the freeze is the tree as it stands, not a separate commit.
+- Config: primary plant `configs/plant_sumitomo_final.yaml`, specs `configs/specs_sumitomo_final.yaml`, splits `experiments/splits/sumitomo_final/`, tags `experiments/results/oracle_tags_sumitomo_final/` (validation 626/1000, unchanged by the budget check). B6 is alpha 4, margin 2, c 0.25.
+- Question: What is locked before M5?
+- Result: Plant, spec, baseline, tagging, and split definitions change only to fix a bug. New ideas go in the Future work section of the local brief. Rewards, the stability check, and the PPO hyperparameters stay as they are.
+- Next step: B3 on the primary config. The hand-shaped reward gets the declared six-setting budget. The envelope reward stays on fixed defaults.
+
+## 2026-11-04  Oracle budget check
+- Commit: cb56bc3, dirty worktree. Validation only. Sample seed 201. Population 64, 200 generations, 8 restarts. Warm starts B1, 2D B2, the rigid-body rule, and final B6 (alpha 4, margin 2, c 0.25).
+- Config: `configs/plant_sumitomo_final.yaml`. 374 validation cases still infeasible. 100 of them searched.
+- Question: Does a larger oracle budget flip more than 2% of the remaining infeasible validation cases?
+- Result: 0 of 100 flipped, so the tags stay. Wall time 27.6 min. On all 374 infeasible-tagged cases, B1, B2, and final B6 pass none. The ten learned checkpoints together pass 1. Report: `experiments/results/sumitomo_final/oracle_budget_check/report.yaml`.
+- Next step: Freeze the benchmark, then B3.
+
+## 2026-11-04  Primary M4
+- Commit: cb56bc3, dirty worktree. Validation only. Tags are the large-budget set, 626 of 1000 feasible.
+- Config: `configs/train_m4_sumitomo_final.yaml`, plant `configs/plant_sumitomo_final.yaml`, specs `configs/specs_sumitomo_final.yaml`. Same PPO as the 3M budget, `log_std_init` -1. Seeds 0–4, both rewards.
+- Question: Which envelope reward wins the headline, and do the policies use integral action?
+- Result: Graded wins. Median best-validation success is 0.914 feasible (572/626), 0.572 all cases, 0.833 on the 18-case envelope (15/18). Pass/fail is 0.906 feasible (567/626), 0.567 all cases, 0.833 on the envelope. Wall time 3.49 h. Curves are in `figures/m4_sumitomo_final_learning_curves.png`. No seed has any validation action at the K_i floor. Median K_i is about 54 A/(rad·s). Forcing K_i to the floor keeps about 0.46 of each variant's passes. The oracle loses 0.484 of its 626 passes the same way, so the policies are not ignoring integral action. Loss is larger at heavy loads and at large |torque|. Detail: `experiments/results/m4_sumitomo_final/ki_diagnostic.yaml`.
+- Next step: Oracle budget check on 100 still-infeasible validation cases. No test-split evaluation.
+
+## 2026-11-04  B6 verification and second tuning round
+- Commit: cb56bc3, dirty worktree. No test-split evaluation. Primary M4 was left running.
+- Config: `configs/plant_sumitomo_final.yaml`, `configs/baselines.yaml` (`pole_placement_extension`), validation tags `experiments/results/oracle_tags_sumitomo_final/`.
+- Seeds: none. The extension grid is alpha 4 × margin {1.5, 2.0, 3.0} × c {1.0, 0.5, 0.25}.
+- Question: Do the rigid-body gains place the designed poles, which nonideality breaks them, and does the declared second round beat the first?
+- Result: No units bug. On a rigid lossless plant the discrete eigenvalues match the design once the derivative filter is fast, and the shipped filter keeps the oscillatory pair. The PID zero makes the 10–90% rise about half of 1.8/omega and pushes overshoot above OS_max, so the first grid was not rescored as a correction. Ablation of the first-round winner (alpha 4, margin 1.5, c 1), feasible validation: ideal 30/626, compliance 2/626, friction 31/626, backlash 30/626, current lag 31/626, voltage limit 23/626, saturation 65/626, load torque 36/626. Envelope 0/18 on every row. The real shaft, alone, is what collapses the rigid-body design; the full plant with that same setting is 26/626. The second round wins: alpha 4, margin 2, c 0.25, 69/626 feasible, 69/1000 all cases, 5/18 envelope. Clipping on the 1000 cases: any 38.1%, K_p 15.3%, K_i 38.1%, K_d 7.4%. Files: `experiments/results/sumitomo_final/b6_ablation.yaml`, `b6_final.yaml`.
+- Next step: oracle budget check after primary M4 finishes. Warm starts use this final B6.
+
+## 2026-11-03  Replication large-budget tags
+- Commit: cb56bc3, dirty worktree. Warm starts B1, 2D B2, rigid-body rule, and B6 (alpha 2, margin 1.2). Population 32, 100 generations, 5 restarts. No method scored on a test split.
+- Config: `configs/plant_current_torque.yaml`, tags in `experiments/results/oracle_tags_current_torque/`.
+- Seeds: the split seeds in `configs/eval.yaml`.
+- Question: How many default-budget infeasible cases become feasible with the larger budget and the four warm starts?
+- Result: Validation 565 to 605 of 1000. In-distribution 556 to 593. Held-out interior 561 to 615. Extrapolation below 439 to 445 of 500. Extrapolation above 163 to 166 of 500. Held-out specs 403 to 445. That is 182 flips. Wall time about 4.0 hours.
+- Next step: M4 on the primary plant, then the replication plant. Same PPO budget. No test-split evaluation.
+
+## 2026-11-03  Replication default-budget tags and B6 grid
+- Commit: cb56bc3, dirty worktree. Validation only for the B6 scores. No test-split method scores.
+- Config: `configs/plant_current_torque.yaml`, `configs/specs.yaml`. Default oracle budget. B6 grid unchanged.
+- Seeds: split seeds in `configs/eval.yaml`.
+- Question: What fraction of replication cases are oracle-feasible at the default budget, and which B6 setting wins?
+- Result: Validation 565/1000, in-distribution 556/1000, held-out interior 561/1000, extrapolation below 439/500, extrapolation above 163/500, held-out specs 403/1000. B6 winner is alpha 2, margin 1.2: 15/565 feasible (2.7%), 1/18 on the envelope. Clipping on all 1000 validation cases is 7.7%. The other eight scores are in `experiments/results/current_torque/b6.yaml`.
+- Next step: large-budget pass with warm starts from B1, the 2D schedule, the rigid-body rule, and this B6 setting.
+
+## 2026-11-03  Replication 2D gain schedule uses 7 torque bins
+- Commit: cb56bc3. Seed 0, 8 workers. `configs/plant_current_torque.yaml`, `configs/specs.yaml`. Rated output torque 7.083 N·m, load torque ±2.125 N·m.
+- Question: What is the smallest torque-bin count where every cell passes all of its oracle-feasible tuning points?
+- Result: None of 3, 5, or 7 qualifies, so the schedule uses 7. Failing cells: 12, 25, and 25. Excluded points: 1/161, 0/253, and 0/345. The 7-bin reference rise time is 0.353 s and settling time is 0.706 s. Schedule: `experiments/results/current_torque/b2_2d/m3_b2_schedule.yaml`.
+- Next step: Ziegler-Nichols, then the default-budget tagging pass. B6 is scored after those tags exist.
+
+## 2026-11-03  Primary large-budget tags
+- Commit: cb56bc3, dirty worktree. Warm starts B1, 2D B2, rigid-body rule, and B6 (alpha 4, margin 1.5). Population 32, 100 generations, 5 restarts. No method was scored on a test split.
+- Config: `configs/plant_sumitomo_final.yaml`, tags in `experiments/results/oracle_tags_sumitomo_final/`.
+- Seeds: the split seeds in `configs/eval.yaml`.
+- Question: How many default-budget infeasible cases become feasible with the larger budget and the four warm starts?
+- Result: Validation 569 to 626 of 1000. In-distribution 548 to 601. Held-out interior 580 to 655. Extrapolation below 422 to 442 of 500. Extrapolation above 127 to 150 of 500. Held-out specs 497 to 506. That is 237 flips. Wall time about 2.4 hours.
+- Next step: the replication 2D schedule, then its B6 grid and tagging.
+
+## 2026-11-03  Primary B6 grid, and default-budget tags
+- Commit: cb56bc3 with a dirty worktree. Validation only for B1, B2, and B6. No test-split method scores.
+- Config: `configs/plant_sumitomo_final.yaml`, `configs/specs_sumitomo_final.yaml`, `configs/baselines.yaml`. B6 grid alpha {2, 4, 8} × margin {1.0, 1.2, 1.5}. Oracle-feasible labels are the default-budget tags, so the feasible rates below can move after the large-budget pass. Envelope rates do not use those labels.
+- Seeds: split seed 101 for validation. B6 has no training seed.
+- Question: Which of the nine B6 settings wins on oracle-feasible validation, and how often does it clip?
+- Result: alpha 4 and margin 1.5. Feasible success 26/569 (4.6%). All-cases 26/1000. Envelope 0/18. Clipping on the 1000 validation cases: any gain 31.4%, K_i 31.4%, K_p 6.2%, K_d 4.8%. The other eight scores are in `experiments/results/sumitomo_final/b6.yaml`. The same validation slice, still on the default-budget tags: B1 0/1000 all, 0/569 feasible, 0/18 envelope. B2 336/1000 all, 323/569 feasible (56.8%), 10/18 envelope. The envelope has 18 cases because T_r_max at or above 0.370 s is the slow end of the range. Default-budget oracle tags, not method scores: validation 569/1000, in-distribution 548/1000, held-out interior 580/1000, extrapolation below 422/500, extrapolation above 127/500, held-out specs 497/1000. Files under `experiments/results/oracle_tags_sumitomo_final/`.
+- Next step: large-budget pass on the infeasible cases, warm-started from B1, the 2D schedule, the rigid-body rule, and this B6 setting.
+
+## 2026-11-03  B6 pole placement and the B2 envelope, before any test evaluation
+- Commit: worktree on cb56bc3 plus uncommitted tagging, validation, and B6 changes. No test split is scored in this entry.
+- Config: `configs/baselines.yaml` pole_placement and gain_table.envelope. Hypothesis 1 now includes B6. The large-budget tagging warm starts are B1, the 2D schedule, the rigid-body rule, and B6. The default-budget pass does not use warm starts and is not rerun.
+- Seeds: none yet. The nine-setting grid is alpha {2, 4, 8} times margin {1.0, 1.2, 1.5}, scored later on oracle-feasible validation only. A tie keeps the earliest setting, alpha then margin.
+- Question: What is added to the comparison before any test number is computed?
+- Result: B6 is rigid-body pole placement. J_tot = J_L_hat + J_m N^2, kT = K_t N eta, viscous terms ignored. zeta from OS_max, omega = m * max(1.8 / T_r_max, 4 / (zeta T_s_max)), then K_p, K_i, K_d from the poles (s^2 + 2 zeta omega s + omega^2)(s + alpha omega), clipped to the gain ranges. B6 does not use tau_ext_hat, because a constant load does not move the linear poles. Validation and later test reports will also give every method's success on specs at least as loose as T_r_max 0.370 s, T_s_max 0.40 s, and OS_max 0.13, with the subset size. That number is not used to pick a model or a B6 setting.
+- Next step: score the nine B6 settings on the primary validation split, then the large-budget tagging pass.
+
+## 2026-11-01  New splits for both configs, and primary Ziegler-Nichols
+- Commit: cb56bc3. The worktree also has uncommitted tagging and validation changes.
+- Config: primary `configs/plant_sumitomo_final.yaml` with `configs/specs_sumitomo_final.yaml`. Replication `configs/plant_current_torque.yaml` with `configs/specs.yaml`. Same split seeds and sizes as `configs/eval.yaml`. Old split directories were not overwritten.
+- Seeds: validation 101, in-distribution 102, held-out interior 103, extrapolation 104 and 105, held-out specs 106.
+- Question: Do the new splits keep the held-out rules and store one load torque per case?
+- Result: Yes. Both sets are 1000, 1000, 1000, 500, 500, 1000. Training, validation, and in-distribution loads stay out of the held-out intervals. Interior loads sit inside them. Held-out specs sit in the spec box and out of the held-out loads. Primary step amplitudes stay inside 0.06 to pi. Replication amplitudes stay inside 0.2 to 1.6. Every case has a `tau_ext`. Primary torque is within ±16.32 N·m. Replication torque is within ±2.125 N·m. Old splits still have no torque column. Primary Ziegler-Nichols at the nominal load, linear plant: K_u 2.435 A/rad, T_u 0.363 s, gains K_p 1.461, K_i 8.062, K_d 0.0662, all inside the gain ranges. The P-only sweep is 7.3% higher in K_u. File: `experiments/results/sumitomo_final/m3_zn.yaml`. Constant load torque does not enter that linear plant.
+- Next step: tagging protocol on the primary splits, 8 workers. Default budget on every case, then the large budget on the infeasible cases with warm starts from B1, the 2D schedule, and the rule.
+
+## 2026-11-01  Primary 2D gain schedule uses 7 torque bins, and 17 cells still fail
+- Commit: cb56bc3 (the search). The 1D trace stays at `experiments/results/sumitomo_final/b2_1d_search_trace.txt`.
+- Config: `configs/plant_sumitomo_final.yaml`, `configs/specs_sumitomo_final.yaml`, `configs/baselines.yaml`. 10 inertia bins. Torque-bin candidates 3, then 5, then 7, uniform on [-0.3, 0.3]. 8 workers. Reference spec A 0.57 rad, OS 0.13, rise time from 0.09 s by ×1.05, one margin step, T_s = max(0.4, 2 T_r).
+- Seeds: 0
+- Question: What is the smallest torque-bin count where every cell passes all of its oracle-feasible tuning points?
+- Result: None of 3, 5, or 7 qualifies, so the schedule uses 7 and the failing cells are reported. A point is excluded only when the oracle never meets the reference spec there. Every excluded point is a positive torque fraction (the direction of the step) at J_L from 0.079 kg·m² through 0.5. Counts: 3 bins, 29/161 excluded, 12 failing cells, reference T_r 0.370 s; 5 bins, 41/253 excluded, 14 failing cells, reference T_r 0.389 s (margin step clipped at the 0.4 s limit); 7 bins, 57/345 excluded, 17 failing cells, reference T_r 0.370 s. The 17 cells are listed in `experiments/results/sumitomo_final/b2_2d/m3_b2_schedule.yaml`. Cells with no included point take the oracle's best-margin gains and do not fail the count rule. Torque fraction, step cap, and zeta_s are unchanged.
+- Next step: new splits for both configs, then Ziegler-Nichols, then the tagging protocol, primary first.
+
 ## 2026-11-01  Gate passes; 1D gain table cannot cover load torque
 - Commit: the plant-correction pilot table is `experiments/results/plant_correction_pilot/summary.yaml`. The 1D search stdout is `experiments/results/sumitomo_final/b2_1d_search_trace.txt`.
 - Config: Sumitomo final plant for variant (e). 200 cases, seed 0, torque seed 10001. Default oracle budget. The 1D search used 8 workers, n_bins in {5, 7, 10}, torque fractions {-0.3, 0, +0.3} of the 54.4 N·m rated output.

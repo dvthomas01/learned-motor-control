@@ -1,0 +1,9 @@
+commit: cb56bc3
+variant: pass_fail
+seed: 4
+best_success_all: 0.571
+best_success_feasible: 0.9121405750798722
+best_success_envelope: 0.8888888888888888
+n_envelope: 18
+seconds: 1655.1223575840122
+timesteps: 3000320

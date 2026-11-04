@@ -1,0 +1,26 @@
+infeasible 374
+B1 passes 0 infeasible-tagged cases
+B2 passes 0 infeasible-tagged cases
+B6 passes 0 infeasible-tagged cases
+pass_fail seed 0 passes 1 infeasible-tagged cases
+pass_fail seed 1 passes 0 infeasible-tagged cases
+pass_fail seed 2 passes 1 infeasible-tagged cases
+pass_fail seed 3 passes 0 infeasible-tagged cases
+pass_fail seed 4 passes 0 infeasible-tagged cases
+graded seed 0 passes 0 infeasible-tagged cases
+graded seed 1 passes 0 infeasible-tagged cases
+graded seed 2 passes 0 infeasible-tagged cases
+graded seed 3 passes 0 infeasible-tagged cases
+graded seed 4 passes 0 infeasible-tagged cases
+sample 100 seed 201: pop 64 gen 200 restarts 8
+  10/100  flips 0  278s
+  20/100  flips 0  349s
+  30/100  flips 0  556s
+  40/100  flips 0  676s
+  50/100  flips 0  858s
+  60/100  flips 0  1045s
+  70/100  flips 0  1228s
+  80/100  flips 0  1369s
+  90/100  flips 0  1587s
+  100/100  flips 0  1657s
+flips 0/100 (0.000) expanded=False

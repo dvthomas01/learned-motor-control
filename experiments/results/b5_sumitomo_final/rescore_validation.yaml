@@ -1,0 +1,33 @@
+plant: configs/plant_sumitomo_final.yaml
+specs: configs/specs_sumitomo_final.yaml
+split: experiments/splits/sumitomo_final/validation.npz
+tags: experiments/results/oracle_tags_sumitomo_final/validation.csv
+n_feasible: 626
+n_envelope: 18
+checkpoints: experiments/results/b5_sumitomo_final/n20000/seed{0-4}/best.pt
+runs:
+- seed: 0
+  n_pass_all: 363
+  n_pass_feasible: 363
+  n_pass_envelope: 10
+  n_infeasible_passed: 0
+- seed: 1
+  n_pass_all: 361
+  n_pass_feasible: 361
+  n_pass_envelope: 10
+  n_infeasible_passed: 0
+- seed: 2
+  n_pass_all: 354
+  n_pass_feasible: 354
+  n_pass_envelope: 8
+  n_infeasible_passed: 0
+- seed: 3
+  n_pass_all: 372
+  n_pass_feasible: 372
+  n_pass_envelope: 9
+  n_infeasible_passed: 0
+- seed: 4
+  n_pass_all: 340
+  n_pass_feasible: 340
+  n_pass_envelope: 10
+  n_infeasible_passed: 0

@@ -1,0 +1,94 @@
+current_torque validation: retag 435 cases, pop=32 gen=100 restarts=5
+current_torque test_id: retag 444 cases, pop=32 gen=100 restarts=5
+current_torque heldout_interior: retag 439 cases, pop=32 gen=100 restarts=5
+current_torque extrapolation_lo: retag 61 cases, pop=32 gen=100 restarts=5
+current_torque extrapolation_hi: retag 337 cases, pop=32 gen=100 restarts=5
+current_torque heldout_specs: retag 597 cases, pop=32 gen=100 restarts=5
+phase: retag
+commit: cb56bc3
+splits:
+  validation:
+    n: 1000
+    feasible: 605
+    rate: 0.605
+    seconds: 3375.7110328329727
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  test_id:
+    n: 1000
+    feasible: 593
+    rate: 0.593
+    seconds: 2611.7000855410006
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  heldout_interior:
+    n: 1000
+    feasible: 615
+    rate: 0.615
+    seconds: 2421.048845292011
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  extrapolation_lo:
+    n: 500
+    feasible: 445
+    rate: 0.89
+    seconds: 423.7011572920019
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  extrapolation_hi:
+    n: 500
+    feasible: 166
+    rate: 0.332
+    seconds: 1941.9579793749726
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+  heldout_specs:
+    n: 1000
+    feasible: 445
+    rate: 0.445
+    seconds: 3487.391422666027
+    budget:
+      popsize: 32
+      max_generations: 100
+      restarts: 5
+    warm_starts:
+    - B1
+    - B2
+    - rule_action
+    - B6
+

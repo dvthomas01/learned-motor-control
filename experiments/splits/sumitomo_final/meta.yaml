@@ -1,0 +1,26 @@
+seeds:
+  validation: 101
+  test_id: 102
+  heldout_interior: 103
+  extrapolation_lo: 104
+  extrapolation_hi: 105
+  heldout_specs: 106
+n:
+  validation: 1000
+  test_id: 1000
+  heldout_interior: 1000
+  extrapolation_lo: 500
+  extrapolation_hi: 500
+  heldout_specs: 1000
+heldout_loads:
+- - 0.0135
+  - 0.0186
+- - 0.0849
+  - 0.117
+heldout_spec_box:
+  T_r_max:
+  - 0.05
+  - 0.08
+  OS_max:
+  - 0.05
+  - 0.1

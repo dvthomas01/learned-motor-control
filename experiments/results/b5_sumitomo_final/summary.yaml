@@ -1,0 +1,113 @@
+commit: cb56bc3
+elapsed_s: 262.71285683399765
+by_n:
+  1000:
+    seeds:
+    - 0
+    best_success_feasible:
+    - 0.33706070287539935
+    median_feasible: 0.33706070287539935
+    best_success_all:
+    - 0.211
+    best_success_envelope:
+    - 0.2777777777777778
+  5000:
+    seeds:
+    - 0
+    best_success_feasible:
+    - 0.5175718849840255
+    median_feasible: 0.5175718849840255
+    best_success_all:
+    - 0.324
+    best_success_envelope:
+    - 0.5555555555555556
+  20000:
+    seeds:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    best_success_feasible:
+    - 0.5798722044728435
+    - 0.5766773162939297
+    - 0.5654952076677316
+    - 0.5942492012779552
+    - 0.5431309904153354
+    median_feasible: 0.5766773162939297
+    best_success_all:
+    - 0.363
+    - 0.361
+    - 0.354
+    - 0.372
+    - 0.34
+    best_success_envelope:
+    - 0.5555555555555556
+    - 0.5555555555555556
+    - 0.4444444444444444
+    - 0.5
+    - 0.5555555555555556
+runs:
+- commit: cb56bc3
+  n_labels: 1000
+  seed: 0
+  best_success_feasible: 0.33706070287539935
+  best_success_all: 0.211
+  best_success_envelope: 0.2777777777777778
+  n_envelope: 18
+  seconds: 34.707756166986655
+  epochs: 80
+- commit: cb56bc3
+  n_labels: 5000
+  seed: 0
+  best_success_feasible: 0.5175718849840255
+  best_success_all: 0.324
+  best_success_envelope: 0.5555555555555556
+  n_envelope: 18
+  seconds: 34.931365000025835
+  epochs: 80
+- commit: cb56bc3
+  n_labels: 20000
+  seed: 0
+  best_success_feasible: 0.5798722044728435
+  best_success_all: 0.363
+  best_success_envelope: 0.5555555555555556
+  n_envelope: 18
+  seconds: 38.276390000013635
+  epochs: 80
+- commit: cb56bc3
+  n_labels: 20000
+  seed: 1
+  best_success_feasible: 0.5766773162939297
+  best_success_all: 0.361
+  best_success_envelope: 0.5555555555555556
+  n_envelope: 18
+  seconds: 38.213382875022944
+  epochs: 80
+- commit: cb56bc3
+  n_labels: 20000
+  seed: 2
+  best_success_feasible: 0.5654952076677316
+  best_success_all: 0.354
+  best_success_envelope: 0.4444444444444444
+  n_envelope: 18
+  seconds: 37.964969958004076
+  epochs: 80
+- commit: cb56bc3
+  n_labels: 20000
+  seed: 3
+  best_success_feasible: 0.5942492012779552
+  best_success_all: 0.372
+  best_success_envelope: 0.5
+  n_envelope: 18
+  seconds: 38.99070204200689
+  epochs: 80
+- commit: cb56bc3
+  n_labels: 20000
+  seed: 4
+  best_success_feasible: 0.5431309904153354
+  best_success_all: 0.34
+  best_success_envelope: 0.5555555555555556
+  n_envelope: 18
+  seconds: 39.0396121670492
+  epochs: 80

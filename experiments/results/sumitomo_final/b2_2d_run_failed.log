@@ -1,0 +1,85 @@
+n_torque=3 step 0: T_r 0.0900 T_s 0.400  pass 126/161  new calls 161
+n_torque=3 step 1: T_r 0.0945 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 2: T_r 0.0992 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 3: T_r 0.1042 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 4: T_r 0.1094 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 5: T_r 0.1149 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 6: T_r 0.1206 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 7: T_r 0.1266 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 8: T_r 0.1330 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 9: T_r 0.1396 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 10: T_r 0.1466 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 11: T_r 0.1539 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 12: T_r 0.1616 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 13: T_r 0.1697 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 14: T_r 0.1782 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 15: T_r 0.1871 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 16: T_r 0.1965 T_s 0.400  pass 126/161  new calls 35
+n_torque=3 step 17: T_r 0.2063 T_s 0.413  pass 127/161  new calls 35
+n_torque=3 step 18: T_r 0.2166 T_s 0.433  pass 127/161  new calls 34
+n_torque=3 step 19: T_r 0.2274 T_s 0.455  pass 127/161  new calls 34
+n_torque=3 step 20: T_r 0.2388 T_s 0.478  pass 128/161  new calls 34
+n_torque=3 step 21: T_r 0.2507 T_s 0.501  pass 129/161  new calls 33
+n_torque=3 step 22: T_r 0.2633 T_s 0.527  pass 129/161  new calls 32
+n_torque=3 step 23: T_r 0.2764 T_s 0.553  pass 129/161  new calls 32
+n_torque=3 step 24: T_r 0.2903 T_s 0.581  pass 130/161  new calls 32
+n_torque=3 step 25: T_r 0.3048 T_s 0.610  pass 130/161  new calls 31
+n_torque=3 step 26: T_r 0.3200 T_s 0.640  pass 130/161  new calls 31
+n_torque=3 step 27: T_r 0.3360 T_s 0.672  pass 130/161  new calls 31
+n_torque=3 step 28: T_r 0.3528 T_s 0.706  pass 132/161  new calls 31
+n_torque=3 step 29: T_r 0.3705 T_s 0.741  pass 132/161  new calls 29
+n_torque=3 step 30: T_r 0.3890 T_s 0.778  pass 132/161  new calls 29
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/Users/damithomas/.local/share/uv/python/cpython-3.11.11-macos-aarch64-none/lib/python3.11/concurrent/futures/process.py", line 261, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/damithomas/.local/share/uv/python/cpython-3.11.11-macos-aarch64-none/lib/python3.11/concurrent/futures/process.py", line 210, in _process_chunk
+    return [fn(*args) for args in chunk]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/damithomas/.local/share/uv/python/cpython-3.11.11-macos-aarch64-none/lib/python3.11/concurrent/futures/process.py", line 210, in <listcomp>
+    return [fn(*args) for args in chunk]
+            ^^^^^^^^^
+  File "/Users/damithomas/Documents/MEng Research/Learned Motor Control/scripts/run_b2_2d.py", line 77, in _cell_oracle
+    res = tune(
+          ^^^^^
+  File "/Users/damithomas/Documents/MEng Research/Learned Motor Control/src/gaingen/baselines/oracle.py", line 282, in tune
+    restart_best.append(_one(x0))
+                        ^^^^^^^^
+  File "/Users/damithomas/Documents/MEng Research/Learned Motor Control/src/gaingen/baselines/oracle.py", line 257, in _one
+    obj = evaluate(
+          ^^^^^^^^^
+  File "/Users/damithomas/Documents/MEng Research/Learned Motor Control/src/gaingen/baselines/oracle.py", line 150, in evaluate
+    rows = specs_repeat(specs, n_a * n_l)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/damithomas/Documents/MEng Research/Learned Motor Control/src/gaingen/baselines/oracle.py", line 173, in specs_repeat
+    raise ValueError(f"expected one spec, got {len(specs.A)}")
+ValueError: expected one spec, got 9
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/damithomas/Documents/MEng Research/Learned Motor Control/scripts/run_b2_2d.py", line 293, in <module>
+    main()
+  File "/Users/damithomas/Documents/MEng Research/Learned Motor Control/scripts/run_b2_2d.py", line 262, in main
+    ran[n] = _run_count(
+             ^^^^^^^^^^^
+  File "/Users/damithomas/Documents/MEng Research/Learned Motor Control/scripts/run_b2_2d.py", line 179, in _run_count
+    tuned = list(ex.map(_cell_oracle, [job[:7] for job in cell_jobs]))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/damithomas/.local/share/uv/python/cpython-3.11.11-macos-aarch64-none/lib/python3.11/concurrent/futures/process.py", line 620, in _chain_from_iterable_of_lists
+    for element in iterable:
+  File "/Users/damithomas/.local/share/uv/python/cpython-3.11.11-macos-aarch64-none/lib/python3.11/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/damithomas/.local/share/uv/python/cpython-3.11.11-macos-aarch64-none/lib/python3.11/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/damithomas/.local/share/uv/python/cpython-3.11.11-macos-aarch64-none/lib/python3.11/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/damithomas/.local/share/uv/python/cpython-3.11.11-macos-aarch64-none/lib/python3.11/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+ValueError: expected one spec, got 9

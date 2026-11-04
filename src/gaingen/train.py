@@ -30,13 +30,15 @@ def make_ppo(
     plant_cfg=None,
     reward_variant: str | None = None,
     seed: int | None = None,
+    spec_cfg=None,
 ):
     """Build a PPO model on GainGenSB3VecEnv. Caller owns learn()."""
     from stable_baselines3 import PPO
 
     train_cfg = train_cfg if train_cfg is not None else load_train_config()
     cfg = plant_cfg if plant_cfg is not None else load_config()
-    spec_cfg = load_spec_config(DEFAULT_SPECS_PATH, cfg)
+    if spec_cfg is None:
+        spec_cfg = load_spec_config(DEFAULT_SPECS_PATH, cfg)
     reward_cfg = load_reward_config(DEFAULT_REWARDS_PATH, spec_cfg)
     if reward_variant is not None:
         if reward_variant not in VARIANTS:

@@ -1,0 +1,64 @@
+current_torque validation: tag 1000 cases, pop=16 gen=60 restarts=3
+current_torque test_id: tag 1000 cases, pop=16 gen=60 restarts=3
+current_torque heldout_interior: tag 1000 cases, pop=16 gen=60 restarts=3
+current_torque extrapolation_lo: tag 500 cases, pop=16 gen=60 restarts=3
+current_torque extrapolation_hi: tag 500 cases, pop=16 gen=60 restarts=3
+current_torque heldout_specs: tag 1000 cases, pop=16 gen=60 restarts=3
+phase: tag
+commit: cb56bc3
+splits:
+  validation:
+    n: 1000
+    feasible: 565
+    rate: 0.565
+    seconds: 638.7102462080074
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  test_id:
+    n: 1000
+    feasible: 556
+    rate: 0.556
+    seconds: 648.5613877089927
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  heldout_interior:
+    n: 1000
+    feasible: 561
+    rate: 0.561
+    seconds: 635.7313093330013
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  extrapolation_lo:
+    n: 500
+    feasible: 439
+    rate: 0.878
+    seconds: 334.74924462498166
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  extrapolation_hi:
+    n: 500
+    feasible: 163
+    rate: 0.326
+    seconds: 333.6130627079983
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+  heldout_specs:
+    n: 1000
+    feasible: 403
+    rate: 0.403
+    seconds: 711.7780559579842
+    budget:
+      popsize: 16
+      max_generations: 60
+      restarts: 3
+
