@@ -1,0 +1,35 @@
+# B3-fixed on the primary plant. Same six settings as B3, with w_ss = 1 in every setting.
+# The recorded B3 run is not replaced. Point --specs at configs/specs_sumitomo_final.yaml.
+log_std_init: -1.0
+seeds: [0, 1, 2, 3, 4]
+n_envs: 64
+n_steps: 8
+batch_size: 256
+n_epochs: 10
+total_timesteps: 3000000
+min_timesteps: 1000000
+early_stop_patience: 600000
+tune_timesteps: 1000000
+learning_rate: 3.0e-4
+gamma: 1.0
+gae_lambda: 1.0
+ent_coef: 0.01
+vf_coef: 0.5
+max_grad_norm: 0.5
+clip_range: 0.2
+policy: MlpPolicy
+net_arch: [64, 64]
+eval_every: 50000
+tensorboard_log: experiments/tb
+out_dir: experiments/results/b3_fixed_sumitomo_final
+tune_out_dir: experiments/results/b3_fixed_tune_sumitomo_final
+tb_prefix: b3_fixed
+reward: hand_shaped_fixed
+spec_variant: pass_fail
+weight_grid:
+  - {name: default, w_iae: 1.0, w_os: 1.0, w_ts: 1.0, w_ss: 1.0}
+  - {name: iae_x3, w_iae: 3.0, w_os: 1.0, w_ts: 1.0, w_ss: 1.0}
+  - {name: os_x3, w_iae: 1.0, w_os: 3.0, w_ts: 1.0, w_ss: 1.0}
+  - {name: ts_x3, w_iae: 1.0, w_os: 1.0, w_ts: 3.0, w_ss: 1.0}
+  - {name: os_ts_x3, w_iae: 1.0, w_os: 3.0, w_ts: 3.0, w_ss: 1.0}
+  - {name: iae_ts_x3, w_iae: 3.0, w_os: 1.0, w_ts: 3.0, w_ss: 1.0}

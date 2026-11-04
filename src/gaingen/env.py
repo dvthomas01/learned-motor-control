@@ -28,14 +28,21 @@ import numpy as np
 from gaingen.config import Config, load_config
 from gaingen.controller import gains_from_normalized
 from gaingen.metrics import metrics_from_response
-from gaingen.rewards import RewardConfig, hand_shaped_reward, load_reward_config, passes, spec_reward
+from gaingen.rewards import (
+    RewardConfig,
+    hand_shaped_fixed_reward,
+    hand_shaped_reward,
+    load_reward_config,
+    passes,
+    spec_reward,
+)
 from gaingen.sim import simulate_step
 from gaingen.specs import DEFAULT_SPECS_PATH, SpecConfig, Specs, load_spec_config
 from gaingen.splits import load_split_config, sample_train_loads, sample_train_specs
 from gaingen.stability import closed_loop_radii, is_stable
 
 DEFAULT_REWARDS_PATH = Path(__file__).resolve().parents[2] / "configs" / "rewards.yaml"
-REWARD_KINDS = ("spec", "hand_shaped")
+REWARD_KINDS = ("spec", "hand_shaped", "hand_shaped_fixed")
 MIN_LOAD_ESTIMATE_RATIO = 1e-3  # keeps J_L_hat positive; never reached at the 5 to 20% noise levels used
 OBS_BOUND = 10.0  # 4.5 training-range widths past each end; a load one decade outside maps to about ±2
 OBS_DIM = 5  # T_r_max, T_s_max, OS_max, A, J_L_hat
@@ -172,6 +179,8 @@ def score_gains(
     r_spec = spec_reward(m, specs, reward_cfg, stable=stable)
     if reward_kind == "spec":
         reward = r_spec
+    elif reward_kind == "hand_shaped_fixed":
+        reward = hand_shaped_fixed_reward(resp.t, resp.y, m, specs, reward_cfg, stable=stable)
     else:
         reward = hand_shaped_reward(resp.t, resp.y, m, specs, reward_cfg, stable=stable)
     passed = passes(m, specs, reward_cfg, stable=stable)

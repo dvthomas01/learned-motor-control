@@ -28,3 +28,16 @@ hand_shaped:
   w_os: 1.0                 # PLACEHOLDER until M5
   w_ts: 1.0                 # PLACEHOLDER until M5
   diverged_penalty: -10.0   # reward for a diverged run. PLACEHOLDER until M5
+
+# B3-fixed, the headline hand-shaped comparison after the external review.
+# The recorded B3 penalty stays above. Each weighted term is capped, steady-state
+# error is included, and there is still no hinge:
+#   r = -(min(w_iae*IAE/(|A|*T_r_max), c) + min(w_os*OS/max(OS_max, floor), c)
+#         + min(w_ts*t_s/T_s_max, c) + min(w_ss*e_ss/e_ss_max, c))
+# Diverged, unsettled, or unstable runs get -(4*c) - 1, computed in code.
+hand_shaped_fixed:
+  w_iae: 1.0
+  w_os: 1.0
+  w_ts: 1.0
+  w_ss: 1.0
+  term_cap: 10.0

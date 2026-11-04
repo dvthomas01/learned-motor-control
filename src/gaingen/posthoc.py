@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from math import comb
 
+import numpy as np
+
 SPLIT_ORDER = (
     "test_id",
     "heldout_interior",
@@ -22,7 +24,7 @@ SPLIT_NAME = {
 }
 METHOD_NAME = {
     "oracle": "Oracle",
-    "b1": "B1",
+    "b1": "reference: ultimate-gain method, not applicable to positioning servos",
     "b2": "B2",
     "b6": "B6",
     "graded": "Graded",
@@ -114,6 +116,38 @@ def paired_rows(report: dict) -> list[dict]:
     return raw
 
 
+def hierarchical_bootstrap(
+    left: np.ndarray,
+    right: np.ndarray,
+    rng: np.random.Generator,
+    n_boot: int = 1000,
+) -> tuple[float, float, float]:
+    """Mean matched-seed success difference and a 95 percent interval.
+
+    ``left`` is (n_seeds, n_cases). ``right`` is the same shape, or (n_cases,)
+    when the comparison has one gain vector. Each resample draws seeds with
+    replacement and then cases with replacement. Both methods see the same cases.
+    The point is the mean over seeds of the per-seed difference on the original cases.
+    """
+    a = np.asarray(left, dtype=bool)
+    b = np.asarray(right, dtype=bool)
+    if a.ndim != 2:
+        raise ValueError("left must have shape (n_seeds, n_cases)")
+    if b.ndim == 1:
+        b = np.broadcast_to(b, a.shape)
+    if b.shape != a.shape:
+        raise ValueError("right must match left or be one case vector")
+    n_seeds, n_cases = a.shape
+    point = float((a.mean(axis=1) - b.mean(axis=1)).mean())
+    seed_draw = rng.integers(0, n_seeds, size=(int(n_boot), n_seeds))
+    case_draw = rng.integers(0, n_cases, size=(int(n_boot), n_cases))
+    a_sel = a[seed_draw[:, :, None], case_draw[:, None, :]]
+    b_sel = b[seed_draw[:, :, None], case_draw[:, None, :]]
+    samples = (a_sel.mean(axis=2) - b_sel.mean(axis=2)).mean(axis=1)
+    lo, hi = np.quantile(samples, [0.025, 0.975])
+    return point, float(lo), float(hi)
+
+
 def posthoc_block(rows: list[dict]) -> dict:
     """The block appended to report.yaml. It is not part of the declared protocol."""
     return {
@@ -201,7 +235,24 @@ def results_markdown(report: dict, rows: list[dict]) -> str:
             f"{row['only_left']} | {row['only_right']} | "
             f"{row['mcnemar_p']:.3g} | {row['holm_p']:.3g} |"
         )
-    lines.extend(["", "Not computed, because the per-case results were not saved:", ""])
+    lines.extend([
+        "",
+        "B1 is a reference from the ultimate-gain method. It is not applicable to positioning servos. "
+        "On the ideal linear plant at nominal load, those gains give 82% overshoot and never settle within 2 s, "
+        "and they are unstable at the maximum load. The B1 counts above are unchanged.",
+        "",
+        "## Limitations",
+        "",
+        "- Bit-exact reproducibility is per machine.",
+        "- The simulator's current-lag discretization differs slightly from the stability model. "
+        "An independent check found 0.07% pass/fail flips.",
+        "- i_applied ignores the lag and the voltage limit.",
+        "- The voltage limit is an on/off cutoff.",
+        "- The held-out load gaps are narrow, and the held-out spec box lies inside the training ranges.",
+        "",
+        "Not computed, because the per-case results were not saved:",
+        "",
+    ])
     for item in NOT_COMPUTED:
         lines.append(f"- {item}")
     lines.append("")

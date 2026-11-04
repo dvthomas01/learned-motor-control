@@ -89,3 +89,19 @@ def test_primary_b3_config_keeps_the_declared_grid():
     assert primary["reward"] == "hand_shaped"
     assert Path(primary["out_dir"]).parts[-1] == "b3_sumitomo_final"
     assert Path(primary["tune_out_dir"]).parts[-1] == "b3_tune_sumitomo_final"
+
+
+def test_b3_fixed_grid_adds_unit_steady_state_weight_and_keeps_b3():
+    b3 = yaml.safe_load((REPO_ROOT / "configs" / "train_b3_sumitomo_final.yaml").read_text())
+    fixed = yaml.safe_load((REPO_ROOT / "configs" / "train_b3_fixed_sumitomo_final.yaml").read_text())
+    assert b3["reward"] == "hand_shaped"
+    assert fixed["reward"] == "hand_shaped_fixed"
+    assert len(fixed["weight_grid"]) == len(b3["weight_grid"]) == 6
+    for old, new in zip(b3["weight_grid"], fixed["weight_grid"]):
+        assert new["name"] == old["name"]
+        assert new["w_ss"] == 1.0
+        assert {k: new[k] for k in ("w_iae", "w_os", "w_ts")} == {k: old[k] for k in ("w_iae", "w_os", "w_ts")}
+    assert fixed["log_std_init"] == -1.0
+    assert fixed["tune_timesteps"] == 1_000_000
+    assert fixed["total_timesteps"] == 3_000_000
+    assert Path(fixed["out_dir"]).parts[-1] == "b3_fixed_sumitomo_final"

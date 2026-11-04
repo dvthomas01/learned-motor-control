@@ -18,6 +18,12 @@ Hand-shaped B3, spec-normalized but deliberately not the envelope:
     r = -(w_iae IAE / (|A| T_r_max) + w_os OS / max(OS_max, os_floor) + w_ts t_s / T_s_max)
 IAE is dense and not a spec, and there is no hinge, so it keeps rewarding
 improvement past the target. Diverged or unstable runs get the fixed penalty.
+That fixed penalty is kept for the recorded B3 runs. It sits above many
+stable-but-poor responses, so those runs are not the headline comparison.
+
+B3-fixed caps each of four dense terms at term_cap and adds steady-state error.
+Diverged, unsettled, or unstable runs get -(4 * term_cap) - 1, which is below
+every settled stable run. There is still no hinge.
 """
 
 from __future__ import annotations
@@ -45,12 +51,24 @@ class HandShapedParams:
 
 
 @dataclass(frozen=True)
+class HandShapedFixedParams:
+    """B3-fixed weights. term_cap is dimensionless and applies after weighting."""
+
+    w_iae: float
+    w_os: float
+    w_ts: float
+    w_ss: float
+    term_cap: float
+
+
+@dataclass(frozen=True)
 class RewardConfig:
     variant: str              # "pass_fail" or "graded"
     weights: np.ndarray       # (4,) graded weights, order VIOLATION_NAMES
     v_cap: float
     os_floor: float           # overshoot denominator floor, from specs.yaml
     hand_shaped: HandShapedParams
+    hand_shaped_fixed: HandShapedFixedParams
 
 
 def load_reward_config(path: str | Path, spec_cfg: SpecConfig) -> RewardConfig:
@@ -76,12 +94,20 @@ def load_reward_config(path: str | Path, spec_cfg: SpecConfig) -> RewardConfig:
         w_ts=_positive(raw, "hand_shaped", "w_ts"),
         diverged_penalty=_number(raw, "hand_shaped", "diverged_penalty"),
     )
+    fixed = HandShapedFixedParams(
+        w_iae=_positive(raw, "hand_shaped_fixed", "w_iae"),
+        w_os=_positive(raw, "hand_shaped_fixed", "w_os"),
+        w_ts=_positive(raw, "hand_shaped_fixed", "w_ts"),
+        w_ss=_positive(raw, "hand_shaped_fixed", "w_ss"),
+        term_cap=_positive(raw, "hand_shaped_fixed", "term_cap"),
+    )
     return RewardConfig(
         variant=variant,
         weights=np.array(weights),
         v_cap=_positive(raw, "spec_envelope", "v_cap"),
         os_floor=spec_cfg.ranges.OS_max_lo,
         hand_shaped=hs,
+        hand_shaped_fixed=fixed,
     )
 
 
@@ -169,6 +195,39 @@ def hand_shaped_reward(
             + hs.w_os * mm.overshoot / np.maximum(s.OS_max, cfg.os_floor)
             + hs.w_ts * mm.t_s / s.T_s_max
         )
+    return r
+
+
+def hand_shaped_fixed_fail(cfg: RewardConfig) -> float:
+    """Reward for a diverged, unsettled, or unstable B3-fixed run.
+
+    One below the worst settled stable reward. Each of the four capped terms
+    is at most term_cap, so that worst reward is -4 * term_cap.
+    """
+    return -(4.0 * cfg.hand_shaped_fixed.term_cap) - 1.0
+
+
+def hand_shaped_fixed_reward(
+    t: np.ndarray, y: np.ndarray, m: StepMetrics, specs: Specs, cfg: RewardConfig,
+    stable: np.ndarray | None = None,
+) -> np.ndarray:
+    """B3-fixed reward, shape (batch,). Dense, capped, no hinge at the spec.
+
+    Failed rows are scored first and do not enter the term arithmetic.
+    """
+    hs = cfg.hand_shaped_fixed
+    ok = ~failed(m, stable)
+    r = np.full(len(m.t_r), hand_shaped_fixed_fail(cfg))
+    if np.any(ok):
+        s, mm = _rows(specs, ok), _rows(m, ok)
+        A = np.abs(s.A)
+        terms = np.column_stack([
+            hs.w_iae * iae(t, y[ok], s.A) / (A * s.T_r_max),
+            hs.w_os * mm.overshoot / np.maximum(s.OS_max, cfg.os_floor),
+            hs.w_ts * mm.t_s / s.T_s_max,
+            hs.w_ss * mm.e_ss / s.e_ss_max,
+        ])
+        r[ok] = -np.minimum(terms, hs.term_cap).sum(axis=1)
     return r
 
 

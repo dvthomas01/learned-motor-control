@@ -25,9 +25,14 @@ DEFAULT_B3 = ROOT / "configs" / "train_b3.yaml"
 
 def with_weights(train_cfg: dict, setting: dict, *, tune: bool) -> dict:
     t = dict(train_cfg)
-    t["hand_shaped"] = {k: float(setting[k]) for k in ("w_iae", "w_os", "w_ts")}
+    keys = ("w_iae", "w_os", "w_ts", "w_ss")
+    weights = {k: float(setting[k]) for k in keys if k in setting}
+    if train_cfg.get("reward") == "hand_shaped_fixed":
+        t["hand_shaped_fixed"] = weights
+    else:
+        t["hand_shaped"] = {k: weights[k] for k in ("w_iae", "w_os", "w_ts")}
     t["variants"] = [setting["name"]]
-    t["tb_prefix"] = "b3"
+    t["tb_prefix"] = train_cfg.get("tb_prefix", "b3")
     if tune:
         t["out_dir"] = train_cfg["tune_out_dir"]
         t["total_timesteps"] = int(train_cfg["tune_timesteps"])
@@ -77,6 +82,7 @@ def main() -> None:
     spec_cfg = load_spec_config(args.specs, cfg)
     specs, J_L, obs, feasible, tau = train_m4.load_validation(cfg, spec_cfg)
     print(f"commit {commit}; B3 validation {feasible.sum()}/{len(feasible)} oracle-feasible", flush=True)
+    _log_correction(commit, train_cfg.get("reward", "hand_shaped"))
     t0 = time.perf_counter()
     grid = list(train_cfg["weight_grid"])
     if len(grid) > 6:
@@ -86,11 +92,12 @@ def main() -> None:
         tune_rows = []
         for setting in grid:
             tcfg = with_weights(train_cfg, setting, tune=True)
-            print(f"\n=== tune {setting['name']} {tcfg['hand_shaped']} seed 0, 1M ===", flush=True)
+            shown = tcfg.get("hand_shaped_fixed", tcfg.get("hand_shaped"))
+            print(f"\n=== tune {setting['name']} {shown} seed 0, 1M ===", flush=True)
             summaries = run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit, tau)
             s = summaries[0]
             tune_rows.append({
-                "name": setting["name"], **tcfg["hand_shaped"],
+                "name": setting["name"], **shown,
                 "best_success_feasible": s["best_success_feasible"],
                 "best_success_all": s["best_success_all"],
                 "best_success_envelope": s.get("best_success_envelope"),
@@ -123,7 +130,7 @@ def main() -> None:
     out = {
         "commit": commit,
         "elapsed_s": time.perf_counter() - t0,
-        "weights": {k: setting[k] for k in ("name", "w_iae", "w_os", "w_ts")},
+        "weights": {k: setting[k] for k in setting if k != "name"} | {"name": setting["name"]},
         "best_success_feasible": feas,
         "median_feasible": float(np.median(feas)),
         "best_success_all": alls,
@@ -138,6 +145,30 @@ def main() -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(yaml.safe_dump(out, sort_keys=False))
     print(f"B3 median feasible {out['median_feasible']:.3f} wall {out['elapsed_s']/3600:.2f} h")
+
+
+def _log_correction(commit: str, reward: str) -> None:
+    if reward != "hand_shaped_fixed":
+        return
+    path = ROOT / "experiments" / "LOG.md"
+    marker = "## 2026-11-04  B3-fixed baseline correction"
+    text = path.read_text()
+    if marker in text:
+        path.write_text(text.replace("Commit: pending.", f"Commit: {commit}.", 1))
+        return
+    entry = (
+        f"\n{marker}\n"
+        f"- Commit: {commit}. Found in external review. The recorded B3 runs are kept.\n"
+        "- Question: Does the hand-shaped baseline pay more for an unstable gain than for a poor stable response?\n"
+        "- Result: Yes. B3's fixed penalty of -10 sits above about 69% of stable-but-poor responses, "
+        "and B3 has no steady-state term. B3-fixed caps each of IAE, overshoot, settling time, and "
+        "steady-state error at 10, stays dense with no hinge, and scores diverged, unsettled, and "
+        "unstable runs at -(4*10)-1. The same six weight settings are tuned with w_ss = 1. "
+        "B3-fixed replaces B3 as the headline hand-shaped comparison.\n"
+        "- Next step: Train B3-fixed, then evaluate it once on the five test splits.\n"
+    )
+    needle = "\n## 2026-11-04  M6 primary post-hoc"
+    path.write_text(text.replace(needle, entry + needle, 1) if needle in text else entry + text)
 
 
 if __name__ == "__main__":

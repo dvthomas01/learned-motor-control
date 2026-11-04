@@ -10,7 +10,7 @@ Every count below is copied from `experiments/results/m6_sumitomo_final/report.y
 | B5 | 318/601 | 279/655 | 346/442 | 53/150 | 274/506 |
 | B2 | 314/601 | 329/655 | 424/442 | 22/150 | 262/506 |
 | B6 | 66/601 | 57/655 | 146/442 | 0/150 | 36/506 |
-| B1 | 0/601 | 0/655 | 0/442 | 0/150 | 0/506 |
+| reference: ultimate-gain method, not applicable to positioning servos | 0/601 | 0/655 | 0/442 | 0/150 | 0/506 |
 | Oracle | 601/601 | 655/655 | 442/442 | 150/150 | 506/506 |
 
 Graded's in-distribution median seed is 3: 521 of 601, saved median_feasible 0.8668885191347754, case-bootstrap interval 0.8419301164725458 to 0.8935108153078203. All-cases median_all is 0.522 (522/1000). The oracle passes every tagged-feasible case. All-cases, envelope, violations, integral action, noise, and infeasible-tag passes are in `paper/tables/`, from the fields of the same report. Declared paired differences are `splits.<split>.paired`.
@@ -38,6 +38,16 @@ Exact McNemar p-values use `only_left` and `only_right`. Holm uses all 15 compar
 | Held-out specs | graded_vs_b3 | 43 | 4 | 2.78e-09 | 1.67e-08 |
 | Held-out specs | graded_vs_b2 | 174 | 0 | 8.35e-53 | 1e-51 |
 | Held-out specs | graded_vs_b5 | 166 | 4 | 4.6e-44 | 4.6e-43 |
+
+B1 is a reference from the ultimate-gain method. It is not applicable to positioning servos. On the ideal linear plant at nominal load, those gains give 82% overshoot and never settle within 2 s, and they are unstable at the maximum load. The B1 counts above are unchanged.
+
+## Limitations
+
+- Bit-exact reproducibility is per machine.
+- The simulator's current-lag discretization differs slightly from the stability model. An independent check found 0.07% pass/fail flips.
+- i_applied ignores the lag and the voltage limit.
+- The voltage limit is an on/off cutoff.
+- The held-out load gaps are narrow, and the held-out spec box lies inside the training ranges.
 
 Not computed, because the per-case results were not saved:
 

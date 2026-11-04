@@ -21,6 +21,12 @@ Template:
 - Next step:
 ```
 
+## 2026-11-04  B3-fixed baseline correction
+- Commit: pending. Found in external review. The recorded B3 runs are kept.
+- Question: Does the hand-shaped baseline pay more for an unstable gain than for a poor stable response?
+- Result: Yes. B3's fixed penalty of -10 sits above about 69% of stable-but-poor responses, and B3 has no steady-state term. B3-fixed caps each of IAE, overshoot, settling time, and steady-state error at 10, stays dense with no hinge, and scores diverged, unsettled, and unstable runs at -(4*10)-1. The same six weight settings are tuned with w_ss = 1. B3-fixed replaces B3 as the headline hand-shaped comparison.
+- Next step: Train B3-fixed, then evaluate it once on the five test splits.
+
 ## 2026-11-04  M6 primary post-hoc
 - Commit: cb669fe, tag m6-primary. Declared M6 numbers were not rescored.
 - Question: Which extra summaries can be computed from the saved report without a new simulation?

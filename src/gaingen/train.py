@@ -48,6 +48,12 @@ def make_ppo(
         hs_kw = {k: float(v) for k, v in train_cfg["hand_shaped"].items()
                  if k in ("w_iae", "w_os", "w_ts", "diverged_penalty")}
         reward_cfg = replace(reward_cfg, hand_shaped=replace(reward_cfg.hand_shaped, **hs_kw))
+    if train_cfg.get("hand_shaped_fixed"):
+        fixed_keys = ("w_iae", "w_os", "w_ts", "w_ss", "term_cap")
+        fixed_kw = {k: float(v) for k, v in train_cfg["hand_shaped_fixed"].items() if k in fixed_keys}
+        reward_cfg = replace(
+            reward_cfg, hand_shaped_fixed=replace(reward_cfg.hand_shaped_fixed, **fixed_kw),
+        )
     seed = int(train_cfg["seed"] if seed is None else seed)
     env = sb3_vec_env(
         int(train_cfg["n_envs"]),

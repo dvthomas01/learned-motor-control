@@ -5,10 +5,11 @@ from __future__ import annotations
 from math import comb
 from pathlib import Path
 
+import numpy as np
 import pytest
 import yaml
 
-from gaingen.posthoc import holm_adjust, mcnemar_exact_p, paired_rows
+from gaingen.posthoc import hierarchical_bootstrap, holm_adjust, mcnemar_exact_p, paired_rows
 
 
 def _direct_mcnemar(only_left: int, only_right: int) -> float:
@@ -30,6 +31,19 @@ def test_mcnemar_matches_the_binomial_tail_on_a_small_table():
 def test_mcnemar_rejects_negative_counts():
     with pytest.raises(ValueError):
         mcnemar_exact_p(-1, 2)
+
+
+def test_hierarchical_bootstrap_matches_seeds_then_resamples_cases():
+    left = np.array([[1, 1, 0, 0], [1, 0, 0, 0]], dtype=bool)
+    right = np.array([[1, 0, 0, 0], [1, 0, 0, 0]], dtype=bool)
+    point, lo, hi = hierarchical_bootstrap(left, right, np.random.default_rng(401), n_boot=1000)
+    # Seed differences are 0.25 and 0. The mean is 0.125.
+    assert point == pytest.approx(0.125)
+    assert lo <= point <= hi
+    shared = np.array([1, 0, 0, 0], dtype=bool)
+    point_b, lo_b, hi_b = hierarchical_bootstrap(left, shared, np.random.default_rng(401), n_boot=200)
+    assert point_b == pytest.approx(0.125)
+    assert lo_b <= point_b <= hi_b
 
 
 def test_holm_is_monotone_after_sorting_and_keeps_input_order():
@@ -59,6 +73,12 @@ def test_paired_rows_use_saved_exclusive_counts_and_do_not_change_them():
     assert rows[0]["holm_p"] <= rows[1]["holm_p"] or rows[0]["mcnemar_p"] >= rows[1]["mcnemar_p"]
     assert report["splits"]["test_id"]["paired"]["graded_vs_b3"]["diff"] == 0.05
     assert "mcnemar_p" not in report["splits"]["test_id"]["paired"]["graded_vs_b3"]
+
+
+def test_b3_fixed_eval_refuses_a_dirty_tree():
+    text = (Path(__file__).resolve().parents[1] / "scripts" / "eval_b3_fixed.py").read_text()
+    assert "git_commit(" in text
+    assert "allow_dirty" not in text
 
 
 def test_export_script_does_not_score():

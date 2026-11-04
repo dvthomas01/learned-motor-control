@@ -271,3 +271,75 @@ def test_hand_shaped_diverged_gets_fixed_penalty(rcfg):
     with np.errstate(all="raise"):
         r = hand_shaped_reward(t, y, m, _specs(), rcfg)
     assert r[0] == rcfg.hand_shaped.diverged_penalty
+
+
+def test_original_b3_penalty_sits_above_a_poor_stable_response(rcfg):
+    """The recorded B3 defect: -10 is better than a capped-poor but stable reward."""
+    t = np.linspace(0.0, 2.0, 21)
+    y = np.ones((1, 21)) * 50.0
+    m = _m(t_r=10.0, t_s=10.0, OS=10.0, e_ss=1.0)
+    poor = hand_shaped_reward(t, y, m, _specs(), rcfg)[0]
+    assert poor < rcfg.hand_shaped.diverged_penalty
+
+
+def test_hand_shaped_fixed_caps_each_term_and_includes_steady_state(rcfg):
+    from gaingen.rewards import hand_shaped_fixed_fail, hand_shaped_fixed_reward
+
+    t = np.linspace(0.0, 2.0, 5)
+    y = np.ones((1, 5))
+    m = _m(t_r=0.05, t_s=0.2, OS=0.0, e_ss=0.001)
+    s = _specs()
+    hs = rcfg.hand_shaped_fixed
+    cap = hs.term_cap
+    iae_term = min(hs.w_iae * iae(t, y, s.A)[0] / (abs(s.A[0]) * s.T_r_max[0]), cap)
+    os_term = min(hs.w_os * m.overshoot[0] / max(s.OS_max[0], rcfg.os_floor), cap)
+    ts_term = min(hs.w_ts * m.t_s[0] / s.T_s_max[0], cap)
+    ss_term = min(hs.w_ss * m.e_ss[0] / s.e_ss_max[0], cap)
+    expected = -(iae_term + os_term + ts_term + ss_term)
+    assert hand_shaped_fixed_reward(t, y, m, s, rcfg)[0] == pytest.approx(expected)
+    assert hand_shaped_fixed_fail(rcfg) == -(4.0 * cap) - 1.0
+    huge = _m(t_r=1e6, t_s=1e6, OS=1e6, e_ss=1e6)
+    capped = hand_shaped_fixed_reward(t, y * 1e6, huge, s, rcfg)[0]
+    assert capped == pytest.approx(-4.0 * cap)
+
+
+def test_hand_shaped_fixed_has_no_hinge(rcfg):
+    from gaingen.rewards import hand_shaped_fixed_reward
+
+    t = np.arange(2001) * 1e-3
+    A = 0.5
+    y = np.vstack([A * (1 - np.exp(-t / tau)) for tau in (0.02, 0.01)])
+    m = compute_metrics(t, y, A, np.zeros_like(y), np.zeros_like(y), np.inf)
+    s = _specs(n=2, T_r=0.1, T_s=0.4, A=A)
+    assert np.all(passes(m, s, rcfg))
+    r = hand_shaped_fixed_reward(t, y, m, s, rcfg)
+    assert r[1] > r[0]
+
+
+def test_hand_shaped_fixed_failures_get_the_computed_floor(rcfg):
+    from gaingen.rewards import hand_shaped_fixed_fail, hand_shaped_fixed_reward
+
+    t = np.linspace(0.0, 1.0, 5)
+    y = np.ones((1, 5))
+    fail = hand_shaped_fixed_fail(rcfg)
+    assert hand_shaped_fixed_reward(t, y, _m(diverged=True), _specs(), rcfg)[0] == fail
+    assert hand_shaped_fixed_reward(t, y, _m(unsettled=True), _specs(), rcfg)[0] == fail
+    assert hand_shaped_fixed_reward(t, y, _m(), _specs(), rcfg, stable=np.array([False]))[0] == fail
+
+
+def test_every_settled_stable_fixed_run_scores_strictly_above_r_fail(rcfg):
+    from gaingen.rewards import hand_shaped_fixed_fail, hand_shaped_fixed_reward
+
+    rng = np.random.default_rng(0)
+    n = 4_000
+    s = _specs(n)
+    scale = 10.0 ** rng.uniform(-3, 4, size=(n, 4))
+    m = _m(t_r=0.1 * scale[:, 0], t_s=0.4 * scale[:, 1], OS=0.1 * scale[:, 2], e_ss=0.005 * scale[:, 3])
+    t = np.linspace(0.0, 2.0, 11)
+    y = rng.normal(size=(n, 11)) * scale[:, 0:1] 
+    worst = _m(t_r=1e9, t_s=1e9, OS=1e9, e_ss=1e9)
+    r = np.concatenate([
+        hand_shaped_fixed_reward(t, y, m, s, rcfg),
+        hand_shaped_fixed_reward(t, np.ones((1, 11)) * 1e6, worst, _specs(), rcfg),
+    ])
+    assert np.all(r > hand_shaped_fixed_fail(rcfg))

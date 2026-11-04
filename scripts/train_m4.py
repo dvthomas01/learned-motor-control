@@ -156,6 +156,7 @@ def train_one(train_cfg, variant: str, seed: int, cfg, spec_cfg, specs, J_L, obs
         "n_envs": train_cfg["n_envs"], "n_steps": train_cfg["n_steps"],
         "reward": train_cfg.get("reward", "spec"),
         "hand_shaped": train_cfg.get("hand_shaped"),
+        "hand_shaped_fixed": train_cfg.get("hand_shaped_fixed"),
     }, sort_keys=False))
     model = make_ppo(
         train_cfg, cfg,
