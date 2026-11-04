@@ -1,0 +1,13 @@
+commit: 17e4bd6
+variant: default
+seed: 1
+total_timesteps: 3000000
+n_envs: 64
+n_steps: 8
+reward: hand_shaped_fixed
+hand_shaped: null
+hand_shaped_fixed:
+  w_iae: 1.0
+  w_os: 1.0
+  w_ts: 1.0
+  w_ss: 1.0

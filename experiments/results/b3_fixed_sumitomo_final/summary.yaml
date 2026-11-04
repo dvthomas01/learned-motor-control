@@ -1,0 +1,77 @@
+commit: 17e4bd6
+elapsed_s: 10271.428999290976
+weights:
+  w_iae: 1.0
+  w_os: 1.0
+  w_ts: 1.0
+  w_ss: 1.0
+  name: default
+best_success_feasible:
+- 0.853035143769968
+- 0.854632587859425
+- 0.865814696485623
+- 0.8434504792332268
+- 0.8690095846645367
+median_feasible: 0.854632587859425
+best_success_all:
+- 0.534
+- 0.535
+- 0.542
+- 0.528
+- 0.544
+median_all: 0.535
+best_success_envelope:
+- 0.6666666666666666
+- 0.7777777777777778
+- 0.7777777777777778
+- 0.7222222222222222
+- 0.8333333333333334
+median_envelope: 0.7777777777777778
+n_envelope: 18
+runs:
+- commit: 17e4bd6
+  variant: default
+  seed: 0
+  best_success_all: 0.534
+  best_success_feasible: 0.853035143769968
+  best_success_envelope: 0.6666666666666666
+  n_envelope: 18
+  seconds: 1069.4864352919976
+  timesteps: 1250048
+- commit: 17e4bd6
+  variant: default
+  seed: 1
+  best_success_all: 0.535
+  best_success_feasible: 0.854632587859425
+  best_success_envelope: 0.7777777777777778
+  n_envelope: 18
+  seconds: 1257.274418957997
+  timesteps: 2300032
+- commit: 17e4bd6
+  variant: default
+  seed: 2
+  best_success_all: 0.542
+  best_success_feasible: 0.865814696485623
+  best_success_envelope: 0.7777777777777778
+  n_envelope: 18
+  seconds: 1437.7739022499882
+  timesteps: 2750016
+- commit: 17e4bd6
+  variant: default
+  seed: 3
+  best_success_all: 0.528
+  best_success_feasible: 0.8434504792332268
+  best_success_envelope: 0.7222222222222222
+  n_envelope: 18
+  seconds: 601.6083097499795
+  timesteps: 1150016
+- commit: 17e4bd6
+  variant: default
+  seed: 4
+  best_success_all: 0.544
+  best_success_feasible: 0.8690095846645367
+  best_success_envelope: 0.8333333333333334
+  n_envelope: 18
+  seconds: 1336.3400510000065
+  timesteps: 2300032
+learning_curves: figures/b3_fixed_sumitomo_final_learning_curves.png

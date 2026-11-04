@@ -1,0 +1,9 @@
+commit: 17e4bd6
+variant: iae_x3
+seed: 0
+best_success_all: 0.528
+best_success_feasible: 0.8434504792332268
+best_success_envelope: 0.6666666666666666
+n_envelope: 18
+seconds: 717.1988867499749
+timesteps: 1000448

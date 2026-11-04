@@ -1,0 +1,9 @@
+commit: 17e4bd6
+variant: default
+seed: 1
+best_success_all: 0.535
+best_success_feasible: 0.854632587859425
+best_success_envelope: 0.7777777777777778
+n_envelope: 18
+seconds: 1257.274418957997
+timesteps: 2300032

@@ -28,6 +28,13 @@ Template:
 - Validation: winner default, all weights 1. Seed 0 at 1M: default 0.853, iae_x3 0.843, os_x3 0.816, ts_x3 0.823, os_ts_x3 0.826, iae_ts_x3 0.823. Five seeds at 3M, oracle-feasible bests 0.853, 0.855, 0.866, 0.843, 0.869, median 0.855. Wall 2.85 h.
 - Next step: Evaluate once on the five test splits.
 
+## 2026-11-04  B3-fixed test evaluation
+- Commit: 2bd2a15. Baseline correction from external review. Post-hoc paired statistics.
+- Config: configs/train_b3_fixed_sumitomo_final.yaml, winner default. Primary plant, five test splits, integral diagnostic, noise sweep.
+- Question: After the failure reward is below every settled run, how does B3-fixed compare with graded?
+- Result: experiments/results/m6_b3_fixed/report.yaml. Oracle-feasible median success: in-distribution 481/601 (0.800), held-out interior 557/655 (0.850), extrapolation low 429/442 (0.971), extrapolation high 107/150 (0.713), held-out specs 393/506 (0.777). Graded remains ahead on the hierarchical bootstrap except heavy extrapolation, where the interval includes zero. Recorded B3 stays in the primary M6 report. B3-fixed is the headline hand-shaped comparison.
+- Next step: Stop.
+
 ## 2026-11-04  M6 primary post-hoc
 - Commit: cb669fe, tag m6-primary. Declared M6 numbers were not rescored.
 - Question: Which extra summaries can be computed from the saved report without a new simulation?
