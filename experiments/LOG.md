@@ -22,10 +22,11 @@ Template:
 ```
 
 ## 2026-11-04  B3-fixed baseline correction
-- Commit: pending. Found in external review. The recorded B3 runs are kept.
+- Commit: 17e4bd6. Found in external review. The recorded B3 runs are kept.
 - Question: Does the hand-shaped baseline pay more for an unstable gain than for a poor stable response?
 - Result: Yes. B3's fixed penalty of -10 sits above about 69% of stable-but-poor responses, and B3 has no steady-state term. B3-fixed caps each of IAE, overshoot, settling time, and steady-state error at 10, stays dense with no hinge, and scores diverged, unsettled, and unstable runs at -(4*10)-1. The same six weight settings are tuned with w_ss = 1. B3-fixed replaces B3 as the headline hand-shaped comparison.
-- Next step: Train B3-fixed, then evaluate it once on the five test splits.
+- Validation: winner default, all weights 1. Seed 0 at 1M: default 0.853, iae_x3 0.843, os_x3 0.816, ts_x3 0.823, os_ts_x3 0.826, iae_ts_x3 0.823. Five seeds at 3M, oracle-feasible bests 0.853, 0.855, 0.866, 0.843, 0.869, median 0.855. Wall 2.85 h.
+- Next step: Evaluate once on the five test splits.
 
 ## 2026-11-04  M6 primary post-hoc
 - Commit: cb669fe, tag m6-primary. Declared M6 numbers were not rescored.
