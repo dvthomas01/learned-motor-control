@@ -5,6 +5,13 @@ One entry per training or evaluation run, including failed runs. Newest first.
 Template:
 
 ```
+## 2026-11-04  M6 primary
+- Commit: d054a38
+- Config: configs/plant_sumitomo_final.yaml, splits experiments/splits/sumitomo_final, tags experiments/results/oracle_tags_sumitomo_final
+- Question: How do the frozen methods score on the test splits?
+- Result: /Users/damithomas/Documents/MEng Research/Learned Motor Control/experiments/results/m6_sumitomo_final/report.yaml
+- Next step: See the M6 report.
+
 ## YYYY-MM-DD  short title
 - Commit:
 - Config:

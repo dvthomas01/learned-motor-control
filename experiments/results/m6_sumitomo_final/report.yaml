@@ -1,0 +1,2528 @@
+commit: d054a38
+study: primary
+plant: configs/plant_sumitomo_final.yaml
+splits:
+  test_id:
+    n_envelope: 9
+    oracle:
+      n: 1000
+      n_pass_all: 601
+      success_all: 0.601
+      n_feasible: 601
+      n_pass_feasible: 601
+      success_feasible: 1.0
+      n_envelope: 9
+      n_pass_envelope: 7
+      success_envelope: 0.7777777777777778
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.0
+      n_nondiverged: 1000
+      rise: 0.217
+      settle: 0.159
+      overshoot: 0.217
+      steady_state: 0.016
+      stability: 0.0
+    b1:
+      n: 1000
+      n_pass_all: 0
+      success_all: 0.0
+      n_feasible: 601
+      n_pass_feasible: 0
+      success_feasible: 0.0
+      n_envelope: 9
+      n_pass_envelope: 0
+      success_envelope: 0.0
+      n_infeasible_passed: 0
+      diverged_rate: 0.004
+      unsettled_rate: 0.722
+      n_nondiverged: 996
+      rise: 0.4678714859437751
+      settle: 0.9929718875502008
+      overshoot: 0.9578313253012049
+      steady_state: 0.8765060240963856
+      stability: 0.3353413654618474
+    b2:
+      n: 1000
+      n_pass_all: 314
+      success_all: 0.314
+      n_feasible: 601
+      n_pass_feasible: 314
+      success_feasible: 0.5224625623960066
+      n_envelope: 9
+      n_pass_envelope: 3
+      success_envelope: 0.3333333333333333
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.139
+      n_nondiverged: 1000
+      rise: 0.361
+      settle: 0.515
+      overshoot: 0.315
+      steady_state: 0.219
+      stability: 0.018
+    b6:
+      n: 1000
+      n_pass_all: 66
+      success_all: 0.066
+      n_feasible: 601
+      n_pass_feasible: 66
+      success_feasible: 0.10981697171381032
+      n_envelope: 9
+      n_pass_envelope: 0
+      success_envelope: 0.0
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.462
+      n_nondiverged: 1000
+      rise: 0.138
+      settle: 0.665
+      overshoot: 0.746
+      steady_state: 0.625
+      stability: 0.684
+    graded:
+      seeds:
+      - n: 1000
+        n_pass_all: 513
+        success_all: 0.513
+        n_feasible: 601
+        n_pass_feasible: 512
+        success_feasible: 0.8519134775374376
+        n_envelope: 9
+        n_pass_envelope: 7
+        success_envelope: 0.7777777777777778
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 533
+        success_all: 0.533
+        n_feasible: 601
+        n_pass_feasible: 532
+        success_feasible: 0.8851913477537438
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 531
+        success_all: 0.531
+        n_feasible: 601
+        n_pass_feasible: 530
+        success_feasible: 0.8818635607321131
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 522
+        success_all: 0.522
+        n_feasible: 601
+        n_pass_feasible: 521
+        success_feasible: 0.8668885191347754
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 519
+        success_all: 0.519
+        n_feasible: 601
+        n_pass_feasible: 518
+        success_feasible: 0.8618968386023295
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      median_seed: 3
+      median_feasible: 0.8668885191347754
+      feasible_range:
+      - 0.8519134775374376
+      - 0.8851913477537438
+      median_all: 0.522
+      all_range:
+      - 0.513
+      - 0.533
+      median_envelope: 0.6666666666666666
+      ci_feasible:
+        point: 0.8668885191347754
+        lo: 0.8419301164725458
+        hi: 0.8935108153078203
+      ci_all:
+        point: 0.522
+        lo: 0.492
+        hi: 0.552
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.001
+        n_nondiverged: 1000
+        rise: 0.238
+        settle: 0.249
+        overshoot: 0.257
+        steady_state: 0.026
+        stability: 0.0
+      integral_median_seed:
+        ki_p10: 3.2009166843312498
+        ki_p50: 44.25739574936439
+        ki_p90: 269.94732981904843
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.4540229885057471
+        n_pass: 522
+        by:
+          load:
+            light:
+              n: 282
+              ki_p50: 92.1658408730082
+              n_pass: 225
+              frac_passes_kept: 0.6666666666666666
+            medium:
+              n: 338
+              ki_p50: 55.039027291974506
+              n_pass: 179
+              frac_passes_kept: 0.36312849162011174
+            heavy:
+              n: 380
+              ki_p50: 30.398235046326427
+              n_pass: 118
+              frac_passes_kept: 0.1864406779661017
+          torque:
+            small:
+              n: 322
+              ki_p50: 7.469605018605719
+              n_pass: 176
+              frac_passes_kept: 0.7102272727272727
+            medium:
+              n: 335
+              ki_p50: 61.50600815773413
+              n_pass: 165
+              frac_passes_kept: 0.3575757575757576
+            large:
+              n: 343
+              ki_p50: 83.77446772806238
+              n_pass: 181
+              frac_passes_kept: 0.292817679558011
+    pass_fail:
+      seeds:
+      - n: 1000
+        n_pass_all: 515
+        success_all: 0.515
+        n_feasible: 601
+        n_pass_feasible: 514
+        success_feasible: 0.8552412645590682
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 522
+        success_all: 0.522
+        n_feasible: 601
+        n_pass_feasible: 521
+        success_feasible: 0.8668885191347754
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 512
+        success_all: 0.512
+        n_feasible: 601
+        n_pass_feasible: 511
+        success_feasible: 0.8502495840266223
+        n_envelope: 9
+        n_pass_envelope: 5
+        success_envelope: 0.5555555555555556
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 512
+        success_all: 0.512
+        n_feasible: 601
+        n_pass_feasible: 511
+        success_feasible: 0.8502495840266223
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 520
+        success_all: 0.52
+        n_feasible: 601
+        n_pass_feasible: 519
+        success_feasible: 0.8635607321131448
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      median_seed: 0
+      median_feasible: 0.8552412645590682
+      feasible_range:
+      - 0.8502495840266223
+      - 0.8668885191347754
+      median_all: 0.515
+      all_range:
+      - 0.512
+      - 0.522
+      median_envelope: 0.6666666666666666
+      ci_feasible:
+        point: 0.8552412645590682
+        lo: 0.8302828618968386
+        hi: 0.8818635607321131
+      ci_all:
+        point: 0.515
+        lo: 0.486
+        hi: 0.546
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.001
+        n_nondiverged: 1000
+        rise: 0.237
+        settle: 0.291
+        overshoot: 0.3
+        steady_state: 0.035
+        stability: 0.0
+    b3:
+      seeds:
+      - n: 1000
+        n_pass_all: 483
+        success_all: 0.483
+        n_feasible: 601
+        n_pass_feasible: 482
+        success_feasible: 0.8019966722129783
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 489
+        success_all: 0.489
+        n_feasible: 601
+        n_pass_feasible: 488
+        success_feasible: 0.8119800332778702
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 489
+        success_all: 0.489
+        n_feasible: 601
+        n_pass_feasible: 488
+        success_feasible: 0.8119800332778702
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 498
+        success_all: 0.498
+        n_feasible: 601
+        n_pass_feasible: 497
+        success_feasible: 0.826955074875208
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      - n: 1000
+        n_pass_all: 489
+        success_all: 0.489
+        n_feasible: 601
+        n_pass_feasible: 488
+        success_feasible: 0.8119800332778702
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 1
+      median_seed: 2
+      median_feasible: 0.8119800332778702
+      feasible_range:
+      - 0.8019966722129783
+      - 0.826955074875208
+      median_all: 0.489
+      all_range:
+      - 0.483
+      - 0.498
+      median_envelope: 0.6666666666666666
+      ci_feasible:
+        point: 0.8119800332778702
+        lo: 0.7803660565723793
+        hi: 0.8402662229617305
+      ci_all:
+        point: 0.489
+        lo: 0.459
+        hi: 0.519025
+      breakdown_median_seed:
+        diverged_rate: 0.004
+        unsettled_rate: 0.031
+        n_nondiverged: 996
+        rise: 0.26104417670682734
+        settle: 0.26305220883534136
+        overshoot: 0.21586345381526104
+        steady_state: 0.08132530120481928
+        stability: 0.045180722891566265
+      integral_median_seed:
+        ki_p10: 0.9047283553857455
+        ki_p50: 33.570738866696
+        ki_p90: 284.0140983736841
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.5010224948875256
+        n_pass: 489
+        by:
+          load:
+            light:
+              n: 282
+              ki_p50: 60.93084538471561
+              n_pass: 221
+              frac_passes_kept: 0.7058823529411765
+            medium:
+              n: 338
+              ki_p50: 35.881896483158734
+              n_pass: 157
+              frac_passes_kept: 0.4012738853503185
+            heavy:
+              n: 380
+              ki_p50: 18.51290722638381
+              n_pass: 111
+              frac_passes_kept: 0.23423423423423423
+          torque:
+            small:
+              n: 322
+              ki_p50: 6.775027401506927
+              n_pass: 170
+              frac_passes_kept: 0.7352941176470589
+            medium:
+              n: 335
+              ki_p50: 48.308414524239815
+              n_pass: 151
+              frac_passes_kept: 0.41721854304635764
+            large:
+              n: 343
+              ki_p50: 70.55468898445778
+              n_pass: 168
+              frac_passes_kept: 0.3392857142857143
+    b5:
+      seeds:
+      - n: 1000
+        n_pass_all: 310
+        success_all: 0.31
+        n_feasible: 601
+        n_pass_feasible: 310
+        success_feasible: 0.5158069883527454
+        n_envelope: 9
+        n_pass_envelope: 3
+        success_envelope: 0.3333333333333333
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 318
+        success_all: 0.318
+        n_feasible: 601
+        n_pass_feasible: 318
+        success_feasible: 0.5291181364392679
+        n_envelope: 9
+        n_pass_envelope: 3
+        success_envelope: 0.3333333333333333
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 325
+        success_all: 0.325
+        n_feasible: 601
+        n_pass_feasible: 325
+        success_feasible: 0.540765391014975
+        n_envelope: 9
+        n_pass_envelope: 2
+        success_envelope: 0.2222222222222222
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 320
+        success_all: 0.32
+        n_feasible: 601
+        n_pass_feasible: 320
+        success_feasible: 0.5324459234608985
+        n_envelope: 9
+        n_pass_envelope: 3
+        success_envelope: 0.3333333333333333
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 278
+        success_all: 0.278
+        n_feasible: 601
+        n_pass_feasible: 277
+        success_feasible: 0.46089850249584025
+        n_envelope: 9
+        n_pass_envelope: 4
+        success_envelope: 0.4444444444444444
+        n_infeasible_passed: 1
+      median_seed: 1
+      median_feasible: 0.5291181364392679
+      feasible_range:
+      - 0.46089850249584025
+      - 0.540765391014975
+      median_all: 0.318
+      all_range:
+      - 0.278
+      - 0.325
+      median_envelope: 0.3333333333333333
+      ci_feasible:
+        point: 0.5291181364392679
+        lo: 0.4891846921797005
+        hi: 0.5607321131447587
+      ci_all:
+        point: 0.318
+        lo: 0.289975
+        hi: 0.34
+      breakdown_median_seed:
+        diverged_rate: 0.005
+        unsettled_rate: 0.155
+        n_nondiverged: 995
+        rise: 0.2321608040201005
+        settle: 0.4301507537688442
+        overshoot: 0.27839195979899495
+        steady_state: 0.2884422110552764
+        stability: 0.30452261306532663
+    infeasible_passed_by_any: 1
+    paired:
+      graded_vs_b3:
+        diff: 0.05490848585690522
+        lo: 0.03161397670549082
+        hi: 0.07820299500831951
+        only_left: 43
+        only_right: 10
+        left_seed: 3
+      graded_vs_b2:
+        diff: 0.34442595673876875
+        lo: 0.30116472545757067
+        hi: 0.3876871880199667
+        only_left: 218
+        only_right: 11
+        left_seed: 3
+      graded_vs_b5:
+        diff: 0.3377703826955075
+        lo: 0.29617304492512486
+        hi: 0.37603993344425957
+        only_left: 207
+        only_right: 4
+        left_seed: 3
+  heldout_interior:
+    n_envelope: 9
+    oracle:
+      n: 1000
+      n_pass_all: 655
+      success_all: 0.655
+      n_feasible: 655
+      n_pass_feasible: 655
+      success_feasible: 1.0
+      n_envelope: 9
+      n_pass_envelope: 8
+      success_envelope: 0.8888888888888888
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.0
+      n_nondiverged: 1000
+      rise: 0.196
+      settle: 0.11
+      overshoot: 0.177
+      steady_state: 0.015
+      stability: 0.0
+    b1:
+      n: 1000
+      n_pass_all: 0
+      success_all: 0.0
+      n_feasible: 655
+      n_pass_feasible: 0
+      success_feasible: 0.0
+      n_envelope: 9
+      n_pass_envelope: 0
+      success_envelope: 0.0
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.729
+      n_nondiverged: 1000
+      rise: 0.471
+      settle: 0.994
+      overshoot: 0.938
+      steady_state: 0.885
+      stability: 0.0
+    b2:
+      n: 1000
+      n_pass_all: 329
+      success_all: 0.329
+      n_feasible: 655
+      n_pass_feasible: 329
+      success_feasible: 0.5022900763358779
+      n_envelope: 9
+      n_pass_envelope: 7
+      success_envelope: 0.7777777777777778
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.095
+      n_nondiverged: 1000
+      rise: 0.364
+      settle: 0.567
+      overshoot: 0.223
+      steady_state: 0.188
+      stability: 0.0
+    b6:
+      n: 1000
+      n_pass_all: 57
+      success_all: 0.057
+      n_feasible: 655
+      n_pass_feasible: 57
+      success_feasible: 0.08702290076335878
+      n_envelope: 9
+      n_pass_envelope: 1
+      success_envelope: 0.1111111111111111
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.45
+      n_nondiverged: 1000
+      rise: 0.143
+      settle: 0.642
+      overshoot: 0.727
+      steady_state: 0.596
+      stability: 0.647
+    graded:
+      seeds:
+      - n: 1000
+        n_pass_all: 571
+        success_all: 0.571
+        n_feasible: 655
+        n_pass_feasible: 571
+        success_feasible: 0.8717557251908397
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 590
+        success_all: 0.59
+        n_feasible: 655
+        n_pass_feasible: 590
+        success_feasible: 0.9007633587786259
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 580
+        success_all: 0.58
+        n_feasible: 655
+        n_pass_feasible: 580
+        success_feasible: 0.8854961832061069
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 577
+        success_all: 0.577
+        n_feasible: 655
+        n_pass_feasible: 577
+        success_feasible: 0.8809160305343512
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 584
+        success_all: 0.584
+        n_feasible: 655
+        n_pass_feasible: 584
+        success_feasible: 0.8916030534351145
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      median_seed: 2
+      median_feasible: 0.8854961832061069
+      feasible_range:
+      - 0.8717557251908397
+      - 0.9007633587786259
+      median_all: 0.58
+      all_range:
+      - 0.571
+      - 0.59
+      median_envelope: 0.8888888888888888
+      ci_feasible:
+        point: 0.8854961832061069
+        lo: 0.8640839694656488
+        hi: 0.9083969465648855
+      ci_all:
+        point: 0.58
+        lo: 0.550975
+        hi: 0.609
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.0
+        n_nondiverged: 1000
+        rise: 0.222
+        settle: 0.209
+        overshoot: 0.206
+        steady_state: 0.017
+        stability: 0.0
+      integral_median_seed:
+        ki_p10: 6.032188208578502
+        ki_p50: 53.70840955769802
+        ki_p90: 307.16173037215657
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.39655172413793105
+        n_pass: 580
+        by:
+          load:
+            light:
+              n: 500
+              ki_p50: 92.00072340791621
+              n_pass: 375
+              frac_passes_kept: 0.5253333333333333
+            medium:
+              n: 363
+              ki_p50: 36.49116020990108
+              n_pass: 162
+              frac_passes_kept: 0.1728395061728395
+            heavy:
+              n: 137
+              ki_p50: 41.92689212033831
+              n_pass: 43
+              frac_passes_kept: 0.11627906976744186
+          torque:
+            small:
+              n: 346
+              ki_p50: 17.067045581854398
+              n_pass: 200
+              frac_passes_kept: 0.66
+            medium:
+              n: 345
+              ki_p50: 62.069673690695744
+              n_pass: 209
+              frac_passes_kept: 0.28708133971291866
+            large:
+              n: 309
+              ki_p50: 109.38075242113467
+              n_pass: 171
+              frac_passes_kept: 0.2222222222222222
+    pass_fail:
+      seeds:
+      - n: 1000
+        n_pass_all: 564
+        success_all: 0.564
+        n_feasible: 655
+        n_pass_feasible: 564
+        success_feasible: 0.8610687022900764
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 575
+        success_all: 0.575
+        n_feasible: 655
+        n_pass_feasible: 575
+        success_feasible: 0.8778625954198473
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 555
+        success_all: 0.555
+        n_feasible: 655
+        n_pass_feasible: 555
+        success_feasible: 0.8473282442748091
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 562
+        success_all: 0.562
+        n_feasible: 655
+        n_pass_feasible: 562
+        success_feasible: 0.8580152671755725
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 572
+        success_all: 0.572
+        n_feasible: 655
+        n_pass_feasible: 572
+        success_feasible: 0.8732824427480916
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      median_seed: 0
+      median_feasible: 0.8610687022900764
+      feasible_range:
+      - 0.8473282442748091
+      - 0.8778625954198473
+      median_all: 0.564
+      all_range:
+      - 0.555
+      - 0.575
+      median_envelope: 0.8888888888888888
+      ci_feasible:
+        point: 0.8610687022900764
+        lo: 0.8366412213740458
+        hi: 0.8870229007633588
+      ci_all:
+        point: 0.564
+        lo: 0.536
+        hi: 0.595
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.007
+        n_nondiverged: 1000
+        rise: 0.22
+        settle: 0.249
+        overshoot: 0.226
+        steady_state: 0.041
+        stability: 0.0
+    b3:
+      seeds:
+      - n: 1000
+        n_pass_all: 536
+        success_all: 0.536
+        n_feasible: 655
+        n_pass_feasible: 536
+        success_feasible: 0.8183206106870229
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 550
+        success_all: 0.55
+        n_feasible: 655
+        n_pass_feasible: 550
+        success_feasible: 0.8396946564885496
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 536
+        success_all: 0.536
+        n_feasible: 655
+        n_pass_feasible: 536
+        success_feasible: 0.8183206106870229
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 544
+        success_all: 0.544
+        n_feasible: 655
+        n_pass_feasible: 544
+        success_feasible: 0.8305343511450382
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 551
+        success_all: 0.551
+        n_feasible: 655
+        n_pass_feasible: 551
+        success_feasible: 0.8412213740458016
+        n_envelope: 9
+        n_pass_envelope: 8
+        success_envelope: 0.8888888888888888
+        n_infeasible_passed: 0
+      median_seed: 3
+      median_feasible: 0.8305343511450382
+      feasible_range:
+      - 0.8183206106870229
+      - 0.8412213740458016
+      median_all: 0.544
+      all_range:
+      - 0.536
+      - 0.551
+      median_envelope: 0.8888888888888888
+      ci_feasible:
+        point: 0.8305343511450382
+        lo: 0.8015267175572519
+        hi: 0.8564885496183207
+      ci_all:
+        point: 0.544
+        lo: 0.515
+        hi: 0.5750249999999999
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.018
+        n_nondiverged: 1000
+        rise: 0.234
+        settle: 0.213
+        overshoot: 0.195
+        steady_state: 0.061
+        stability: 0.036
+      integral_median_seed:
+        ki_p10: 2.1529103826862697
+        ki_p50: 57.463323106807564
+        ki_p90: 399.90384499349403
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.4338235294117647
+        n_pass: 544
+        by:
+          load:
+            light:
+              n: 500
+              ki_p50: 121.83934370709079
+              n_pass: 362
+              frac_passes_kept: 0.5607734806629834
+            medium:
+              n: 363
+              ki_p50: 22.963399502160293
+              n_pass: 142
+              frac_passes_kept: 0.19718309859154928
+            heavy:
+              n: 137
+              ki_p50: 33.36563969236597
+              n_pass: 40
+              frac_passes_kept: 0.125
+          torque:
+            small:
+              n: 346
+              ki_p50: 8.247913145353401
+              n_pass: 190
+              frac_passes_kept: 0.6684210526315789
+            medium:
+              n: 345
+              ki_p50: 79.39909629260801
+              n_pass: 198
+              frac_passes_kept: 0.3282828282828283
+            large:
+              n: 309
+              ki_p50: 129.97180881753496
+              n_pass: 156
+              frac_passes_kept: 0.28205128205128205
+    b5:
+      seeds:
+      - n: 1000
+        n_pass_all: 292
+        success_all: 0.292
+        n_feasible: 655
+        n_pass_feasible: 292
+        success_feasible: 0.44580152671755724
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 274
+        success_all: 0.274
+        n_feasible: 655
+        n_pass_feasible: 274
+        success_feasible: 0.4183206106870229
+        n_envelope: 9
+        n_pass_envelope: 7
+        success_envelope: 0.7777777777777778
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 266
+        success_all: 0.266
+        n_feasible: 655
+        n_pass_feasible: 266
+        success_feasible: 0.40610687022900765
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 340
+        success_all: 0.34
+        n_feasible: 655
+        n_pass_feasible: 340
+        success_feasible: 0.5190839694656488
+        n_envelope: 9
+        n_pass_envelope: 7
+        success_envelope: 0.7777777777777778
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 279
+        success_all: 0.279
+        n_feasible: 655
+        n_pass_feasible: 279
+        success_feasible: 0.4259541984732824
+        n_envelope: 9
+        n_pass_envelope: 6
+        success_envelope: 0.6666666666666666
+        n_infeasible_passed: 0
+      median_seed: 4
+      median_feasible: 0.4259541984732824
+      feasible_range:
+      - 0.40610687022900765
+      - 0.5190839694656488
+      median_all: 0.279
+      all_range:
+      - 0.266
+      - 0.34
+      median_envelope: 0.6666666666666666
+      ci_feasible:
+        point: 0.4259541984732824
+        lo: 0.39083969465648855
+        hi: 0.4626335877862595
+      ci_all:
+        point: 0.279
+        lo: 0.255
+        hi: 0.307
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.185
+        n_nondiverged: 1000
+        rise: 0.229
+        settle: 0.454
+        overshoot: 0.25
+        steady_state: 0.328
+        stability: 0.32
+    infeasible_passed_by_any: 0
+    paired:
+      graded_vs_b3:
+        diff: 0.05496183206106875
+        lo: 0.03354961832061066
+        hi: 0.08091603053435115
+        only_left: 51
+        only_right: 15
+        left_seed: 2
+      graded_vs_b2:
+        diff: 0.38320610687022905
+        lo: 0.34194656488549613
+        hi: 0.42290076335877863
+        only_left: 257
+        only_right: 6
+        left_seed: 2
+      graded_vs_b5:
+        diff: 0.4595419847328245
+        lo: 0.422824427480916
+        hi: 0.500763358778626
+        only_left: 306
+        only_right: 5
+        left_seed: 2
+  extrapolation_lo:
+    n_envelope: 8
+    oracle:
+      n: 500
+      n_pass_all: 442
+      success_all: 0.884
+      n_feasible: 442
+      n_pass_feasible: 442
+      success_feasible: 1.0
+      n_envelope: 8
+      n_pass_envelope: 8
+      success_envelope: 1.0
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.0
+      n_nondiverged: 500
+      rise: 0.116
+      settle: 0.01
+      overshoot: 0.0
+      steady_state: 0.0
+      stability: 0.0
+    b1:
+      n: 500
+      n_pass_all: 0
+      success_all: 0.0
+      n_feasible: 442
+      n_pass_feasible: 0
+      success_feasible: 0.0
+      n_envelope: 8
+      n_pass_envelope: 0
+      success_envelope: 0.0
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.528
+      n_nondiverged: 500
+      rise: 0.438
+      settle: 0.964
+      overshoot: 0.838
+      steady_state: 0.752
+      stability: 0.0
+    b2:
+      n: 500
+      n_pass_all: 424
+      success_all: 0.848
+      n_feasible: 442
+      n_pass_feasible: 424
+      success_feasible: 0.9592760180995475
+      n_envelope: 8
+      n_pass_envelope: 8
+      success_envelope: 1.0
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.0
+      n_nondiverged: 500
+      rise: 0.124
+      settle: 0.038
+      overshoot: 0.008
+      steady_state: 0.0
+      stability: 0.0
+    b6:
+      n: 500
+      n_pass_all: 146
+      success_all: 0.292
+      n_feasible: 442
+      n_pass_feasible: 146
+      success_feasible: 0.33031674208144796
+      n_envelope: 8
+      n_pass_envelope: 3
+      success_envelope: 0.375
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.034
+      n_nondiverged: 500
+      rise: 0.116
+      settle: 0.152
+      overshoot: 0.548
+      steady_state: 0.092
+      stability: 0.064
+    graded:
+      seeds:
+      - n: 500
+        n_pass_all: 430
+        success_all: 0.86
+        n_feasible: 442
+        n_pass_feasible: 430
+        success_feasible: 0.9728506787330317
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 435
+        success_all: 0.87
+        n_feasible: 442
+        n_pass_feasible: 435
+        success_feasible: 0.9841628959276018
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 432
+        success_all: 0.864
+        n_feasible: 442
+        n_pass_feasible: 432
+        success_feasible: 0.9773755656108597
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 430
+        success_all: 0.86
+        n_feasible: 442
+        n_pass_feasible: 430
+        success_feasible: 0.9728506787330317
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 433
+        success_all: 0.866
+        n_feasible: 442
+        n_pass_feasible: 433
+        success_feasible: 0.9796380090497737
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      median_seed: 2
+      median_feasible: 0.9773755656108597
+      feasible_range:
+      - 0.9728506787330317
+      - 0.9841628959276018
+      median_all: 0.864
+      all_range:
+      - 0.86
+      - 0.87
+      median_envelope: 1.0
+      ci_feasible:
+        point: 0.9773755656108597
+        lo: 0.9638009049773756
+        hi: 0.9886877828054299
+      ci_all:
+        point: 0.864
+        lo: 0.832
+        hi: 0.894
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.0
+        n_nondiverged: 500
+        rise: 0.12
+        settle: 0.026
+        overshoot: 0.008
+        steady_state: 0.0
+        stability: 0.0
+      integral_median_seed:
+        ki_p10: 12.377172604253
+        ki_p50: 133.5272109844532
+        ki_p90: 970.0474721765767
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.7986111111111112
+        n_pass: 432
+        by:
+          load:
+            light:
+              n: 500
+              ki_p50: 133.5272109844532
+              n_pass: 432
+              frac_passes_kept: 0.7986111111111112
+            medium:
+              n: 0
+              ki_p50: null
+              n_pass: 0
+              frac_passes_kept: null
+            heavy:
+              n: 0
+              ki_p50: null
+              n_pass: 0
+              frac_passes_kept: null
+          torque:
+            small:
+              n: 152
+              ki_p50: 24.38484677392993
+              n_pass: 128
+              frac_passes_kept: 1.0
+            medium:
+              n: 183
+              ki_p50: 183.75475917783555
+              n_pass: 163
+              frac_passes_kept: 0.8220858895705522
+            large:
+              n: 165
+              ki_p50: 281.8349201781889
+              n_pass: 141
+              frac_passes_kept: 0.5886524822695035
+    pass_fail:
+      seeds:
+      - n: 500
+        n_pass_all: 434
+        success_all: 0.868
+        n_feasible: 442
+        n_pass_feasible: 434
+        success_feasible: 0.9819004524886877
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 438
+        success_all: 0.876
+        n_feasible: 442
+        n_pass_feasible: 438
+        success_feasible: 0.9909502262443439
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 436
+        success_all: 0.872
+        n_feasible: 442
+        n_pass_feasible: 436
+        success_feasible: 0.9864253393665159
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 427
+        success_all: 0.854
+        n_feasible: 442
+        n_pass_feasible: 427
+        success_feasible: 0.9660633484162896
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 434
+        success_all: 0.868
+        n_feasible: 442
+        n_pass_feasible: 434
+        success_feasible: 0.9819004524886877
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      median_seed: 4
+      median_feasible: 0.9819004524886877
+      feasible_range:
+      - 0.9660633484162896
+      - 0.9909502262443439
+      median_all: 0.868
+      all_range:
+      - 0.854
+      - 0.876
+      median_envelope: 1.0
+      ci_feasible:
+        point: 0.9819004524886877
+        lo: 0.9728506787330317
+        hi: 0.9932126696832579
+      ci_all:
+        point: 0.868
+        lo: 0.83995
+        hi: 0.9
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.0
+        n_nondiverged: 500
+        rise: 0.116
+        settle: 0.03
+        overshoot: 0.02
+        steady_state: 0.0
+        stability: 0.0
+    b3:
+      seeds:
+      - n: 500
+        n_pass_all: 438
+        success_all: 0.876
+        n_feasible: 442
+        n_pass_feasible: 438
+        success_feasible: 0.9909502262443439
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 435
+        success_all: 0.87
+        n_feasible: 442
+        n_pass_feasible: 435
+        success_feasible: 0.9841628959276018
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 428
+        success_all: 0.856
+        n_feasible: 442
+        n_pass_feasible: 428
+        success_feasible: 0.9683257918552036
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 438
+        success_all: 0.876
+        n_feasible: 442
+        n_pass_feasible: 438
+        success_feasible: 0.9909502262443439
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 433
+        success_all: 0.866
+        n_feasible: 442
+        n_pass_feasible: 433
+        success_feasible: 0.9796380090497737
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      median_seed: 1
+      median_feasible: 0.9841628959276018
+      feasible_range:
+      - 0.9683257918552036
+      - 0.9909502262443439
+      median_all: 0.87
+      all_range:
+      - 0.856
+      - 0.876
+      median_envelope: 1.0
+      ci_feasible:
+        point: 0.9841628959276018
+        lo: 0.9728506787330317
+        hi: 0.9932126696832579
+      ci_all:
+        point: 0.87
+        lo: 0.838
+        hi: 0.9
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.0
+        n_nondiverged: 500
+        rise: 0.118
+        settle: 0.02
+        overshoot: 0.008
+        steady_state: 0.0
+        stability: 0.0
+      integral_median_seed:
+        ki_p10: 1.990960277015146
+        ki_p50: 88.88733708968539
+        ki_p90: 788.3884124394149
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.7724137931034483
+        n_pass: 435
+        by:
+          load:
+            light:
+              n: 500
+              ki_p50: 88.88733708968539
+              n_pass: 435
+              frac_passes_kept: 0.7724137931034483
+            medium:
+              n: 0
+              ki_p50: null
+              n_pass: 0
+              frac_passes_kept: null
+            heavy:
+              n: 0
+              ki_p50: null
+              n_pass: 0
+              frac_passes_kept: null
+          torque:
+            small:
+              n: 152
+              ki_p50: 13.293239515771116
+              n_pass: 127
+              frac_passes_kept: 0.9763779527559056
+            medium:
+              n: 183
+              ki_p50: 106.83849702410497
+              n_pass: 164
+              frac_passes_kept: 0.7804878048780488
+            large:
+              n: 165
+              ki_p50: 287.6353621365237
+              n_pass: 144
+              frac_passes_kept: 0.5833333333333334
+    b5:
+      seeds:
+      - n: 500
+        n_pass_all: 370
+        success_all: 0.74
+        n_feasible: 442
+        n_pass_feasible: 370
+        success_feasible: 0.8371040723981901
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 343
+        success_all: 0.686
+        n_feasible: 442
+        n_pass_feasible: 343
+        success_feasible: 0.7760180995475113
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 346
+        success_all: 0.692
+        n_feasible: 442
+        n_pass_feasible: 346
+        success_feasible: 0.7828054298642534
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 344
+        success_all: 0.688
+        n_feasible: 442
+        n_pass_feasible: 344
+        success_feasible: 0.7782805429864253
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 364
+        success_all: 0.728
+        n_feasible: 442
+        n_pass_feasible: 364
+        success_feasible: 0.8235294117647058
+        n_envelope: 8
+        n_pass_envelope: 8
+        success_envelope: 1.0
+        n_infeasible_passed: 0
+      median_seed: 2
+      median_feasible: 0.7828054298642534
+      feasible_range:
+      - 0.7760180995475113
+      - 0.8371040723981901
+      median_all: 0.692
+      all_range:
+      - 0.686
+      - 0.74
+      median_envelope: 1.0
+      ci_feasible:
+        point: 0.7828054298642534
+        lo: 0.751131221719457
+        hi: 0.8235294117647058
+      ci_all:
+        point: 0.692
+        lo: 0.656
+        hi: 0.73405
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.002
+        n_nondiverged: 500
+        rise: 0.116
+        settle: 0.04
+        overshoot: 0.188
+        steady_state: 0.022
+        stability: 0.0
+    infeasible_passed_by_any: 0
+    paired:
+      graded_vs_b3:
+        diff: -0.006787330316742057
+        lo: -0.020361990950226283
+        hi: 0.006787330316742057
+        only_left: 3
+        only_right: 6
+        left_seed: 2
+      graded_vs_b2:
+        diff: 0.018099547511312153
+        lo: 0.002262443438914019
+        hi: 0.03619909502262442
+        only_left: 11
+        only_right: 3
+        left_seed: 2
+      graded_vs_b5:
+        diff: 0.1945701357466063
+        lo: 0.15610859728506787
+        hi: 0.23303167420814486
+        only_left: 90
+        only_right: 4
+        left_seed: 2
+  extrapolation_hi:
+    n_envelope: 10
+    oracle:
+      n: 500
+      n_pass_all: 150
+      success_all: 0.3
+      n_feasible: 150
+      n_pass_feasible: 150
+      success_feasible: 1.0
+      n_envelope: 10
+      n_pass_envelope: 9
+      success_envelope: 0.9
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.0
+      n_nondiverged: 500
+      rise: 0.418
+      settle: 0.352
+      overshoot: 0.362
+      steady_state: 0.054
+      stability: 0.0
+    b1:
+      n: 500
+      n_pass_all: 0
+      success_all: 0.0
+      n_feasible: 150
+      n_pass_feasible: 0
+      success_feasible: 0.0
+      n_envelope: 10
+      n_pass_envelope: 0
+      success_envelope: 0.0
+      n_infeasible_passed: 0
+      diverged_rate: 0.13
+      unsettled_rate: 0.864
+      n_nondiverged: 435
+      rise: 0.6459770114942529
+      settle: 1.0
+      overshoot: 1.0
+      steady_state: 1.0
+      stability: 1.0
+    b2:
+      n: 500
+      n_pass_all: 22
+      success_all: 0.044
+      n_feasible: 150
+      n_pass_feasible: 22
+      success_feasible: 0.14666666666666667
+      n_envelope: 10
+      n_pass_envelope: 3
+      success_envelope: 0.3
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.386
+      n_nondiverged: 500
+      rise: 0.74
+      settle: 0.892
+      overshoot: 0.626
+      steady_state: 0.59
+      stability: 0.0
+    b6:
+      n: 500
+      n_pass_all: 0
+      success_all: 0.0
+      n_feasible: 150
+      n_pass_feasible: 0
+      success_feasible: 0.0
+      n_envelope: 10
+      n_pass_envelope: 0
+      success_envelope: 0.0
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.562
+      n_nondiverged: 500
+      rise: 0.226
+      settle: 0.862
+      overshoot: 0.916
+      steady_state: 0.754
+      stability: 1.0
+    graded:
+      seeds:
+      - n: 500
+        n_pass_all: 72
+        success_all: 0.144
+        n_feasible: 150
+        n_pass_feasible: 72
+        success_feasible: 0.48
+        n_envelope: 10
+        n_pass_envelope: 2
+        success_envelope: 0.2
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 114
+        success_all: 0.228
+        n_feasible: 150
+        n_pass_feasible: 114
+        success_feasible: 0.76
+        n_envelope: 10
+        n_pass_envelope: 8
+        success_envelope: 0.8
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 103
+        success_all: 0.206
+        n_feasible: 150
+        n_pass_feasible: 103
+        success_feasible: 0.6866666666666666
+        n_envelope: 10
+        n_pass_envelope: 8
+        success_envelope: 0.8
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 109
+        success_all: 0.218
+        n_feasible: 150
+        n_pass_feasible: 109
+        success_feasible: 0.7266666666666667
+        n_envelope: 10
+        n_pass_envelope: 8
+        success_envelope: 0.8
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 106
+        success_all: 0.212
+        n_feasible: 150
+        n_pass_feasible: 106
+        success_feasible: 0.7066666666666667
+        n_envelope: 10
+        n_pass_envelope: 7
+        success_envelope: 0.7
+        n_infeasible_passed: 0
+      median_seed: 4
+      median_feasible: 0.7066666666666667
+      feasible_range:
+      - 0.48
+      - 0.76
+      median_all: 0.212
+      all_range:
+      - 0.144
+      - 0.228
+      median_envelope: 0.8
+      ci_feasible:
+        point: 0.7066666666666667
+        lo: 0.6333333333333333
+        hi: 0.7666666666666667
+      ci_all:
+        point: 0.212
+        lo: 0.17995
+        hi: 0.248
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.002
+        n_nondiverged: 500
+        rise: 0.488
+        settle: 0.594
+        overshoot: 0.494
+        steady_state: 0.072
+        stability: 0.004
+      integral_median_seed:
+        ki_p10: 2.464702450510857
+        ki_p50: 32.71686556324126
+        ki_p90: 89.03179085601222
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.18867924528301888
+        n_pass: 106
+        by:
+          load:
+            light:
+              n: 0
+              ki_p50: null
+              n_pass: 0
+              frac_passes_kept: null
+            medium:
+              n: 0
+              ki_p50: null
+              n_pass: 0
+              frac_passes_kept: null
+            heavy:
+              n: 500
+              ki_p50: 32.71686556324126
+              n_pass: 106
+              frac_passes_kept: 0.18867924528301888
+          torque:
+            small:
+              n: 167
+              ki_p50: 7.449075563750024
+              n_pass: 36
+              frac_passes_kept: 0.4722222222222222
+            medium:
+              n: 158
+              ki_p50: 39.348194684318536
+              n_pass: 33
+              frac_passes_kept: 0.09090909090909091
+            large:
+              n: 175
+              ki_p50: 54.293207885271514
+              n_pass: 37
+              frac_passes_kept: 0.0
+    pass_fail:
+      seeds:
+      - n: 500
+        n_pass_all: 96
+        success_all: 0.192
+        n_feasible: 150
+        n_pass_feasible: 96
+        success_feasible: 0.64
+        n_envelope: 10
+        n_pass_envelope: 7
+        success_envelope: 0.7
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 83
+        success_all: 0.166
+        n_feasible: 150
+        n_pass_feasible: 83
+        success_feasible: 0.5533333333333333
+        n_envelope: 10
+        n_pass_envelope: 7
+        success_envelope: 0.7
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 103
+        success_all: 0.206
+        n_feasible: 150
+        n_pass_feasible: 103
+        success_feasible: 0.6866666666666666
+        n_envelope: 10
+        n_pass_envelope: 8
+        success_envelope: 0.8
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 108
+        success_all: 0.216
+        n_feasible: 150
+        n_pass_feasible: 108
+        success_feasible: 0.72
+        n_envelope: 10
+        n_pass_envelope: 8
+        success_envelope: 0.8
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 88
+        success_all: 0.176
+        n_feasible: 150
+        n_pass_feasible: 88
+        success_feasible: 0.5866666666666667
+        n_envelope: 10
+        n_pass_envelope: 5
+        success_envelope: 0.5
+        n_infeasible_passed: 0
+      median_seed: 0
+      median_feasible: 0.64
+      feasible_range:
+      - 0.5533333333333333
+      - 0.72
+      median_all: 0.192
+      all_range:
+      - 0.166
+      - 0.216
+      median_envelope: 0.7
+      ci_feasible:
+        point: 0.64
+        lo: 0.56
+        hi: 0.7133333333333334
+      ci_all:
+        point: 0.192
+        lo: 0.16
+        hi: 0.22604999999999997
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.004
+        n_nondiverged: 500
+        rise: 0.5
+        settle: 0.654
+        overshoot: 0.62
+        steady_state: 0.102
+        stability: 0.0
+    b3:
+      seeds:
+      - n: 500
+        n_pass_all: 102
+        success_all: 0.204
+        n_feasible: 150
+        n_pass_feasible: 102
+        success_feasible: 0.68
+        n_envelope: 10
+        n_pass_envelope: 7
+        success_envelope: 0.7
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 110
+        success_all: 0.22
+        n_feasible: 150
+        n_pass_feasible: 110
+        success_feasible: 0.7333333333333333
+        n_envelope: 10
+        n_pass_envelope: 7
+        success_envelope: 0.7
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 107
+        success_all: 0.214
+        n_feasible: 150
+        n_pass_feasible: 107
+        success_feasible: 0.7133333333333334
+        n_envelope: 10
+        n_pass_envelope: 7
+        success_envelope: 0.7
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 119
+        success_all: 0.238
+        n_feasible: 150
+        n_pass_feasible: 119
+        success_feasible: 0.7933333333333333
+        n_envelope: 10
+        n_pass_envelope: 8
+        success_envelope: 0.8
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 104
+        success_all: 0.208
+        n_feasible: 150
+        n_pass_feasible: 104
+        success_feasible: 0.6933333333333334
+        n_envelope: 10
+        n_pass_envelope: 7
+        success_envelope: 0.7
+        n_infeasible_passed: 0
+      median_seed: 2
+      median_feasible: 0.7133333333333334
+      feasible_range:
+      - 0.68
+      - 0.7933333333333333
+      median_all: 0.214
+      all_range:
+      - 0.204
+      - 0.238
+      median_envelope: 0.7
+      ci_feasible:
+        point: 0.7133333333333334
+        lo: 0.6466666666666666
+        hi: 0.78
+      ci_all:
+        point: 0.214
+        lo: 0.182
+        hi: 0.24804999999999996
+      breakdown_median_seed:
+        diverged_rate: 0.03
+        unsettled_rate: 0.096
+        n_nondiverged: 485
+        rise: 0.5257731958762887
+        settle: 0.5525773195876289
+        overshoot: 0.3443298969072165
+        steady_state: 0.1670103092783505
+        stability: 0.05979381443298969
+      integral_median_seed:
+        ki_p10: 0.7304789040043663
+        ki_p50: 21.44267837729513
+        ki_p90: 125.81154866791626
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.22429906542056074
+        n_pass: 107
+        by:
+          load:
+            light:
+              n: 0
+              ki_p50: null
+              n_pass: 0
+              frac_passes_kept: null
+            medium:
+              n: 0
+              ki_p50: null
+              n_pass: 0
+              frac_passes_kept: null
+            heavy:
+              n: 500
+              ki_p50: 21.44267837729513
+              n_pass: 107
+              frac_passes_kept: 0.22429906542056074
+          torque:
+            small:
+              n: 167
+              ki_p50: 3.2643228935219963
+              n_pass: 42
+              frac_passes_kept: 0.47619047619047616
+            medium:
+              n: 158
+              ki_p50: 24.489460085121287
+              n_pass: 30
+              frac_passes_kept: 0.13333333333333333
+            large:
+              n: 175
+              ki_p50: 49.271316959770836
+              n_pass: 35
+              frac_passes_kept: 0.0
+    b5:
+      seeds:
+      - n: 500
+        n_pass_all: 56
+        success_all: 0.112
+        n_feasible: 150
+        n_pass_feasible: 56
+        success_feasible: 0.37333333333333335
+        n_envelope: 10
+        n_pass_envelope: 3
+        success_envelope: 0.3
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 49
+        success_all: 0.098
+        n_feasible: 150
+        n_pass_feasible: 49
+        success_feasible: 0.32666666666666666
+        n_envelope: 10
+        n_pass_envelope: 3
+        success_envelope: 0.3
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 44
+        success_all: 0.088
+        n_feasible: 150
+        n_pass_feasible: 44
+        success_feasible: 0.29333333333333333
+        n_envelope: 10
+        n_pass_envelope: 0
+        success_envelope: 0.0
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 53
+        success_all: 0.106
+        n_feasible: 150
+        n_pass_feasible: 53
+        success_feasible: 0.35333333333333333
+        n_envelope: 10
+        n_pass_envelope: 1
+        success_envelope: 0.1
+        n_infeasible_passed: 0
+      - n: 500
+        n_pass_all: 55
+        success_all: 0.11
+        n_feasible: 150
+        n_pass_feasible: 55
+        success_feasible: 0.36666666666666664
+        n_envelope: 10
+        n_pass_envelope: 3
+        success_envelope: 0.3
+        n_infeasible_passed: 0
+      median_seed: 3
+      median_feasible: 0.35333333333333333
+      feasible_range:
+      - 0.29333333333333333
+      - 0.37333333333333335
+      median_all: 0.106
+      all_range:
+      - 0.088
+      - 0.112
+      median_envelope: 0.3
+      ci_feasible:
+        point: 0.35333333333333333
+        lo: 0.28
+        hi: 0.41333333333333333
+      ci_all:
+        point: 0.106
+        lo: 0.08
+        hi: 0.128
+      breakdown_median_seed:
+        diverged_rate: 0.014
+        unsettled_rate: 0.15
+        n_nondiverged: 493
+        rise: 0.5010141987829615
+        settle: 0.6774847870182555
+        overshoot: 0.4665314401622718
+        steady_state: 0.33468559837728196
+        stability: 0.2231237322515213
+    infeasible_passed_by_any: 0
+    paired:
+      graded_vs_b3:
+        diff: -0.00666666666666671
+        lo: -0.07333333333333336
+        hi: 0.06000000000000005
+        only_left: 13
+        only_right: 14
+        left_seed: 4
+      graded_vs_b2:
+        diff: 0.56
+        lo: 0.4733333333333333
+        hi: 0.6533333333333333
+        only_left: 87
+        only_right: 3
+        left_seed: 4
+      graded_vs_b5:
+        diff: 0.35333333333333333
+        lo: 0.25999999999999995
+        hi: 0.44
+        only_left: 61
+        only_right: 8
+        left_seed: 4
+  heldout_specs:
+    n_envelope: 0
+    oracle:
+      n: 1000
+      n_pass_all: 506
+      success_all: 0.506
+      n_feasible: 506
+      n_pass_feasible: 506
+      success_feasible: 1.0
+      n_envelope: 0
+      n_pass_envelope: 0
+      success_envelope: .nan
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.0
+      n_nondiverged: 1000
+      rise: 0.27
+      settle: 0.144
+      overshoot: 0.25
+      steady_state: 0.023
+      stability: 0.0
+    b1:
+      n: 1000
+      n_pass_all: 0
+      success_all: 0.0
+      n_feasible: 506
+      n_pass_feasible: 0
+      success_feasible: 0.0
+      n_envelope: 0
+      n_pass_envelope: 0
+      success_envelope: .nan
+      n_infeasible_passed: 0
+      diverged_rate: 0.004
+      unsettled_rate: 0.741
+      n_nondiverged: 996
+      rise: 0.7781124497991968
+      settle: 0.9979919678714859
+      overshoot: 0.9849397590361446
+      steady_state: 0.8805220883534136
+      stability: 0.31827309236947793
+    b2:
+      n: 1000
+      n_pass_all: 262
+      success_all: 0.262
+      n_feasible: 506
+      n_pass_feasible: 262
+      success_feasible: 0.5177865612648221
+      n_envelope: 0
+      n_pass_envelope: 0
+      success_envelope: .nan
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.138
+      n_nondiverged: 1000
+      rise: 0.459
+      settle: 0.551
+      overshoot: 0.386
+      steady_state: 0.233
+      stability: 0.014
+    b6:
+      n: 1000
+      n_pass_all: 36
+      success_all: 0.036
+      n_feasible: 506
+      n_pass_feasible: 36
+      success_feasible: 0.07114624505928854
+      n_envelope: 0
+      n_pass_envelope: 0
+      success_envelope: .nan
+      n_infeasible_passed: 0
+      diverged_rate: 0.0
+      unsettled_rate: 0.547
+      n_nondiverged: 1000
+      rise: 0.146
+      settle: 0.728
+      overshoot: 0.832
+      steady_state: 0.715
+      stability: 0.769
+    graded:
+      seeds:
+      - n: 1000
+        n_pass_all: 426
+        success_all: 0.426
+        n_feasible: 506
+        n_pass_feasible: 426
+        success_feasible: 0.841897233201581
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 436
+        success_all: 0.436
+        n_feasible: 506
+        n_pass_feasible: 436
+        success_feasible: 0.8616600790513834
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 436
+        success_all: 0.436
+        n_feasible: 506
+        n_pass_feasible: 436
+        success_feasible: 0.8616600790513834
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 418
+        success_all: 0.418
+        n_feasible: 506
+        n_pass_feasible: 418
+        success_feasible: 0.8260869565217391
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 438
+        success_all: 0.438
+        n_feasible: 506
+        n_pass_feasible: 438
+        success_feasible: 0.8656126482213439
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      median_seed: 1
+      median_feasible: 0.8616600790513834
+      feasible_range:
+      - 0.8260869565217391
+      - 0.8656126482213439
+      median_all: 0.436
+      all_range:
+      - 0.418
+      - 0.438
+      median_envelope: .nan
+      ci_feasible:
+        point: 0.8616600790513834
+        lo: 0.8260869565217391
+        hi: 0.883399209486166
+      ci_all:
+        point: 0.436
+        lo: 0.405
+        hi: 0.464
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.001
+        n_nondiverged: 1000
+        rise: 0.311
+        settle: 0.256
+        overshoot: 0.272
+        steady_state: 0.021
+        stability: 0.0
+      integral_median_seed:
+        ki_p10: 1.3778131606140924
+        ki_p50: 44.51564279227844
+        ki_p90: 248.07266149999165
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.5321100917431193
+        n_pass: 436
+        by:
+          load:
+            light:
+              n: 315
+              ki_p50: 74.44862642699196
+              n_pass: 252
+              frac_passes_kept: 0.6865079365079365
+            medium:
+              n: 311
+              ki_p50: 52.84727277898588
+              n_pass: 159
+              frac_passes_kept: 0.3333333333333333
+            heavy:
+              n: 374
+              ki_p50: 23.488199943823318
+              n_pass: 25
+              frac_passes_kept: 0.24
+          torque:
+            small:
+              n: 329
+              ki_p50: 4.426881516969614
+              n_pass: 158
+              frac_passes_kept: 0.7468354430379747
+            medium:
+              n: 343
+              ki_p50: 60.46751970538014
+              n_pass: 137
+              frac_passes_kept: 0.4744525547445255
+            large:
+              n: 328
+              ki_p50: 98.1194549620754
+              n_pass: 141
+              frac_passes_kept: 0.3475177304964539
+    pass_fail:
+      seeds:
+      - n: 1000
+        n_pass_all: 434
+        success_all: 0.434
+        n_feasible: 506
+        n_pass_feasible: 434
+        success_feasible: 0.857707509881423
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 424
+        success_all: 0.424
+        n_feasible: 506
+        n_pass_feasible: 424
+        success_feasible: 0.8379446640316206
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 428
+        success_all: 0.428
+        n_feasible: 506
+        n_pass_feasible: 428
+        success_feasible: 0.8458498023715415
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 435
+        success_all: 0.435
+        n_feasible: 506
+        n_pass_feasible: 435
+        success_feasible: 0.8596837944664032
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 438
+        success_all: 0.438
+        n_feasible: 506
+        n_pass_feasible: 438
+        success_feasible: 0.8656126482213439
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      median_seed: 0
+      median_feasible: 0.857707509881423
+      feasible_range:
+      - 0.8379446640316206
+      - 0.8656126482213439
+      median_all: 0.434
+      all_range:
+      - 0.424
+      - 0.438
+      median_envelope: .nan
+      ci_feasible:
+        point: 0.857707509881423
+        lo: 0.8241106719367589
+        hi: 0.8814229249011858
+      ci_all:
+        point: 0.434
+        lo: 0.40397500000000003
+        hi: 0.463
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.003
+        n_nondiverged: 1000
+        rise: 0.318
+        settle: 0.324
+        overshoot: 0.307
+        steady_state: 0.035
+        stability: 0.0
+    b3:
+      seeds:
+      - n: 1000
+        n_pass_all: 397
+        success_all: 0.397
+        n_feasible: 506
+        n_pass_feasible: 397
+        success_feasible: 0.7845849802371542
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 397
+        success_all: 0.397
+        n_feasible: 506
+        n_pass_feasible: 397
+        success_feasible: 0.7845849802371542
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 398
+        success_all: 0.398
+        n_feasible: 506
+        n_pass_feasible: 398
+        success_feasible: 0.7865612648221344
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 406
+        success_all: 0.406
+        n_feasible: 506
+        n_pass_feasible: 406
+        success_feasible: 0.8023715415019763
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 396
+        success_all: 0.396
+        n_feasible: 506
+        n_pass_feasible: 396
+        success_feasible: 0.782608695652174
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      median_seed: 1
+      median_feasible: 0.7845849802371542
+      feasible_range:
+      - 0.782608695652174
+      - 0.8023715415019763
+      median_all: 0.397
+      all_range:
+      - 0.396
+      - 0.406
+      median_envelope: .nan
+      ci_feasible:
+        point: 0.7845849802371542
+        lo: 0.7490118577075099
+        hi: 0.8181818181818182
+      ci_all:
+        point: 0.397
+        lo: 0.368
+        hi: 0.428025
+      breakdown_median_seed:
+        diverged_rate: 0.0
+        unsettled_rate: 0.065
+        n_nondiverged: 1000
+        rise: 0.429
+        settle: 0.275
+        overshoot: 0.205
+        steady_state: 0.127
+        stability: 0.092
+      integral_median_seed:
+        ki_p10: 0.8944037926979799
+        ki_p50: 27.68756773208945
+        ki_p90: 249.6200121888211
+        frac_at_floor: 0.0
+        frac_passes_kept: 0.5163727959697733
+        n_pass: 397
+        by:
+          load:
+            light:
+              n: 315
+              ki_p50: 67.52621739511338
+              n_pass: 248
+              frac_passes_kept: 0.6370967741935484
+            medium:
+              n: 311
+              ki_p50: 35.29568577233169
+              n_pass: 144
+              frac_passes_kept: 0.3194444444444444
+            heavy:
+              n: 374
+              ki_p50: 11.277094915881722
+              n_pass: 5
+              frac_passes_kept: 0.2
+          torque:
+            small:
+              n: 329
+              ki_p50: 3.347813984433887
+              n_pass: 141
+              frac_passes_kept: 0.7446808510638298
+            medium:
+              n: 343
+              ki_p50: 43.59746913778057
+              n_pass: 129
+              frac_passes_kept: 0.4728682170542636
+            large:
+              n: 328
+              ki_p50: 82.12481440930262
+              n_pass: 127
+              frac_passes_kept: 0.30708661417322836
+    b5:
+      seeds:
+      - n: 1000
+        n_pass_all: 269
+        success_all: 0.269
+        n_feasible: 506
+        n_pass_feasible: 269
+        success_feasible: 0.5316205533596838
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 274
+        success_all: 0.274
+        n_feasible: 506
+        n_pass_feasible: 274
+        success_feasible: 0.541501976284585
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 281
+        success_all: 0.281
+        n_feasible: 506
+        n_pass_feasible: 281
+        success_feasible: 0.5553359683794467
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 291
+        success_all: 0.291
+        n_feasible: 506
+        n_pass_feasible: 291
+        success_feasible: 0.575098814229249
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      - n: 1000
+        n_pass_all: 264
+        success_all: 0.264
+        n_feasible: 506
+        n_pass_feasible: 264
+        success_feasible: 0.5217391304347826
+        n_envelope: 0
+        n_pass_envelope: 0
+        success_envelope: .nan
+        n_infeasible_passed: 0
+      median_seed: 1
+      median_feasible: 0.541501976284585
+      feasible_range:
+      - 0.5217391304347826
+      - 0.575098814229249
+      median_all: 0.274
+      all_range:
+      - 0.264
+      - 0.291
+      median_envelope: .nan
+      ci_feasible:
+        point: 0.541501976284585
+        lo: 0.5039031620553359
+        hi: 0.5810276679841897
+      ci_all:
+        point: 0.274
+        lo: 0.249
+        hi: 0.3
+      breakdown_median_seed:
+        diverged_rate: 0.004
+        unsettled_rate: 0.137
+        n_nondiverged: 996
+        rise: 0.28714859437751006
+        settle: 0.42369477911646586
+        overshoot: 0.3644578313253012
+        steady_state: 0.26506024096385544
+        stability: 0.41365461847389556
+    infeasible_passed_by_any: 0
+    paired:
+      graded_vs_b3:
+        diff: 0.07707509881422925
+        lo: 0.0513833992094862
+        hi: 0.1027667984189723
+        only_left: 43
+        only_right: 4
+        left_seed: 1
+      graded_vs_b2:
+        diff: 0.3438735177865613
+        lo: 0.30429841897233195
+        hi: 0.38537549407114624
+        only_left: 174
+        only_right: 0
+        left_seed: 1
+      graded_vs_b5:
+        diff: 0.32015810276679846
+        lo: 0.2786561264822135
+        hi: 0.3616600790513834
+        only_left: 166
+        only_right: 4
+        left_seed: 1
+examples:
+  hard:
+    aiding: 75
+    opposing: 10
+  medium:
+    aiding: 489
+    opposing: 51
+  easy:
+    aiding: 842
+    opposing: 576
+noise:
+  '0.0':
+    graded: 0.8668885191347754
+    pass_fail: 0.8552412645590682
+    b3: 0.8119800332778702
+    b5: 0.5291181364392679
+    b2: 0.5224625623960066
+    b6: 0.10981697171381032
+  '0.05':
+    graded: 0.8535773710482529
+    pass_fail: 0.8552412645590682
+    b3: 0.7986688851913477
+    b5: 0.5224625623960066
+    b2: 0.5274542429284526
+    b6: 0.10981697171381032
+  '0.1':
+    graded: 0.8435940099833611
+    pass_fail: 0.8186356073211315
+    b3: 0.7670549084858569
+    b5: 0.5058236272878536
+    b2: 0.5141430948419301
+    b6: 0.10815307820299501
+  '0.2':
+    graded: 0.7520798668885191
+    pass_fail: 0.7603993344425957
+    b3: 0.6805324459234608
+    b5: 0.47254575707154745
+    b2: 0.4825291181364393
+    b6: 0.1048252911813644
