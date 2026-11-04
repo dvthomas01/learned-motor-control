@@ -2526,3 +2526,182 @@ noise:
     b5: 0.47254575707154745
     b2: 0.4825291181364393
     b6: 0.1048252911813644
+post_hoc:
+  label: post-hoc
+  in_predeclared_protocol: false
+  source: exclusive-pass counts only_left and only_right in experiments/results/m6_sumitomo_final/report.yaml
+  mcnemar: two-sided exact test, Binomial(n, 1/2) on the exclusive-pass counts
+  holm: step-down Holm across every paired comparison in split order, then graded
+    vs B3, graded vs B2, graded vs B5
+  paired:
+  - split: test_id
+    comparison: graded_vs_b3
+    diff: 0.05490848585690522
+    lo: 0.03161397670549082
+    hi: 0.07820299500831951
+    only_left: 43
+    only_right: 10
+    left_seed: 3
+    mcnemar_p: 5.550520889130439e-06
+    holm_p: 2.7752604445652196e-05
+    post_hoc: true
+  - split: test_id
+    comparison: graded_vs_b2
+    diff: 0.34442595673876875
+    lo: 0.30116472545757067
+    hi: 0.3876871880199667
+    only_left: 218
+    only_right: 11
+    left_seed: 3
+    mcnemar_p: 4.350347453600696e-51
+    holm_p: 4.785382198960766e-50
+    post_hoc: true
+  - split: test_id
+    comparison: graded_vs_b5
+    diff: 0.3377703826955075
+    lo: 0.29617304492512486
+    hi: 0.37603993344425957
+    only_left: 207
+    only_right: 4
+    left_seed: 3
+    mcnemar_p: 4.972700417992667e-56
+    holm_p: 6.464510543390467e-55
+    post_hoc: true
+  - split: heldout_interior
+    comparison: graded_vs_b3
+    diff: 0.05496183206106875
+    lo: 0.03354961832061066
+    hi: 0.08091603053435115
+    only_left: 51
+    only_right: 15
+    left_seed: 2
+    mcnemar_p: 1.0096127351113507e-05
+    holm_p: 4.038450940445403e-05
+    post_hoc: true
+  - split: heldout_interior
+    comparison: graded_vs_b2
+    diff: 0.38320610687022905
+    lo: 0.34194656488549613
+    hi: 0.42290076335877863
+    only_left: 257
+    only_right: 6
+    left_seed: 2
+    mcnemar_p: 5.9948275557561435e-68
+    holm_p: 8.392758578058601e-67
+    post_hoc: true
+  - split: heldout_interior
+    comparison: graded_vs_b5
+    diff: 0.4595419847328245
+    lo: 0.422824427480916
+    hi: 0.500763358778626
+    only_left: 306
+    only_right: 5
+    left_seed: 2
+    mcnemar_p: 1.1439241591595844e-83
+    holm_p: 1.7158862387393766e-82
+    post_hoc: true
+  - split: extrapolation_lo
+    comparison: graded_vs_b3
+    diff: -0.006787330316742057
+    lo: -0.020361990950226283
+    hi: 0.006787330316742057
+    only_left: 3
+    only_right: 6
+    left_seed: 2
+    mcnemar_p: 0.5078125
+    holm_p: 1.0
+    post_hoc: true
+  - split: extrapolation_lo
+    comparison: graded_vs_b2
+    diff: 0.018099547511312153
+    lo: 0.002262443438914019
+    hi: 0.03619909502262442
+    only_left: 11
+    only_right: 3
+    left_seed: 2
+    mcnemar_p: 0.057373046875
+    holm_p: 0.172119140625
+    post_hoc: true
+  - split: extrapolation_lo
+    comparison: graded_vs_b5
+    diff: 0.1945701357466063
+    lo: 0.15610859728506787
+    hi: 0.23303167420814486
+    only_left: 90
+    only_right: 4
+    left_seed: 2
+    mcnemar_p: 3.219068471442615e-22
+    holm_p: 2.575254777154092e-21
+    post_hoc: true
+  - split: extrapolation_hi
+    comparison: graded_vs_b3
+    diff: -0.00666666666666671
+    lo: -0.07333333333333336
+    hi: 0.06000000000000005
+    only_left: 13
+    only_right: 14
+    left_seed: 4
+    mcnemar_p: 1.0
+    holm_p: 1.0
+    post_hoc: true
+  - split: extrapolation_hi
+    comparison: graded_vs_b2
+    diff: 0.56
+    lo: 0.4733333333333333
+    hi: 0.6533333333333333
+    only_left: 87
+    only_right: 3
+    left_seed: 4
+    mcnemar_p: 1.9641662139013065e-22
+    holm_p: 1.767749592511176e-21
+    post_hoc: true
+  - split: extrapolation_hi
+    comparison: graded_vs_b5
+    diff: 0.35333333333333333
+    lo: 0.25999999999999995
+    hi: 0.44
+    only_left: 61
+    only_right: 8
+    left_seed: 4
+    mcnemar_p: 3.243250603517968e-11
+    holm_p: 2.2702754224625775e-10
+    post_hoc: true
+  - split: heldout_specs
+    comparison: graded_vs_b3
+    diff: 0.07707509881422925
+    lo: 0.0513833992094862
+    hi: 0.1027667984189723
+    only_left: 43
+    only_right: 4
+    left_seed: 1
+    mcnemar_p: 2.781192165457469e-09
+    holm_p: 1.6687152992744814e-08
+    post_hoc: true
+  - split: heldout_specs
+    comparison: graded_vs_b2
+    diff: 0.3438735177865613
+    lo: 0.30429841897233195
+    hi: 0.38537549407114624
+    only_left: 174
+    only_right: 0
+    left_seed: 1
+    mcnemar_p: 8.352389719038111e-53
+    holm_p: 1.0022867662845734e-51
+    post_hoc: true
+  - split: heldout_specs
+    comparison: graded_vs_b5
+    diff: 0.32015810276679846
+    lo: 0.2786561264822135
+    hi: 0.3616600790513834
+    only_left: 166
+    only_right: 4
+    left_seed: 1
+    mcnemar_p: 4.59773609313008e-44
+    holm_p: 4.5977360931300795e-43
+    post_hoc: true
+  not_computed:
+  - Two-panel success-versus-load figure. Per-case pass vectors were not saved.
+  - Oracle-feasible success by torque direction, torque size, and rise-time tertile
+    for graded, B3, and B2. Per-case pass vectors were not saved.
+  - Heavy-extrapolation comparison of graded seed 0 with seeds 1-4. Per-case gains
+    and violation flags were not saved.

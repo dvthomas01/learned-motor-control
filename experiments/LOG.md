@@ -21,6 +21,12 @@ Template:
 - Next step:
 ```
 
+## 2026-11-04  M6 primary post-hoc
+- Commit: cb669fe, tag m6-primary. Declared M6 numbers were not rescored.
+- Question: Which extra summaries can be computed from the saved report without a new simulation?
+- Result: Post-hoc. Exact McNemar p-values and Holm correction across the 15 saved paired comparisons, from only_left and only_right. The two-panel load figure, the torque and rise-time breakdowns, and the heavy-extrapolation seed-0 comparison were not computed: per-case pass vectors, gains, and violation flags were not saved.
+- Next step: Replication M6 after replication M4.
+
 ## 2026-11-04  M5 report, primary plant
 - Commit: cb56bc3, dirty worktree. Validation only. No test split was scored.
 - Config: plant `configs/plant_sumitomo_final.yaml`, specs `configs/specs_sumitomo_final.yaml`, tags 626/1000. Envelope subset is 18 cases.
