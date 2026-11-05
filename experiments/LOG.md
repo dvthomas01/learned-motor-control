@@ -21,6 +21,12 @@ Template:
 - Next step:
 ```
 
+## 2026-11-04  Replication M4 and M6
+- Commit: d054a38. The current-torque plant, specs.yaml, no B3, no B5, no noise sweep. B6 is alpha 4, margin 2, c 0.25.
+- Question: Does the envelope comparison repeat on the second plant?
+- Result: Validation oracle-feasible median is pass/fail 0.843 (510/605) against graded 0.838 (507/605). Test report: experiments/results/m6_current_torque/report.yaml. Graded feasible medians: 479/593, 469/615, 420/445, 119/166, 277/445. Pass/fail: 478/593, 482/615, 414/445, 122/166, 301/445. B2: 313/593, 213/615, 348/445, 68/166, 163/445. B6: 24/593, 19/615, 91/445, 0/166, 0/445. B1: 1/593, 0/615, 13/445, 0/166, 0/445.
+- Next step: Stop.
+
 ## 2026-11-04  B3-fixed baseline correction
 - Commit: 17e4bd6. Found in external review. The recorded B3 runs are kept.
 - Question: Does the hand-shaped baseline pay more for an unstable gain than for a poor stable response?
