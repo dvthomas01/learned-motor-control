@@ -6,7 +6,7 @@ Every count below is copied from `experiments/results/m6_sumitomo_final/report.y
 |---|---:|---:|---:|---:|---:|
 | Graded | 521/601 | 580/655 | 432/442 | 106/150 | 436/506 |
 | Pass/fail | 514/601 | 564/655 | 434/442 | 96/150 | 434/506 |
-| B3 | 488/601 | 544/655 | 435/442 | 107/150 | 397/506 |
+| B3-fixed | 481/601 | 557/655 | 429/442 | 107/150 | 393/506 |
 | B5 | 318/601 | 279/655 | 346/442 | 53/150 | 274/506 |
 | B2 | 314/601 | 329/655 | 424/442 | 22/150 | 262/506 |
 | B6 | 66/601 | 57/655 | 146/442 | 0/150 | 36/506 |
@@ -38,6 +38,23 @@ Exact McNemar p-values use `only_left` and `only_right`. Holm uses all 15 compar
 | Held-out specs | graded_vs_b3 | 43 | 4 | 2.78e-09 | 1.67e-08 |
 | Held-out specs | graded_vs_b2 | 174 | 0 | 8.35e-53 | 1e-51 |
 | Held-out specs | graded_vs_b5 | 166 | 4 | 4.6e-44 | 4.6e-43 |
+
+## B3-fixed
+
+B3-fixed replaces recorded B3 as the hand-shaped comparison. Recorded B3 paid a fixed -10 for an unstable or diverged gain. That value sits above about 69% of stable-but-poor responses, and B3 has no steady-state term. B3-fixed caps four dense terms at 10, adds steady-state error, and scores a failed run at -(4*10)-1. The winner is the default setting, every weight 1. The report is `experiments/results/m6_b3_fixed/report.yaml`, commit `2bd2a15`.
+
+On the median seed, the unstable share is zero on every test split. Recorded B3's median seed was unstable on 4.5% of in-distribution cases, 3.6% of held-out interior cases, 6.0% of heavy-extrapolation cases, and 9.2% of held-out-spec cases. Oracle-feasible success stayed within 0.02 of recorded B3 on four splits. On the held-out interior it rose from 0.831 to 0.850. The correction removed the instability and did not close the gap with graded.
+
+Steady-state misses on non-diverged runs, recorded B3 then B3-fixed: in-distribution 0.081 to 0.031, held-out interior 0.061 to 0.015, extrapolation low 0 to 0, extrapolation high 0.167 to 0.028, held-out specs 0.127 to 0.017.
+
+Graded minus B3-fixed, oracle-feasible cases. Each matched line is one seed index. The hierarchical interval resamples seeds and then cases, 1,000 times, seed 401. McNemar and Holm use the median-performing seed. This Holm family is these 15 comparisons. The recorded-B3 family is unchanged.
+
+- In-distribution: seeds +0.052, +0.082, +0.082, +0.077, +0.055. Hierarchical +0.069 (+0.047 to +0.091). Median-seed McNemar 4.69e-08, Holm 2.34e-07.
+- Held-out interior: seeds +0.037, +0.047, +0.035, +0.072, +0.027. Hierarchical +0.044 (+0.025 to +0.065). Median-seed McNemar 0.00219, Holm 0.00876.
+- Extrapolation low: seeds +0.036, +0.002, +0.002, +0.018, +0.009. Hierarchical +0.014 (+0.001 to +0.029). Median-seed McNemar 0.549, Holm 1.
+- Extrapolation high: seeds -0.160, +0.040, -0.073, +0.120, -0.007. Hierarchical -0.016 (-0.116 to +0.077). Median-seed McNemar 1, Holm 1.
+- Held-out specs: seeds +0.065, +0.079, +0.089, +0.047, +0.093. Hierarchical +0.075 (+0.050 to +0.101). Median-seed McNemar 2.61e-12, Holm 1.83e-11.
+
 
 B1 is a reference from the ultimate-gain method. It is not applicable to positioning servos. On the ideal linear plant at nominal load, those gains give 82% overshoot and never settle within 2 s, and they are unstable at the maximum load. The B1 counts above are unchanged.
 

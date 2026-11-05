@@ -30,12 +30,14 @@ METHOD_NAME = {
     "graded": "Graded",
     "pass_fail": "Pass/fail",
     "b3": "B3",
+    "b3_fixed": "B3-fixed",
     "b5": "B5",
 }
 METHOD_COLOR = {
     "graded": "#0072B2",
     "pass_fail": "#E69F00",
     "b3": "#009E73",
+    "b3_fixed": "#009E73",
     "b5": "#D55E00",
     "b2": "#CC79A7",
     "b6": "#56B4E9",
@@ -179,9 +181,58 @@ def _passes(block: dict, kind: str) -> str:
     return f"{block['n_pass_all']}/{block['n']}"
 
 
-def results_markdown(report: dict, rows: list[dict]) -> str:
+def _b3_fixed_lines(report: dict, fixed: dict) -> list[str]:
+    """Headline hand-shaped comparison, from the saved B3-fixed report."""
+    lines = [
+        "",
+        "## B3-fixed",
+        "",
+        "B3-fixed replaces recorded B3 as the hand-shaped comparison. "
+        "Recorded B3 paid a fixed -10 for an unstable or diverged gain. "
+        "That value sits above about 69% of stable-but-poor responses, and B3 has no steady-state term. "
+        "B3-fixed caps four dense terms at 10, adds steady-state error, and scores a failed run at -(4*10)-1. "
+        "The winner is the default setting, every weight 1. "
+        f"The report is `experiments/results/m6_b3_fixed/report.yaml`, commit `{fixed['commit']}`.",
+        "",
+        "On the median seed, the unstable share is zero on every test split. "
+        "Recorded B3's median seed was unstable on 4.5% of in-distribution cases, "
+        "3.6% of held-out interior cases, 6.0% of heavy-extrapolation cases, and 9.2% of held-out-spec cases. "
+        "Oracle-feasible success stayed within 0.02 of recorded B3 on four splits. "
+        "On the held-out interior it rose from 0.831 to 0.850. "
+        "The correction removed the instability and did not close the gap with graded.",
+        "",
+        "Steady-state misses on non-diverged runs, recorded B3 then B3-fixed: "
+        "in-distribution 0.081 to 0.031, held-out interior 0.061 to 0.015, "
+        "extrapolation low 0 to 0, extrapolation high 0.167 to 0.028, held-out specs 0.127 to 0.017.",
+        "",
+        "Graded minus B3-fixed, oracle-feasible cases. "
+        "Each matched line is one seed index. "
+        "The hierarchical interval resamples seeds and then cases, 1,000 times, seed 401. "
+        "McNemar and Holm use the median-performing seed. "
+        "This Holm family is these 15 comparisons. The recorded-B3 family is unchanged.",
+        "",
+    ]
+    for split in SPLIT_ORDER:
+        stats = fixed["splits"][split]["paired_post_hoc"]["graded_vs_b3_fixed"]
+        matched = ", ".join(f"{row['diff']:+.3f}" for row in stats["matched_seeds"])
+        hier = stats["hierarchical"]
+        lines.append(
+            f"- {SPLIT_NAME[split]}: seeds {matched}. "
+            f"Hierarchical {hier['point']:+.3f} ({hier['lo']:+.3f} to {hier['hi']:+.3f}). "
+            f"Median-seed McNemar {stats['median_mcnemar_p']:.3g}, Holm {stats['median_holm_p']:.3g}."
+        )
+    lines.append("")
+    return lines
+
+
+def results_markdown(report: dict, rows: list[dict], fixed: dict | None = None) -> str:
     """One-page summary. Every headline count is taken from the saved report."""
-    methods = ("graded", "pass_fail", "b3", "b5", "b2", "b6", "b1", "oracle")
+    methods = ("graded", "pass_fail", "b3_fixed" if fixed else "b3", "b5", "b2", "b6", "b1", "oracle")
+
+    def block(split: str, method: str) -> dict:
+        if method == "b3_fixed":
+            return fixed["splits"][split]["b3_fixed"]
+        return report["splits"][split][method]
     graded = report["splits"]["test_id"]["graded"]
     seed = int(graded["median_seed"])
     chosen = graded["seeds"][seed]
@@ -199,7 +250,7 @@ def results_markdown(report: dict, rows: list[dict]) -> str:
         "|---|---:|---:|---:|---:|---:|",
     ]
     for method in methods:
-        cells = [_passes(report["splits"][split][method], "feasible") for split in SPLIT_ORDER]
+        cells = [_passes(block(split, method), "feasible") for split in SPLIT_ORDER]
         lines.append("| " + METHOD_NAME[method] + " | " + " | ".join(cells) + " |")
     lines.extend([
         "",
@@ -235,6 +286,8 @@ def results_markdown(report: dict, rows: list[dict]) -> str:
             f"{row['only_left']} | {row['only_right']} | "
             f"{row['mcnemar_p']:.3g} | {row['holm_p']:.3g} |"
         )
+    if fixed is not None:
+        lines.extend(_b3_fixed_lines(report, fixed))
     lines.extend([
         "",
         "B1 is a reference from the ultimate-gain method. It is not applicable to positioning servos. "
