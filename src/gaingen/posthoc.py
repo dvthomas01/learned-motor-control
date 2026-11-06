@@ -243,8 +243,7 @@ def results_markdown(report: dict, rows: list[dict], fixed: dict | None = None) 
         f"That file records commit `{report['commit']}`, the code that ran the evaluation. "
         "Tag `m6-primary` is the commit that stores the report. "
         "A learned cell is the median seed's `n_pass_feasible/n_feasible`. "
-        "A classical or oracle cell is `n_pass_feasible/n_feasible`. "
-        "The same fields are exported to `paper/tables/feasible_success.csv`.",
+        "A classical or oracle cell is `n_pass_feasible/n_feasible`.",
         "",
         "| Method | In-distribution | Held-out interior | Extrap. low | Extrap. high | Held-out specs |",
         "|---|---:|---:|---:|---:|---:|",
@@ -261,21 +260,14 @@ def results_markdown(report: dict, rows: list[dict], fixed: dict | None = None) 
         f"All-cases median_all is {graded['median_all']} "
         f"({chosen['n_pass_all']}/{chosen['n']}). "
         "The oracle passes every tagged-feasible case. "
-        "All-cases, envelope, violations, integral action, noise, and infeasible-tag passes "
-        "are in `paper/tables/`, from the fields of the same report. "
-        "Declared paired differences are `splits.<split>.paired`.",
-        "",
-        "Vector figures drawn from saved series, without scoring: "
-        "`paper/figures/m6_violations.pdf` (in-distribution `breakdown_median_seed`), "
-        "`paper/figures/m6_noise.pdf` (`noise`), "
-        "`paper/figures/m6_learning_curves.pdf` (the saved `eval.csv` files). "
+        "Declared paired differences are `splits.<split>.paired`. "
         "Approved PNGs stay in `figures/`.",
         "",
         "## Post-hoc",
         "",
         "Exact McNemar p-values use `only_left` and `only_right`. "
         "Holm uses all 15 comparisons. These post-hoc tests were not in the pre-declared protocol. "
-        "The same rows are `post_hoc.paired` in the report and `paper/tables/paired.csv`.",
+        "The same rows are `post_hoc.paired` in the report.",
         "",
         "| Split | Comparison | Only graded | Only other | McNemar p | Holm p |",
         "|---|---|---:|---:|---:|---:|",

@@ -81,13 +81,6 @@ def test_b3_fixed_eval_refuses_a_dirty_tree():
     assert "allow_dirty" not in text
 
 
-def test_export_script_does_not_score():
-    text = (Path(__file__).resolve().parents[1] / "scripts" / "export_m6_paper.py").read_text()
-    assert "score_gains" not in text
-    assert "simulate_step" not in text
-    assert "PPO.load" not in text
-
-
 def test_results_page_cites_the_report_and_marks_post_hoc(tmp_path):
     report = yaml.safe_load(
         (Path(__file__).resolve().parents[1] / "experiments" / "results" / "m6_sumitomo_final" / "report.yaml").read_text()
