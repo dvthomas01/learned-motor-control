@@ -197,6 +197,43 @@ def train_one(train_cfg, variant: str, seed: int, cfg, spec_cfg, specs, J_L, obs
     return summary
 
 
+def load_completed_seed(seed_dir: Path) -> dict | None:
+    """Summary of a finished seed, or None if the seed has no completion marker.
+
+    A run killed between saving final.zip and writing summary.yaml is still complete.
+    Its summary is rebuilt from eval.csv, in memory only. Wall time is not recoverable.
+    Raises if summary.yaml is invalid, final.zip does not load, or its records are missing.
+    The folder is kept in each case.
+    """
+    summary_path = seed_dir / "summary.yaml"
+    if summary_path.exists():
+        summary = yaml.safe_load(summary_path.read_text())
+        if not isinstance(summary, dict):
+            raise RuntimeError(f"{summary_path} is not a valid summary; folder kept, check it by hand")
+        return summary
+    final = seed_dir / "final.zip"
+    if not final.exists():
+        return None
+    from stable_baselines3 import PPO
+
+    try:
+        PPO.load(str(final), device="cpu")
+    except Exception as err:
+        raise RuntimeError(f"{final} exists but does not load; folder kept, check it by hand") from err
+    meta = yaml.safe_load((seed_dir / "meta.yaml").read_text())
+    lines = (seed_dir / "eval.csv").read_text().splitlines()
+    rows = list(csv.DictReader(l for l in lines if not l.startswith("#")))
+    best = max(rows, key=lambda r: float(r["success_feasible"]))  # ties keep the earliest, as in training
+    return {
+        "commit": meta["commit"], "variant": meta["variant"], "seed": meta["seed"],
+        "best_success_all": float(best["success_all"]),
+        "best_success_feasible": float(best["success_feasible"]),
+        "best_success_envelope": float(best["success_envelope"]),
+        "n_envelope": int(best["n_envelope"]),
+        "seconds": None, "timesteps": int(rows[-1]["timestep"]),
+    }
+
+
 def plot_curves(train_cfg, commit: str) -> Path:
     import matplotlib.pyplot as plt
 
@@ -254,9 +291,8 @@ def main() -> None:
     for variant in variants:
         for seed in seeds:
             seed_dir = ROOT / train_cfg["out_dir"] / variant / f"seed{seed}"
-            summary_path = seed_dir / "summary.yaml"
-            if summary_path.exists():
-                existing = yaml.safe_load(summary_path.read_text())
+            existing = load_completed_seed(seed_dir)
+            if existing is not None:
                 print(f"skip complete {variant} seed {seed} (t={existing.get('timesteps')})", flush=True)
                 summaries.append(existing)
                 continue

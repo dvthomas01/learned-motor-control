@@ -50,9 +50,8 @@ def run_loop(tcfg, cfg, spec_cfg, specs, J_L, obs, feasible, commit: str, tau_ex
     for variant in tcfg["variants"]:
         for seed in tcfg["seeds"]:
             seed_dir = ROOT / tcfg["out_dir"] / variant / f"seed{seed}"
-            summary_path = seed_dir / "summary.yaml"
-            if summary_path.exists():
-                existing = yaml.safe_load(summary_path.read_text())
+            existing = train_m4.load_completed_seed(seed_dir)
+            if existing is not None:
                 print(f"skip complete {variant} seed {seed} (t={existing.get('timesteps')})", flush=True)
                 summaries.append(existing)
                 continue
