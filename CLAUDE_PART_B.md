@@ -438,3 +438,6 @@ Append one line per decision: date, decision, who approved, commit.
 
 - 2026-11-23: Brief created. Defaults as written above, pending approvals at B3 and B5.
 - 2026-11-23: Record only. The 2026-11-06 pilot ran under the earlier draft brief, where a certificate violation failed the pass. Its gate failed. The result stays in `experiments/LOG.md` and `experiments/results/part_b/pilot.yaml`. B4 under this brief is a new pilot, run after B3 is approved. Recorded by the agent, no approval implied.
+- 2026-11-23 (B1, agent, pending Dami's review): feedforward sign. The plant adds `tau_ext` to the load-side torque sum, so holding it takes `i_ff = -tau_ext_hat / (K_t N eta)`. Section 4.4 writes the formula without the minus sign. The code uses the sign that holds the load.
+- 2026-11-23 (B1, agent, pending Dami's review): `T_s_max` can be as low as 0.04 s, below the 0.05 s start of the during-move window. For those specs the during-move event time is `T_s_max`.
+- 2026-11-23 (B1, agent, pending Dami's review): randomization distributions, which section 4.3 leaves open. `tau_c` and current-bandwidth factors are log-uniform; `zeta_s`, the `k_s` factor, and backlash are uniform. `c_s` is rebuilt from the drawn `zeta_s` and `k_s` at `J_L` nominal. Gain ranges stay the base plant's ranges.

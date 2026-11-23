@@ -30,6 +30,14 @@ randomization:
   backlash_arcmin: [0.0, 2.0]     # uniform, output-side lost motion
   current_bw_factor: [0.5, 2.0]   # log-uniform
 
+# Safety detectors (brief 5.3). Declared before any Part B result under this brief.
+detectors:
+  limit_cycle_window_s: 0.5        # s, tail window
+  limit_cycle_min_crossings: 4     # two full cycles inside the window, so >= 4 Hz
+  limit_cycle_sustain_ratio: 0.8   # late-half amplitude / early-half amplitude
+  energy_tolerance: 1.0e-4         # relative rise on a quiet run (integration error)
+  energy_floor: 1.0e-9             # J; below this the rise is measured against the floor
+
 certificate:
   # One neper of frozen-loop decay ( -log R ) allows this many nepers of
   # log-gain change per decision period. Derived in docs/part_b_certificate.md.
