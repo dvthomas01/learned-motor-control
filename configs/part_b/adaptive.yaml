@@ -1,0 +1,37 @@
+# Part B disturbance and decision-rate settings.
+# Physical bounds below are the declared sampling ranges for this phase.
+# PLACEHOLDER marks a value that is not from a datasheet.
+
+disturbances:
+  enabled: false
+  torque_step: false
+  payload: false
+  impact: false
+  torque_fraction_max: 0.3       # of rated output torque. PLACEHOLDER until partner data
+  inertia_factor_min: 0.5        # multiplicative step on J_L
+  inertia_factor_max: 2.0
+  impact_fraction_max: 1.0       # of rated output torque. PLACEHOLDER
+  impact_duration_min_s: 0.005   # s
+  impact_duration_max_s: 0.020   # s
+  decision_period: 20            # control steps; 50 Hz at the 1 kHz loop
+  hold_peak_fraction: 0.05       # of |A|, peak deviation after a holding event
+  during_move_start_s: 0.05      # s; during-move t_d uniform on [this, T_s_max]
+  holding_end_margin_s: 0.6      # s; holding t_d uniform on [T_s_max, horizon - this]
+  no_event_probability: 0.2      # per episode; otherwise one event, timing 50/50
+
+# Per-episode plant randomization (brief 4.3). Off by default. The policy never
+# observes these. Factors multiply the base config value.
+# PLACEHOLDER: ranges are not from partner data.
+randomization:
+  enabled: false
+  tau_c_factor: [0.5, 2.0]        # log-uniform
+  zeta_s: [0.02, 0.05]            # uniform; c_s rebuilt at J_L nominal and the drawn k_s
+  k_s_factor: [0.7, 1.3]          # uniform
+  backlash_arcmin: [0.0, 2.0]     # uniform, output-side lost motion
+  current_bw_factor: [0.5, 2.0]   # log-uniform
+
+certificate:
+  # One neper of frozen-loop decay ( -log R ) allows this many nepers of
+  # log-gain change per decision period. Derived in docs/part_b_certificate.md.
+  log_rate_per_neper: 1.0
+  energy_tolerance: 1.0e-4       # relative rise allowed for integration error

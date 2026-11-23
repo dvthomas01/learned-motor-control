@@ -1,0 +1,24 @@
+# Declared before the feasibility pilot and the counterexample search.
+# Do not edit these after either run has produced a number.
+
+pilot:
+  seed: 20261106
+  n_cases: 200
+  popsize: 8
+  max_generations: 8
+  restarts: 1
+  sigma0: 0.3
+  slope_limit: 1.5          # alpha, beta in [-slope_limit, slope_limit]
+  stop_at_pass: true        # a search stops once its objective reaches 1
+
+counterexample:
+  seed: 20261107
+  popsize: 10
+  max_generations: 15
+  restarts: 2
+  sigma0: 0.4
+  n_phases: 4
+  J_L: 0.05                 # kg·m², nominal load
+  amplitude: 0.4           # rad
+  # Restart 0 starts at the center of the normalized box.
+  # Restart 1 alternates high and low proportional gain across the four phases.

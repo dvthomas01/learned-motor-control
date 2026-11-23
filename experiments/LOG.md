@@ -21,6 +21,22 @@ Template:
 - Next step:
 ```
 
+## 2026-11-06  Part B feasibility pilot
+- Commit: 578d4b5 (part-b, dirty worktree). Part A tag part-a-results is e92e952.
+- Config: configs/part_b/pilot.yaml, configs/part_b/adaptive.yaml, configs/plant_sumitomo_final.yaml
+- Seeds: case seed 20261106. CMA popsize 8, 8 generations, 1 restart, stop at the first pass. 200 cases.
+- Question: On one sampled disturbance, does an unconstrained error-law schedule pass at least 5 more cases than a fixed-gain search, and does the same law through the projection keep two-thirds of that gain with zero certificate violations?
+- Result: Gate failed. Fixed gains 48/200. Unconstrained law 0/200 with the certificate inside the pass, and 51/200 on the envelope alone. Projected law 48/200, zero violations, intervention rate 0.934. Report: experiments/results/part_b/pilot.yaml.
+- Next step: Stop. No change to the disturbance set, the law, or the gate. No training until the certificate and the brief are approved.
+
+## 2026-11-06  Part B counterexample search
+- Commit: 578d4b5 (part-b, dirty worktree).
+- Config: configs/part_b/pilot.yaml counterexample block. Nominal load 0.05 kg·m², step 0.4 rad, four gain phases.
+- Seeds: 20261107. CMA popsize 10, 15 generations, 2 restarts. The search stopped at 160 evaluations.
+- Question: Is there a schedule whose every frozen gain passes Part A's spectral-radius check while the time-varying response still grows?
+- Result: Yes, within this budget. Late error 8.15 times the step. The response did not cross the divergence factor of 10. Every phase was frozen-stable. Storage rose by a factor of 22 relative to the initial value. Trace: experiments/results/part_b/counterexample_trace.npz.
+- Next step: Keep the trace. Do not retune the search.
+
 ## 2026-11-04  Replication M4 and M6
 - Commit: d054a38. The current-torque plant, specs.yaml, no B3, no B5, no noise sweep. B6 is alpha 4, margin 2, c 0.25.
 - Question: Does the envelope comparison repeat on the second plant?

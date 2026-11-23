@@ -1,0 +1,32 @@
+commit: 578d4b5f7ab91fd88d989e01ea854e173ad0fade
+dirty: true
+config: configs/part_b/pilot.yaml
+plant: configs/plant_sumitomo_final.yaml
+budget:
+  seed: 20261107
+  popsize: 10
+  max_generations: 15
+  restarts: 2
+  sigma0: 0.4
+  n_phases: 4
+n_evals: 160
+best_objective: 8.14795916714075
+diverged: false
+divergence_factor: 10.0
+late_error_over_amplitude: 8.14795916714075
+max_relative_storage_rise: 22.222720230750028
+every_phase_frozen_stable: true
+gains:
+- - 0.4260719427204259
+  - 6.827414672088863
+  - 0.8749199982222275
+- - 2.142333974161005
+  - 0.00027737959919820344
+  - 0.269180101438398
+- - 0.13979032148268006
+  - 0.001659924983282574
+  - 0.06910611931559742
+- - 0.11367721777775926
+  - 0.0019312996543735393
+  - 0.3571266405789134
+found_divergence_or_late_error_above_one_step: true
