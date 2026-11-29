@@ -15,10 +15,11 @@ uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python --only-binary llvmlite --only-binary numba -e ".[dev]"
 ```
 
-On macOS the `--only-binary` flags keep uv from building llvmlite from source. Training needs the extra dependencies too:
+On macOS the `--only-binary` flags keep uv from building llvmlite from source. Training needs the extra dependencies and a separate arm64 environment, because x86_64 Python 3.11 has no torch build that works with NumPy 2:
 
 ```bash
-uv pip install --python .venv/bin/python -e ".[dev,train]"
+uv venv --python cpython-3.11-macos-aarch64-none .venv-arm
+uv pip install --python .venv-arm/bin/python --only-binary llvmlite --only-binary numba -e ".[dev,train]"
 ```
 
 `requirements.lock` lists the versions the tests were run with.
@@ -36,7 +37,7 @@ uv pip install --python .venv/bin/python -e ".[dev,train]"
 Training:
 
 ```bash
-.venv/bin/python scripts/train_m4.py --config configs/train_m4.yaml
+.venv-arm/bin/python scripts/train_m4.py --config configs/train_m4.yaml
 ```
 
 That starts a full training run. Each run gets an entry in `experiments/LOG.md`.
