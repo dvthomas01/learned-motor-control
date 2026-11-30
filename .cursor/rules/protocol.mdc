@@ -1,0 +1,5 @@
+---
+description: Repo-wide agent protocol
+alwaysApply: true
+---
+Read docs/agents/PROTOCOL.md fully before doing anything, and follow it exactly. Also read CLAUDE.md and CLAUDE_PART_B.md.

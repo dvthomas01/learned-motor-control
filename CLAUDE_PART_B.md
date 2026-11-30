@@ -1,3 +1,4 @@
+> Every agent (Claude Code or Cursor) must also follow docs/agents/PROTOCOL.md.
 # CLAUDE_PART_B.md: Certified gain adaptation (Thesis Part B, Aim 2)
 
 This is the working brief for every coding agent on Part B. Read it fully before writing code. Save it in the repo root as `CLAUDE_PART_B.md` on the `part-b` branch, and keep the decision log at the end up to date. If anything here conflicts with a request from Dami, ask before acting.
