@@ -1,0 +1,60 @@
+commit: '5308057'
+script: scripts/part_b/b1_substeps.py
+plant: configs/plant_sumitomo_final.yaml
+cases:
+  xcheck: 500
+  wide: 200
+  seed: 20261129
+  wide_seed_offset: 7
+flip_limit: 0.005
+by_backlash_bin:
+- arcmin:
+  - 0.0
+  - 1.0
+  n: 180
+  flips_10_vs_40: 0
+  rate_10_vs_40: 0.0
+  flips_20_vs_40: 0
+  rate_20_vs_40: 0.0
+- arcmin:
+  - 1.0
+  - 2.0
+  n: 320
+  flips_10_vs_40: 2
+  rate_10_vs_40: 0.00625
+  flips_20_vs_40: 3
+  rate_20_vs_40: 0.009375
+- arcmin:
+  - 2.0
+  - 3.0
+  n: 91
+  flips_10_vs_40: 0
+  rate_10_vs_40: 0.0
+  flips_20_vs_40: 0
+  rate_20_vs_40: 0.0
+- arcmin:
+  - 3.0
+  - 4.0
+  n: 109
+  flips_10_vs_40: 0
+  rate_10_vs_40: 0.0
+  flips_20_vs_40: 0
+  rate_20_vs_40: 0.0
+overall:
+  rate_10_vs_40: 0.002857142857142857
+  rate_20_vs_40: 0.004285714285714286
+pass_rate:
+  10: 0.4114285714285714
+  20: 0.41285714285714287
+  40: 0.4114285714285714
+part_a_1_arcmin:
+  n: 700
+  rate_10_vs_40: 0.005714285714285714
+  rate_20_vs_40: 0.004285714285714286
+seconds_per_episode:
+  10: 0.008324263877118938
+  20: 0.009731998624571133
+  40: 0.012540729020431171
+decision:
+  part_b_substeps: 40
+  raise_needed: true

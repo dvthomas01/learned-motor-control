@@ -21,6 +21,15 @@ Template:
 - Next step:
 ```
 
+## 2026-11-29  B1 substep study (backlash resolution)
+- Agent: claude-code:lead
+- Commit: 5308057  (clean tree: yes)
+- Config: configs/plant_sumitomo_final.yaml, configs/part_b/adaptive.yaml; script scripts/part_b/b1_substeps.py (rule declared in its docstring before running)
+- Seeds: 20261129 (xcheck's 500 cases), 20261136 (200 cases with backlash uniform on [2, 4] arcmin)
+- Question: Does pass/fail depend on the RK4 substep count (10, 20, 40), by backlash size, and should Part B's default rise from 10?
+- Result: experiments/results/part_b/b1_substeps/substeps.yaml. Flips against 40 substeps, 700 cases: [0, 1) arcmin 0/180 at 10 and 20; [1, 2) 2/320 (0.63%) at 10 and 3/320 (0.94%) at 20; [2, 3) 0/91; [3, 4] 0/109. Overall 0.29% at 10, 0.43% at 20. Part A's 1 arcmin, all 700 schedules: 0.57% at 10, 0.43% at 20. Pass rate 41.1% at 10 and 40. Time per episode 8.3 ms at 10, 9.7 ms at 20, 12.5 ms at 40 (+51%). The declared rule gives 40 (10 and 20 both exceed 0.5% in the [1, 2) bin). Not applied: 40 is the reference, so it passes by construction, and xcheck's case 382 only agrees from 160 substeps.
+- Next: Dami decides whether to raise Part B to 40, given these caveats; the change needs a Part B substep hook in code, not only config.
+
 ## 2026-11-29  Merge pb-xcheck (independent cross-check for Part B, B10 item)
 - Agent: claude-code:lead
 - Commit: 4d9f825 (merge, --no-ff), branch head 0330c36  (clean tree: yes)
