@@ -75,7 +75,9 @@ To reach the lead directly, use `cmux agent message lead "<text>"`. Never type i
 Run every long job in the `runs` workspace with `nohup`, logged to a file outside the repos, ending with a notification. Start it from your worktree on a committed tree, so the output records your commit hash:
 
 ```bash
-cmux send --workspace runs "cd '/Users/damithomas/Documents/MEng Research/lmc-xcheck' && nohup sh -c '<command> && cmux notify --title \"[runs] xcheck-<job> done\" --body \"/Users/damithomas/Documents/MEng Research/lmc-logs/xcheck-<job>.log\"' > '/Users/damithomas/Documents/MEng Research/lmc-logs/xcheck-<job>.log' 2>&1 &\n"
+cmux send --workspace workspace:1000000004 "cd '/Users/damithomas/Documents/MEng Research/lmc-xcheck' && nohup sh -c '<command> && cmux notify --title \"[runs] xcheck-<job> done\" --body \"/Users/damithomas/Documents/MEng Research/lmc-logs/xcheck-<job>.log\"' > '/Users/damithomas/Documents/MEng Research/lmc-logs/xcheck-<job>.log' 2>&1 &\n"
 ```
 
 Record the commit hash in the job's output. A killed run restarts from scratch.
+
+`cmux send` and `cmux read-screen` take a ref, not a name: `runs` is `workspace:1000000004`. `cmux agent message` and `cmux notify` work with names.
