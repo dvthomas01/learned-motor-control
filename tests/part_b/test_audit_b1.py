@@ -101,41 +101,67 @@ def test_no_event_episode_matches_part_a(plant, tau_frac):
 
 
 # --- B1: bumpless K_p and K_d changes -------------------------------------------
-# The existing test checks the transfer with a zero measurement increment on the
-# switch sample, the one case where the state term alone decides the output.
-# schedule.py states that on the switch sample the filtered rate equals what the
-# old filter would have produced. Checked here inside the simulator, mid-move.
+# The original test checked the transfer with a zero measurement increment on
+# the switch sample. The rule is now CLAUDE_PART_B.md section 4.1 (b8fd633).
+# test_b1_fixes.py checks command continuity in the simulator and the filtered
+# rate on one scalar state. These check every step of the rule inside the
+# simulator, mid-move, on the switch sample: the horizon ends at sample k, so
+# the returned controller state is the one the PID step at k leaves behind.
+
+SWITCHES = {  # (K_p factor, K_i factor, K_d factor) from the switch sample on
+    "kp-up": (2.0, 1.0, 1.0),
+    "kd-up": (1.0, 1.0, 2.0),
+    "kd-down": (1.0, 1.0, 0.5),
+    "both": (0.5, 1.0, 3.0),
+    "all-three": (1.5, 4.0, 0.7),
+    "kd-to-zero": (1.0, 1.0, 0.0),
+}
 
 
-def _derivative_term(resp, gains_row, amplitude, k):
-    """D on sample k, A: i_cmd minus the P term. K_i = 0 and no feedforward."""
-    e = amplitude - resp.y_meas[0, k]
-    return resp.i_cmd[0, k] - gains_row[0] * e
+def _until_switch(cfg, schedule, k, i_ff, seed):
+    """Run samples 0..k; returns (response, controller state) after the PID step at k."""
+    short = replace(cfg, sim=replace(cfg.sim, horizon_s=k * cfg.sim.dt_control))
+    assert short.sim.n_steps == k
+    rng = np.random.default_rng(seed) if seed is not None else None
+    return simulate_schedule(schedule[:, : k + 1], np.array([0.05]), 0.4, short, rng,
+                             i_ff=np.array([i_ff]))
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="bumpless_deriv matches only the state term of the filter update; with a nonzero "
-    "measurement increment the switch-sample rate differs from the old filter's (audit B1 bug 1)",
-)
-@pytest.mark.parametrize("kp_factor, kd_factor", [(2.0, 1.0), (1.0, 2.0), (1.0, 0.5), (0.5, 3.0)],
-                         ids=["kp-up", "kd-up", "kd-down", "both"])
-def test_kp_or_kd_switch_mid_move_keeps_the_old_filters_rate(kp_factor, kd_factor):
+@pytest.mark.parametrize("seed", [None, 11], ids=["clean", "noise-quant"])
+@pytest.mark.parametrize("i_ff", [0.0, 0.3], ids=["no-ff", "ff"])
+@pytest.mark.parametrize("kind", sorted(SWITCHES))
+def test_switch_mid_move_follows_the_section_4_1_rule_in_the_simulator(kind, i_ff, seed):
     cfg = load_config(PLANTS["primary"])
-    J_L, amplitude, k = 0.05, 0.4, 60
-    gains = _rule_gains(cfg, J_L, 40.0, 0.0)
-    n = cfg.sim.n_steps + 1
-    base = constant_schedule(gains, n)
+    if seed is not None:
+        cfg = replace(cfg, sensor=replace(cfg.sensor, noise=True, quantization=True))
+    dt, k, amplitude = cfg.sim.dt_control, 60, 0.4
+    gains = _rule_gains(cfg, 0.05, 40.0, 5.0)
+    base = constant_schedule(gains, k + 1)
     switched = base.copy()
-    switched[:, k:, 0] *= kp_factor
-    switched[:, k:, 2] *= kd_factor
-    a, _ = simulate_schedule(base, np.array([J_L]), amplitude, cfg)
-    b, _ = simulate_schedule(switched, np.array([J_L]), amplitude, cfg)
-    np.testing.assert_array_equal(a.y_meas[:, : k + 1], b.y_meas[:, : k + 1])
-    assert abs(a.y_meas[0, k] - a.y_meas[0, k - 1]) > 1e-4  # moving on the switch sample
-    rate_old = -_derivative_term(a, base[0, k], amplitude, k) / base[0, k, 2]
-    rate_new = -_derivative_term(b, switched[0, k], amplitude, k) / switched[0, k, 2]
-    np.testing.assert_allclose(rate_new, rate_old, rtol=1e-9)
+    switched[:, k:, :] *= np.asarray(SWITCHES[kind])
+    kp, ki, kd = base[0, k]
+    kp2, _, kd2 = switched[0, k]
+    old, ctrl_old = _until_switch(cfg, base, k, i_ff, seed)
+    new, ctrl_new = _until_switch(cfg, switched, k, i_ff, seed)
+
+    np.testing.assert_array_equal(new.y_meas, old.y_meas)  # same state up to and including k
+    np.testing.assert_array_equal(new.i_cmd[:, :k], old.i_cmd[:, :k])
+    assert abs(old.y_meas[0, k] - old.y_meas[0, k - 1]) > 1e-4  # moving on the switch sample
+    assert abs(old.i_cmd[0, k]) < cfg.plant.i_max  # unsaturated, so the integrator updates in both
+    e = amplitude - old.y_meas[0, k]
+    D, D2 = ctrl_old[0, 1], ctrl_new[0, 1]  # derivative output on sample k, A
+
+    # The command equals what the old gains would have produced.
+    np.testing.assert_allclose(new.i_cmd[0, k], old.i_cmd[0, k], rtol=1e-12, atol=1e-12)
+    # Step 2: the filtered rate carries over, D' = (K_d' / K_d) D, or 0 at K_d' = 0.
+    np.testing.assert_allclose(D2, D * kd2 / kd, rtol=1e-12, atol=1e-15)
+    # Step 4: the integrator takes the rest, I' = I + (K_p - K_p') e + (D - D').
+    # The returned integrator also holds the K_i dt e update after the command,
+    # with the old K_i in the base run and the new K_i in the switched run.
+    ki2 = switched[0, k, 1]
+    expected = (ctrl_old[0, 0] - ki * dt * e) + (kp - kp2) * e + (D - D2) + ki2 * dt * e
+    np.testing.assert_allclose(ctrl_new[0, 0], expected, rtol=1e-12, atol=1e-12)
+    assert abs(D) > 1e-3 and abs((kp - kp2) * e) + abs(D - D2) > 1e-3  # the rule did real work
 
 
 # --- B1: payload change conserves angular momentum at the switch --------------
@@ -168,12 +194,6 @@ def test_payload_event_mid_move_conserves_load_momentum_on_the_compliant_plant(f
     np.testing.assert_allclose(J_L * factor * after[3], J_L * before[3], rtol=1e-15)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the switch rescales omega_L only; with compliance off the coupling is rigid, so "
-    "omega_m must follow and total momentum (J_L + J_m N^2) omega_L is conserved (audit B1 bug 2; "
-    "latent, every Part B plant config has compliance on)",
-)
 def test_payload_switch_on_the_rigid_plant_conserves_total_momentum_and_stays_rigid():
     cfg = load_config(PLANTS["base"])
     plant = replace(cfg.plant, compliance=False, friction=False, saturation=False, b_m=0.0, b_L=0.0)
