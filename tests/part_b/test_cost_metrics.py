@@ -35,18 +35,25 @@ def _schedule(cfg, batch):
 # --- decision_time_s ---------------------------------------------------------
 
 
-def test_decision_time_is_the_median_of_timed_calls_after_one_warmup():
-    delays = iter([0.05] + [0.001] * 4 + [0.03])  # warm-up, then 5 timed calls
+def test_decision_time_is_the_median_of_timed_calls_after_one_warmup(monkeypatch):
+    clock = [0.0]  # s, advanced only by decide, so the result is exact
+    durations = iter([0.05, 0.004, 0.002, 0.001, 0.003, 0.03])  # warm-up, then 5 timed calls
     calls = []
 
     def decide(obs):
         calls.append(obs.shape)
-        time.sleep(next(delays))
+        clock[0] += next(durations)
         return np.ones((1, 3))
 
+    monkeypatch.setattr(metrics.time, "perf_counter", lambda: clock[0])
     out = metrics.decision_time_s(decide, np.zeros((1, 7)), 5)
-    assert len(calls) == 6
-    assert 0.001 <= out < 0.01  # median ignores the warm-up and the one slow call
+    assert calls == [(1, 7)] * 6
+    np.testing.assert_allclose(out, 0.003, rtol=1e-12)  # median of the 5 timed calls
+
+
+def test_decision_time_measures_real_wall_time():
+    out = metrics.decision_time_s(lambda obs: (time.sleep(0.002), np.ones((1, 3)))[1], np.zeros((1, 7)), 3)
+    assert out >= 0.002
 
 
 def test_decision_time_rejects_bad_inputs():
@@ -169,6 +176,18 @@ def test_nested_counters_each_see_their_own_calls(cfg):
     (inner_result, inner_count), outer_count = metrics.count_simulated_episodes(outer)
     assert (inner_result, inner_count) == ("inner", 2)
     assert outer_count == 3
+
+
+def test_nested_counter_started_first_with_work_after_it(cfg):
+    # Both counters hold equal values when the inner one ends; the outer must survive.
+    def outer():
+        _, inner_count = metrics.count_simulated_episodes(lambda: None)
+        base_sim.simulate_step(GAINS, np.array([0.05]), 0.4, cfg)
+        return inner_count
+
+    inner_count, outer_count = metrics.count_simulated_episodes(outer)
+    assert (inner_count, outer_count) == (0, 1)
+    assert not hasattr(base_sim.simulate_step, "__wrapped__")
 
 
 def test_counted_results_are_unchanged(cfg):

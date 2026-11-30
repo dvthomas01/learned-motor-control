@@ -406,7 +406,7 @@ def count_simulated_episodes(run: Callable[[], _T]) -> tuple[_T, int]:
     try:
         result = run()
     finally:
-        _episode_counters.remove(counter)
+        _episode_counters.pop()  # synchronous stack; remove() would match an equal outer counter
         if outermost:
             _restore_counting(patched)
     return result, counter[0]
