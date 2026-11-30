@@ -6,9 +6,15 @@ certificate is not part of the pass; it is a separate safety metric.
 
 from __future__ import annotations
 
+import functools
+import inspect
+import sys
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from types import ModuleType
+from typing import Sequence, TypeVar
 
 import numpy as np
 
@@ -271,3 +277,184 @@ def _row_specs(specs: Specs, row: int) -> Specs:
 
 def _row_metrics(m: StepMetrics, row: int) -> StepMetrics:
     return StepMetrics(**{name: np.asarray(getattr(m, name))[row:row + 1] for name in StepMetrics.__dataclass_fields__})
+
+
+# --- Section 5.4 cost and practicality metrics ------------------------------
+
+_T = TypeVar("_T")
+
+
+def decision_time_s(
+    decide: Callable[[np.ndarray], np.ndarray],
+    observation: np.ndarray,
+    repeats: int,
+) -> float:
+    """Median wall time of one decision (policy plus projection), batch 1, CPU, in s.
+
+    decide maps a (1, obs_dim) observation to (1, 3) gains. One untimed warm-up
+    call runs first (JIT compilation, caches), then ``repeats`` timed calls.
+    """
+    observation = np.asarray(observation)
+    if observation.ndim != 2 or observation.shape[0] != 1:
+        raise ValueError(f"observation must have shape (1, obs_dim), got {observation.shape}")
+    if int(repeats) < 1:
+        raise ValueError(f"repeats must be at least 1, got {repeats}")
+    out = np.asarray(decide(observation))
+    if out.shape != (1, 3):
+        raise ValueError(f"decide must return shape (1, 3), got {out.shape}")
+    times = np.empty(int(repeats))
+    for k in range(len(times)):
+        start = time.perf_counter()
+        decide(observation)
+        times[k] = time.perf_counter() - start
+    return float(np.median(times))
+
+
+# One counter per active count_simulated_episodes call; nested calls stack.
+_episode_counters: list[list[int]] = []
+
+
+def _simulators() -> list[tuple[ModuleType, str]]:
+    import gaingen.adaptive.sim as adaptive_sim
+    import gaingen.sim as base_sim
+
+    return [(base_sim, "simulate_step"), (adaptive_sim, "simulate_schedule")]
+
+
+def _count_rows(n_rows: int) -> None:
+    for counter in _episode_counters:
+        counter[0] += n_rows
+
+
+def _counting_step(original: Callable) -> Callable:
+    @functools.wraps(original)
+    def wrapper(*args, **kwargs):
+        resp = original(*args, **kwargs)
+        _count_rows(len(resp.y))
+        return resp
+
+    return wrapper
+
+
+def _counting_schedule(original: Callable) -> Callable:
+    signature = inspect.signature(original)
+
+    @functools.wraps(original)
+    def wrapper(*args, **kwargs):
+        resp, ctrl = original(*args, **kwargs)
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+        if bound.arguments["fresh"]:  # a continued chunk (fresh=False) is the same episode
+            _count_rows(len(resp.y))
+        return resp, ctrl
+
+    return wrapper
+
+
+def _install_counting() -> list[tuple[ModuleType, str, Callable]]:
+    """Rebind every module-level name bound to a simulator to a counting wrapper.
+
+    ``from gaingen.sim import simulate_step`` copies the function into the
+    importing module, so patching the home module alone misses those callers.
+    Every loaded module is scanned; modules imported later, and function-local
+    imports, read the patched home attribute. Returns (module, name, wrapper)
+    for each rebinding.
+    """
+    patched: list[tuple[ModuleType, str, Callable]] = []
+    for home, name in _simulators():
+        original = getattr(home, name)
+        wrap = _counting_schedule if name == "simulate_schedule" else _counting_step
+        wrapper = wrap(original)
+        for module in list(sys.modules.values()):
+            namespace = getattr(module, "__dict__", None)
+            if not isinstance(namespace, dict):
+                continue
+            for attr, value in list(namespace.items()):
+                if value is original:
+                    setattr(module, attr, wrapper)
+                    patched.append((module, attr, wrapper))
+    return patched
+
+
+def _restore_counting(patched: list[tuple[ModuleType, str, Callable]]) -> None:
+    """Put the originals back, including in modules that imported a wrapper while counting."""
+    wrappers = {id(wrapper) for _, _, wrapper in patched}
+    for module in list(sys.modules.values()):
+        namespace = getattr(module, "__dict__", None)
+        if not isinstance(namespace, dict):
+            continue
+        for attr, value in list(namespace.items()):
+            if id(value) in wrappers:
+                setattr(module, attr, value.__wrapped__)
+
+
+def count_simulated_episodes(run: Callable[[], _T]) -> tuple[_T, int]:
+    """Run ``run()`` and count the episodes it simulates.
+
+    Counts batch rows returned by gaingen.sim.simulate_step and
+    gaingen.adaptive.sim.simulate_schedule, under whatever name a module
+    imported them, tuning and oracle calls included. A simulate_schedule call
+    with fresh=False continues an episode already counted and adds nothing.
+    Calls made through a reference held outside a module namespace (a
+    functools.partial or a default argument created before the count starts)
+    are not seen. Returns (run's result, episode count).
+    """
+    counter = [0]
+    outermost = not _episode_counters
+    patched = _install_counting() if outermost else []
+    _episode_counters.append(counter)
+    try:
+        result = run()
+    finally:
+        _episode_counters.pop()  # synchronous stack; remove() would match an equal outer counter
+        if outermost:
+            _restore_counting(patched)
+    return result, counter[0]
+
+
+_GAIN_LABELS = ("K_p (A/rad)", "K_i (A/(rad·s))", "K_d (A·s/rad)")
+
+
+def plot_gain_trajectories(
+    t: np.ndarray,
+    schedules: dict[str, np.ndarray],
+    path: Path,
+) -> Path:
+    """Plot K_p, K_i, K_d against time for one case, one line per method.
+
+    t: (n,) s. schedules: method name -> (n, 3) physical gains. Three stacked
+    panels with log gain axes. Writes the figure to path (parent directories
+    are created) and returns path.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    t = np.asarray(t, dtype=float)
+    if t.ndim != 1:
+        raise ValueError(f"t must be 1-D, got shape {t.shape}")
+    if not schedules:
+        raise ValueError("schedules must name at least one method")
+    arrays = {name: np.asarray(g, dtype=float) for name, g in schedules.items()}
+    for name, gains in arrays.items():
+        if gains.shape != (len(t), 3):
+            raise ValueError(f"schedule {name!r} must have shape ({len(t)}, 3), got {gains.shape}")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, axes = plt.subplots(3, 1, sharex=True, figsize=(6.0, 6.0))
+    try:
+        for col, (ax, label) in enumerate(zip(axes, _GAIN_LABELS)):
+            for name, gains in arrays.items():
+                ax.plot(t, gains[:, col], label=name)
+            ax.set_ylabel(label)
+            if np.all(np.concatenate([g[:, col] for g in arrays.values()]) > 0.0):
+                ax.set_yscale("log")
+        axes[-1].set_xlabel("time since step (s)")
+        axes[0].legend(loc="best")
+        fig.tight_layout()
+        fig.savefig(path)
+    finally:
+        plt.close(fig)
+    return path
