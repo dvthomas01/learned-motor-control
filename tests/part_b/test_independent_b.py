@@ -163,7 +163,7 @@ def test_my_pid_matches_part_a_recursion_at_constant_gains(plant):
         np.testing.assert_allclose(u, u_ref, rtol=1e-12, atol=1e-15)
 
 
-@pytest.mark.xfail(strict=True, reason=(
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
     "Main bumpless transfer (schedule.transfer_scale) keeps the old filter's state decay on the "
     "switch sample but weights the measurement increment with the new filter, 1/(Tf'+dt). The "
     "old filter's rate is reproduced only when the increment is zero, which is the only case "
@@ -253,7 +253,8 @@ def compare(n_cases: int, ctx) -> dict:
     agree = mine["passed"] == pass_main
     disagreements = []
     for i in np.flatnonzero(~agree):
-        over = np.flatnonzero(err[i] > DIVERGE_REPORT)
+        # NaN counts as diverging: only one side went non-finite.
+        over = np.flatnonzero(~(err[i] <= DIVERGE_REPORT))
         disagreements.append({
             "case": int(i),
             "seed": ind.CASE_SEED,
@@ -320,6 +321,7 @@ def _main_certificate_ok():
 
 
 def test_certificate_decisions_match():
+    """Placeholder until cert lands: builds the 500 gain pairs, compares nothing yet."""
     gains_prev, gains_next = ind.certificate_cases(FULL_CASES, ind.CASE_SEED)
     assert gains_prev.shape == gains_next.shape == (FULL_CASES, 3)
     certificate_ok = _main_certificate_ok()

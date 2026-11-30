@@ -515,8 +515,10 @@ def used_pairs(schedule_row, J_L: float, event, dt: float) -> np.ndarray:
     for ev in _as_tuple(event):
         if ev.kind != "payload":
             continue
+        # The switch happens at the first substep start at or after t_d.
+        last_substep = t + dt - dt / SUBSTEPS
         before = t < ev.t_d
-        after = t + dt > ev.t_d
+        after = last_substep >= ev.t_d
         rows = [np.column_stack([schedule_row[before], np.full(before.sum(), J_L)]),
                 np.column_stack([schedule_row[after], np.full(after.sum(), J_L * ev.factor)])]
     return np.unique(np.concatenate(rows), axis=0)
