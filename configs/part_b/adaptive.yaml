@@ -38,8 +38,17 @@ detectors:
   energy_tolerance: 1.0e-4         # relative rise on a quiet run (integration error)
   energy_floor: 1.0e-9             # J; below this the rise is measured against the floor
 
-certificate:
-  # One neper of frozen-loop decay ( -log R ) allows this many nepers of
-  # log-gain change per decision period. Derived in docs/part_b_certificate.md.
+# Legacy rate bound used by the 2026-11-06 pilot. Not the Part B certificate.
+rate_bound:
   log_rate_per_neper: 1.0
-  energy_tolerance: 1.0e-4       # relative rise allowed for integration error
+  energy_tolerance: 1.0e-4
+
+# Dwell-time Lyapunov certificate (docs/part_b_certificate.md). Pending Dami's approval at B3.
+certificate:
+  c_margin: 1.0e-5               # certified when c(g, g') <= 1 - c_margin; numerical margin only
+  adapt_ki: true                 # K_i adapts under the same condition as K_p and K_d
+  lyapunov_max_doublings: 64     # 2^64 steps; a loop that has not converged is not certified
+  projection_iterations: 3       # linearize-and-project steps
+  root_iterations: 10            # Illinois steps when pulling back onto the boundary
+  gradient_step: 1.0e-4          # natural-log units, forward differences of G
+  output_buffer: 1.0e-9          # projected gains satisfy c <= 1 - c_margin - output_buffer

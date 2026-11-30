@@ -11,7 +11,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from gaingen.adaptive.certificate import CertificateConfig, project_gains
+from gaingen.adaptive.rate_bound import CertificateConfig, project_gains
 from gaingen.controller import gains_from_normalized
 from gaingen.stability import closed_loop_radii, is_stable
 from gaingen.adaptive.disturbances import DisturbanceEvent, apply_event

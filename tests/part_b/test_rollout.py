@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from gaingen.adaptive.certificate import load_certificate_config
+from gaingen.adaptive.rate_bound import load_certificate_config
 from gaingen.adaptive.disturbances import DURING_MOVE, TORQUE_STEP, DisturbanceEvent, load_disturbance_config
 from gaingen.adaptive.rollout import rollout_fixed, rollout_law
 from gaingen.config import load_config

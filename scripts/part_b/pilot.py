@@ -27,7 +27,7 @@ import cma
 import numpy as np
 import yaml
 
-from gaingen.adaptive.certificate import load_certificate_config, violation_count
+from gaingen.adaptive.rate_bound import load_certificate_config, violation_count
 from gaingen.adaptive.criteria import disturbance_pass
 from gaingen.adaptive.disturbances import (
     DURING_MOVE, HOLDING, IMPACT, PAYLOAD, TORQUE_STEP, DisturbanceEvent, load_disturbance_config, sample_event,

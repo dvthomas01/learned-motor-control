@@ -19,7 +19,7 @@ import cma
 import numpy as np
 import yaml
 
-from gaingen.adaptive.certificate import storage_energy
+from gaingen.adaptive.rate_bound import storage_energy
 from gaingen.adaptive.sim import simulate_schedule
 from gaingen.config import load_config
 from gaingen.controller import gains_from_normalized
