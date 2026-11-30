@@ -348,6 +348,22 @@ def filter_rate(rate, dy, gains_old, dt: float, N_d: float):
     return (tf * rate + dy) / (tf + dt)
 
 
+def bumpless(integral, rate, e, gains, gains_prev):
+    """Brief 4.1 switch rule in rate form. Returns (rate (rad/s), integral (A)).
+
+    rate is the old filter's rate on this sample, so the old derivative output
+    is D = -K_d rate. The new output keeps that rate, D' = -K_d' rate, or is 0
+    when K_d is 0. The integrator takes (K_p - K_p') e + (D - D'), so the new
+    command equals the old one. The identity when K_p and K_d do not change.
+    """
+    kp0, kd0 = gains_prev[..., 0], gains_prev[..., 2]
+    kp1, kd1 = gains[..., 0], gains[..., 2]
+    changed = (kp1 != kp0) | (kd1 != kd0)
+    rate_new = np.where(kd0 == 0.0, 0.0, rate)
+    absorbed = integral + (kp0 - kp1) * e - kd0 * rate + kd1 * rate_new
+    return np.where(changed, rate_new, rate), np.where(changed, absorbed, integral)
+
+
 def pid_step(integral, rate, y_prev, r, meas, gains, gains_prev, i_ff, i_max, dt: float, N_d: float):
     """One control sample. Returns (u (A), (integral (A), rate (rad/s))).
 
@@ -356,8 +372,10 @@ def pid_step(integral, rate, y_prev, r, meas, gains, gains_prev, i_ff, i_max, dt
     feedforward included, is past the limit and the error pushes it further.
     """
     gains = np.asarray(gains, dtype=float)
+    gains_prev = np.asarray(gains_prev, dtype=float)
     e = r - meas
     rate = filter_rate(rate, meas - y_prev, gains_prev, dt, N_d)
+    rate, integral = bumpless(integral, rate, e, gains, gains_prev)
     u = gains[..., 0] * e + integral - gains[..., 2] * rate + i_ff
     winding = (np.abs(u) > i_max) & (np.sign(e) == np.sign(u))
     integral = np.where(winding, integral, integral + gains[..., 1] * dt * e)

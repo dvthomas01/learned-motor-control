@@ -1,15 +1,14 @@
 """Compare the independent Part B simulator with the main one (brief B10 item).
 
 ``independent_sim_b`` shares no code with the main simulator. This file
-imports the main code only to compare against it. Run the 500-case study with
-``XCHECK_FULL=1``; the default run uses a seeded subset.
+imports the main code only to compare against it. The 500-case comparison is
+the agreement gate and runs by default; the 60-case subset is a fast smoke test.
 """
 
 from __future__ import annotations
 
 import ast
 import math
-import os
 from pathlib import Path
 
 import numpy as np
@@ -131,17 +130,37 @@ def test_feedforward_holds_the_torque_and_the_integrator_stays_near_zero(plant):
     assert abs(integral[0]) < 1e-3 * abs(i_ff[0])
 
 
-def test_my_bumpless_rule_keeps_the_filtered_rate_on_the_switch_sample(plant):
-    """Derived rule: the filter state is the rate (rad/s); the switch sample still uses the old filter."""
+def test_my_bumpless_rule_keeps_the_command_and_the_filtered_rate(plant):
+    """Brief 4.1: on a K_p or K_d change the switch-sample command equals the old gains' command.
+
+    In rate form, D = -K_d v with v the old filter's rate, D' = -K_d' v, and the
+    integrator absorbs (K_p - K_p') e + (D - D'). A K_i change needs nothing.
+    """
     dt, N_d = plant.dt, plant.N_d
     integral, rate, y_prev, r, meas = 0.1, 0.8, 0.020, 0.5, 0.023
+    e = r - meas
     old = np.array([20.0, 5.0, 1.5])
     rate_old = ind.filter_rate(rate, meas - y_prev, old, dt, N_d)
-    for new in ((40.0, 5.0, 1.5), (20.0, 5.0, 4.0), (8.0, 70.0, 0.4)):
+    u_old = old[0] * e + integral - old[2] * rate_old
+    for new in ((40.0, 5.0, 1.5), (20.0, 5.0, 4.0), (8.0, 70.0, 0.4), (20.0, 90.0, 1.5)):
         new = np.array(new)
-        u, (_, rate_new) = ind.pid_step(integral, rate, y_prev, r, meas, new, old, 0.0, np.inf, dt, N_d)
+        u, (integral_new, rate_new) = ind.pid_step(integral, rate, y_prev, r, meas, new, old, 0.0, np.inf, dt, N_d)
         assert rate_new == rate_old
-        np.testing.assert_allclose(u, new[0] * (r - meas) + integral - new[2] * rate_old, rtol=1e-14)
+        np.testing.assert_allclose(u, u_old, rtol=1e-14)
+        absorbed = integral + (old[0] - new[0]) * e - (old[2] - new[2]) * rate_old
+        np.testing.assert_allclose(integral_new, absorbed + new[1] * dt * e, rtol=1e-14)
+
+
+def test_my_bumpless_rule_from_zero_kd_starts_the_new_derivative_at_zero(plant):
+    """Brief 4.1: D' = 0 when K_d = 0, so the new filter starts from a zero rate."""
+    dt, N_d = plant.dt, plant.N_d
+    integral, rate, y_prev, r, meas = 0.1, 0.0, 0.020, 0.5, 0.023
+    old = np.array([20.0, 5.0, 0.0])
+    new = np.array([20.0, 5.0, 1.0])
+    u_old = old[0] * (r - meas) + integral
+    u, (_, rate_new) = ind.pid_step(integral, rate, y_prev, r, meas, new, old, 0.0, np.inf, dt, N_d)
+    assert rate_new == 0.0
+    np.testing.assert_allclose(u, u_old, rtol=1e-14)
 
 
 def test_my_pid_matches_part_a_recursion_at_constant_gains(plant):
@@ -163,26 +182,27 @@ def test_my_pid_matches_part_a_recursion_at_constant_gains(plant):
         np.testing.assert_allclose(u, u_ref, rtol=1e-12, atol=1e-15)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "Main bumpless transfer (schedule.transfer_scale) keeps the old filter's state decay on the "
-    "switch sample but weights the measurement increment with the new filter, 1/(Tf'+dt). The "
-    "old filter's rate is reproduced only when the increment is zero, which is the only case "
-    "tests/part_b/test_varying_gains.py checks. Reported to the lead; main code not changed."
-))
-def test_main_switch_sample_rate_equals_the_old_filter_with_a_nonzero_increment(plant):
-    from gaingen.adaptive.schedule import bumpless_deriv
+def test_main_switch_matches_my_rule_with_a_moving_measurement(plant):
+    """Main bumpless_switch, then the new-gain PID step, against my switch sample (nonzero increment)."""
+    from gaingen.adaptive.schedule import bumpless_switch
     from gaingen.controller import pid_scalar
 
     dt, N_d = plant.dt, plant.N_d
-    kp0, kd0 = 20.0, 1.5
-    _, _, deriv = pid_scalar(0.0, 0.0, 0.0, 0.5, 0.02, kp0, 5.0, kd0, dt, N_d, np.inf)
-    # Old filter, next sample with a nonzero increment.
-    _, _, old_out = pid_scalar(0.0, deriv, 0.02, 0.5, 0.025, kp0, 5.0, kd0, dt, N_d, np.inf)
-    rate_old = -old_out / kd0
-    kp1, kd1 = 40.0, 0.6
-    state = bumpless_deriv(deriv, kp0, kd0, kp1, kd1, N_d, dt)
-    _, _, new_out = pid_scalar(0.0, state, 0.02, 0.5, 0.025, kp1, 5.0, kd1, dt, N_d, np.inf)
-    np.testing.assert_allclose(-new_out / kd1, rate_old, rtol=1e-9)
+    r, y0, y1, y2 = 0.5, 0.0, 0.02, 0.025
+    old = np.array([20.0, 5.0, 1.5])
+    _, integral, deriv = pid_scalar(0.0, 0.0, y0, r, y1, old[0], old[1], old[2], dt, N_d, np.inf)
+    _, (integral_ind, rate) = ind.pid_step(0.0, 0.0, y0, r, y1, old, old, 0.0, np.inf, dt, N_d)
+    np.testing.assert_allclose(integral, integral_ind, rtol=1e-12)
+    u_old, _, _ = pid_scalar(integral, deriv, y1, r, y2, old[0], old[1], old[2], dt, N_d, np.inf)
+    for new in ((40.0, 5.0, 0.6), (8.0, 70.0, 4.0), (20.0, 5.0, 3.0)):
+        new = np.array(new)
+        i_sw, d_sw = bumpless_switch(integral, deriv, y1, r, y2, old[0], old[2], new[0], new[2], N_d, dt)
+        u_main, i_main, d_main = pid_scalar(i_sw, d_sw, y1, r, y2, new[0], new[1], new[2], dt, N_d, np.inf)
+        u_ind, (i_ind, rate_ind) = ind.pid_step(integral, rate, y1, r, y2, new, old, 0.0, np.inf, dt, N_d)
+        np.testing.assert_allclose(u_main, u_old, rtol=1e-12)
+        np.testing.assert_allclose(u_ind, u_main, rtol=1e-12)
+        np.testing.assert_allclose(i_ind, i_main, rtol=1e-12)
+        np.testing.assert_allclose(-new[2] * rate_ind, d_main, rtol=1e-12)
 
 
 # --- comparison with the main simulator --------------------------------------
@@ -284,20 +304,32 @@ def compare(n_cases: int, ctx) -> dict:
     }
 
 
-def _check(result: dict) -> None:
+def _report(result: dict) -> dict:
     summary = {k: v for k, v in result.items() if k not in ("disagreements", "cases")}
     print("\nxcheck summary:", summary)
     for d in result["disagreements"]:
         print("xcheck disagreement:", d)
+    return summary
+
+
+def _check(result: dict) -> None:
+    summary = _report(result)
     assert result["agreement"] >= AGREEMENT_TARGET, (summary, result["disagreements"])
     assert result["median_rel_error"] < 1e-3, summary
 
 
-def test_seeded_subset_agrees_with_the_main_simulator(main_context):
-    _check(compare(SUBSET_CASES, main_context))
+def test_seeded_subset_smoke_test_against_the_main_simulator(main_context):
+    """Fast smoke test: median trajectory error only.
+
+    The agreement gate (>= 99% on >= 500 cases) is
+    test_full_500_cases_agree_with_the_main_simulator. One disagreement in 60
+    cases would already be below 99%, so the subset does not assert agreement.
+    """
+    result = compare(SUBSET_CASES, main_context)
+    _report(result)
+    assert result["median_rel_error"] < 1e-3, result["agreement"]
 
 
-@pytest.mark.skipif(os.environ.get("XCHECK_FULL") != "1", reason="500-case study; run with XCHECK_FULL=1")
 def test_full_500_cases_agree_with_the_main_simulator(main_context):
     result = compare(FULL_CASES, main_context)
     cases = result["cases"]
