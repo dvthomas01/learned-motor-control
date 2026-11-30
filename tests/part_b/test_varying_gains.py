@@ -48,19 +48,48 @@ def test_changing_ki_does_not_jump_the_command():
 
 
 def test_kp_or_kd_change_keeps_the_filtered_rate(cfg):
+    """On the switch sample the filtered rate is the one the old filter would have produced."""
     dt = cfg.sim.dt_control
     N_d = cfg.controller.N_d
     # Build a nonzero derivative state with a real measurement increment.
     integral, deriv, y_prev = 0.0, 0.0, 0.0
     _, _, deriv = pid_scalar(integral, deriv, y_prev, 0.5, 0.02, 20.0, 5.0, 1.5, dt, N_d, np.inf)
     assert deriv != 0.0
-    kd_prev, kp_prev = 1.5, 20.0
-    rate_before = -deriv / kd_prev
+    kp_prev, kd_prev = 20.0, 1.5
+    _, _, old_out = pid_scalar(0.0, deriv, 0.02, 0.5, 0.02, kp_prev, 5.0, kd_prev, dt, N_d, np.inf)
+    rate_old = -old_out / kd_prev
     for kp, kd in ((40.0, 1.5), (20.0, 4.0), (8.0, 0.4)):
-        state = bumpless_deriv(deriv, kd_prev, kp, kd, N_d, dt)
+        state = bumpless_deriv(deriv, kp_prev, kd_prev, kp, kd, N_d, dt)
         _, _, deriv_out = pid_scalar(0.0, state, 0.02, 0.5, 0.02, kp, 5.0, kd, dt, N_d, np.inf)
-        rate_after = -deriv_out / kd
-        np.testing.assert_allclose(rate_after, rate_before, rtol=0.0, atol=1e-12)
+        np.testing.assert_allclose(-deriv_out / kd, rate_old, rtol=1e-12)
+
+
+def test_bumpless_transfer_is_continuous_at_no_change(cfg):
+    dt = cfg.sim.dt_control
+    N_d = cfg.controller.N_d
+    assert bumpless_deriv(0.37, 20.0, 1.5, 20.0, 1.5, N_d, dt) == 0.37
+    near = bumpless_deriv(0.37, 20.0, 1.5, 20.0 * (1 + 1e-9), 1.5, N_d, dt)
+    np.testing.assert_allclose(near, 0.37, rtol=1e-8)
+
+
+def test_chunk_boundary_applies_the_transfer(cfg):
+    """A chunk told the previous gains matches one long schedule that switches at that sample."""
+    gains_a = np.array([[20.0, 5.0, 1.5]])
+    gains_b = np.array([[40.0, 5.0, 0.6]])
+    n = cfg.sim.n_steps + 1
+    k = 300
+    long = np.concatenate([np.repeat(gains_a[:, None], k, axis=1), np.repeat(gains_b[:, None], n - k, axis=1)], axis=1)
+    whole = simulate_schedule(long, np.array([0.05]), 0.4, cfg)[0]
+    first_cfg = replace(cfg, sim=replace(cfg.sim, horizon_s=k * cfg.sim.dt_control))
+    first, ctrl = simulate_schedule(
+        np.repeat(gains_a[:, None], k, axis=1), np.array([0.05]), 0.4, first_cfg, integrate_last=True,
+    )
+    rest_cfg = replace(cfg, sim=replace(cfg.sim, horizon_s=(n - 1 - k) * cfg.sim.dt_control))
+    rest, _ = simulate_schedule(
+        np.repeat(gains_b[:, None], n - k, axis=1), np.array([0.05]), 0.4, rest_cfg,
+        initial_state=first.x_final, controller_state=ctrl, fresh=False, previous_gains=gains_a,
+    )
+    np.testing.assert_array_equal(np.concatenate([first.y, rest.y], axis=1), whole.y)
 
 
 def test_payload_step_conserves_load_angular_momentum(cfg):

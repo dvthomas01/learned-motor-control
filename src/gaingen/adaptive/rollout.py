@@ -110,6 +110,7 @@ def rollout_law(
             fresh=fresh,
             integrate_last=not terminal,
             i_ff=np.array([i_ff]),
+            previous_gains=None if d == 0 else used[d - 1].reshape(1, 3),
         )
         y[0, cursor:cursor + length] = resp.y[0]
         y_meas[0, cursor:cursor + length] = resp.y_meas[0]

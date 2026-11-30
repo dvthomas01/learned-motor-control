@@ -3,8 +3,10 @@
 Gains are held for ``decision_period`` control steps. The integrator state is
 already in amperes, so a K_i change does not move the current command on that
 step. K_p and K_d also set the derivative-filter time constant. The stored
-derivative term is re-encoded in amperes at the new gains so the filtered
-rate (rad per control step) does not jump.
+derivative term is re-encoded in amperes at the new gains so that, on the
+switch sample, the filtered rate equals what the old filter would have
+produced. The map is linear in the state and is the identity when the gains
+do not change.
 """
 
 from __future__ import annotations
@@ -16,21 +18,28 @@ from numba import njit
 
 
 @njit(cache=True)
-def bumpless_deriv(deriv: float, kd_prev: float, kp: float, kd: float, N_d: float, dt: float) -> float:
-    """Ampere derivative state that keeps the filtered rate continuous.
+def transfer_scale(kp_prev: float, kd_prev: float, kp: float, kd: float, N_d: float, dt: float) -> float:
+    """Factor on the ampere derivative state at a K_p or K_d change (dimensionless).
 
-    The filtered rate v (rad per control step) is ``-deriv / kd_prev``. With a
-    position increment of zero, the backward-Euler update multiplies the state
-    by ``Tf / (Tf + dt)``. The returned state is the input that makes that
-    update equal ``-kd * v``, so the rate survives a K_p or K_d change.
+    The filter update scales the stored state by a = Tf / (Tf + dt), with
+    Tf = K_d / (K_p N_d). The factor (K_d' / K_d) (a / a') makes the new
+    update's state term equal K_d' / K_d times the old one. It is 1 at no change.
     """
-    if kd_prev <= 0.0 or kd <= 0.0 or kp <= 0.0:
-        return deriv
-    v = -deriv / kd_prev
+    if kd_prev <= 0.0 or kd <= 0.0 or kp <= 0.0 or kp_prev <= 0.0:
+        return 1.0
+    if kp == kp_prev and kd == kd_prev:
+        return 1.0
+    tf_prev = kd_prev / (kp_prev * N_d)
     tf = kd / (kp * N_d)
-    if tf <= 0.0:
-        return -kd * v
-    return -kd * v * (tf + dt) / tf
+    return (kd / kd_prev) * (tf_prev / (tf_prev + dt)) * ((tf + dt) / tf)
+
+
+@njit(cache=True)
+def bumpless_deriv(deriv: float, kp_prev: float, kd_prev: float, kp: float, kd: float, N_d: float, dt: float) -> float:
+    """Ampere derivative state at the new gains; see ``transfer_scale``."""
+    if kp == kp_prev and kd == kd_prev:
+        return deriv
+    return deriv * transfer_scale(kp_prev, kd_prev, kp, kd, N_d, dt)
 
 
 @njit(cache=True)

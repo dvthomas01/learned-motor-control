@@ -34,8 +34,13 @@ def simulate_schedule(
     fresh: bool = True,
     integrate_last: bool = False,
     i_ff: np.ndarray | None = None,
+    previous_gains: np.ndarray | None = None,
 ) -> tuple[StepResponse, np.ndarray]:
     """Simulate with per-sample gains.
+
+    previous_gains: (batch, 3) gains in use before the first sample of a
+    continued chunk. When they differ from the first row, the bumpless
+    transfer runs on that sample. Omitted means no transfer at sample 0.
 
     i_ff: (batch,) feedforward current, A, added to the PID output before the
     current clip and held for the episode. Omitted means zero, which runs
@@ -102,6 +107,12 @@ def simulate_schedule(
         feedforward = np.ascontiguousarray(np.asarray(i_ff, dtype=np.float64).reshape(-1))
         if feedforward.shape != (batch,) or not np.all(np.isfinite(feedforward)):
             raise ValueError(f"i_ff must be finite with shape ({batch},)")
+    if previous_gains is None:
+        prev = np.ascontiguousarray(flat[:, 0, :])
+    else:
+        prev = np.ascontiguousarray(validate_gains(np.asarray(previous_gains, dtype=np.float64).reshape(-1, 3)))
+        if prev.shape != (batch, 3):
+            raise ValueError(f"previous_gains must have shape ({batch}, 3), got {prev.shape}")
     record = states_out is not None
     if states_out is None:
         states_out = np.zeros((1, 1, 1), dtype=np.float64)
@@ -111,7 +122,7 @@ def simulate_schedule(
         flat, inertia, torque, r, noise, sensor.noise, quant_res, pack(p),
         cfg.sim.dt_control, cfg.sim.dt_sub, cfg.sim.substeps, cfg.controller.N_d,
         i_limit, n, cfg.controller.feedback == "motor", state0, J_before,
-        states_out, record, ctrl0, ctrl_final, fresh, integrate_last, feedforward,
+        states_out, record, ctrl0, ctrl_final, fresh, integrate_last, feedforward, prev,
     )
     return StepResponse(
         t=np.arange(n) * cfg.sim.dt_control,
@@ -139,7 +150,7 @@ def _profile(values: np.ndarray, batch: int, n: int, name: str) -> np.ndarray:
 
 
 @njit(cache=True, parallel=True)
-def _simulate_varying_loop(schedule, J_profile, tau_profile, r, noise, use_noise, quant_res, p, dt, dt_sub, substeps, N_d, i_limit, n, motor_feedback, state0, J_before, states_out, record, ctrl0, ctrl_final, fresh, integrate_last, feedforward):
+def _simulate_varying_loop(schedule, J_profile, tau_profile, r, noise, use_noise, quant_res, p, dt, dt_sub, substeps, N_d, i_limit, n, motor_feedback, state0, J_before, states_out, record, ctrl0, ctrl_final, fresh, integrate_last, feedforward, prev):
     batch = schedule.shape[0]
     y = np.empty((batch, n))
     y_meas = np.empty((batch, n))
@@ -156,8 +167,8 @@ def _simulate_varying_loop(schedule, J_profile, tau_profile, r, noise, use_noise
         deriv = ctrl0[b, 1]
         y_prev = ctrl0[b, 2]
         i_app = ctrl0[b, 3]
-        kp_prev = schedule[b, 0, 0]
-        kd_prev = schedule[b, 0, 2]
+        kp_prev = prev[b, 0]
+        kd_prev = prev[b, 2]
         J_prev = J_before[b]
         for k in range(n):
             J = J_profile[b, k]
@@ -176,7 +187,7 @@ def _simulate_varying_loop(schedule, J_profile, tau_profile, r, noise, use_noise
             if fresh and k == 0:
                 y_prev = meas
             if kp != kp_prev or kd != kd_prev:
-                deriv = bumpless_deriv(deriv, kd_prev, kp, kd, N_d, dt)
+                deriv = bumpless_deriv(deriv, kp_prev, kd_prev, kp, kd, N_d, dt)
                 kp_prev = kp
                 kd_prev = kd
             if feedforward[b] == 0.0:
