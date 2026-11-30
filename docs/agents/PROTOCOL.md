@@ -278,3 +278,44 @@ A Cursor agent may take over a named role (`lead`, `cert`, `metrics`, `xcheck`, 
 4. **Claim the role.** Switch the role's BOARD row to `cursor:<role>`. Cursor inherits exactly that role's file ownership, permissions, and STOP points, and nothing more. A relief worker never merges; a relief lead merges only as section 4 allows.
 5. **Handback.** Run section 11, overwrite `docs/agents/handoff/<role>.md`, set the BOARD row back to `claude-code:<role>`, and leave nothing uncommitted.
 6. **Returning Claude Code session.** It starts with section 2 and continues from `docs/agents/handoff/<role>.md`.
+
+---
+
+## 14. Model and effort policy
+
+Use the cheapest model that can do the task. Protected files always get the top tier.
+
+### 14.1 Protected files
+Any change to one of these is tier 3 (Opus) and is reviewed by the `physics-reviewer` agent before it is committed or merged, however small the change:
+
+- `src/gaingen/plant.py`, `src/gaingen/sim.py`, `src/gaingen/controller.py`, `src/gaingen/metrics.py`, `src/gaingen/rewards.py`, `src/gaingen/stability.py`
+- `src/gaingen/adaptive/certificate.py`, `src/gaingen/adaptive/projection.py` (once it exists), `src/gaingen/adaptive/interfaces.py`
+- everything under `configs/`
+- the splits: `src/gaingen/splits.py` and `experiments/splits/`
+- the briefs: `CLAUDE.md`, `CLAUDE_PART_B.md`, and the role briefs `docs/agents/<role>.md`
+- this protocol, `docs/agents/PROTOCOL.md`
+
+Section 6 still applies. Being tier 3 does not replace Dami's approval for the changes listed there.
+
+### 14.2 Tiers
+| Tier | Model | Use for |
+|---|---|---|
+| 1 | Haiku 5.5 | searches, lookups, reading files, running tests, formatting |
+| 2 | Sonnet 5.5 | normal implementation, tests, analysis, review |
+| 3 | Opus 5.5 | architecture, hard debugging, math and derivations, any change to a protected file |
+
+- Escalate one tier after two failed attempts at the same problem, and note the escalation in your handoff file.
+- Repo subagents in `.claude/agents/`: `repo-search` (Haiku), `test-runner` (Haiku), `diff-reviewer` (Sonnet), `physics-reviewer` (Opus). A diff that touches a protected file goes to `physics-reviewer`; any other diff goes to `diff-reviewer`.
+
+### 14.3 cmux role models
+| Role | Model |
+|---|---|
+| lead | Opus |
+| cert | Opus |
+| xcheck | Sonnet |
+| metrics | Sonnet |
+
+When you create or restart a worker workspace, launch it on its role's model, for example `claude --model sonnet` for metrics. Never switch a running session's model mid-task. A role that needs a different model waits for its next restart.
+
+### 14.4 Cursor
+Cursor follows the same tiers and protected-file list, and picks the model with its own model picker.
