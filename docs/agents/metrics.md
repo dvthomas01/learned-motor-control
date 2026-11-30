@@ -55,6 +55,8 @@ PYTHONPATH=src "$PY" -m pytest -q      # full suite, about 1 minute
 - Edit only the files you own. If you need a change elsewhere, stop and describe it in a notification. Don't make it.
 - Write the failing test first, then the code. Run your own tests plus the Part A regression test before every commit.
 - Small commits with clear messages, on your branch only. Never touch CLAUDE.md, CLAUDE_PART_B.md, splits, tags, or results directories.
+- Commit to your branch after every meaningful step that passes your tests, and at least every 30 minutes of work. At each commit, overwrite your handoff file, `docs/agents/handoff/metrics.md` (PROTOCOL.md section 3.2), in the same commit. You own that file and no other handoff file. A Cursor agent may take over this role when Claude Code credits run out, and it starts from that file.
+- End every commit message with the trailer `Agent: claude-code:metrics` on its own line, and nothing else (no Co-authored-by line).
 - Nothing longer than about 10 minutes runs in your session. Long jobs go to the runs workspace (see below).
 - Don't change any definition, range, threshold, or interface. If the interface is wrong, notify the lead with the exact change you need and wait.
 - When done: run your full test set, commit, and post a final summary in your session: what you built, test counts, open questions, and anything you were unsure of. Then notify and stop.
@@ -74,11 +76,16 @@ To reach the lead directly, use `cmux agent message lead "<text>"`. Never type i
 
 ## Long runs
 
-You shouldn't need any. If you do, run it in the `runs` workspace with `nohup`, logged to a file outside the repos, ending with a notification, started from your worktree on a committed tree:
+You shouldn't need any. If you do, run it in the `runs` workspace with `nohup`, logged to a file outside the repos, started from your worktree on a committed tree. Set `JOB` and `CMD`, then send:
 
 ```bash
-cmux send --workspace workspace:1000000004 "cd '/Users/damithomas/Documents/MEng Research/lmc-metrics' && nohup sh -c '<command> && cmux notify --title \"[runs] metrics-<job> done\" --body \"/Users/damithomas/Documents/MEng Research/lmc-logs/metrics-<job>.log\"' > '/Users/damithomas/Documents/MEng Research/lmc-logs/metrics-<job>.log' 2>&1 &\n"
+JOB=<job>
+LOG="/Users/damithomas/Documents/MEng Research/lmc-logs/metrics-$JOB.log"
+CMD="<command>"
+cmux send --workspace workspace:1000000004 "cd '/Users/damithomas/Documents/MEng Research/lmc-metrics' && nohup sh -c '$CMD; code=\$?; cmux notify --title \"[runs] metrics-$JOB exit \$code\" --body \"$LOG\"; cmux agent message metrics \"[runs] $JOB exit \$code, log $LOG\"; cmux agent message lead \"[runs] $JOB exit \$code, log $LOG\"' > '$LOG' 2>&1 &\n"
 ```
+
+The exit code is reported whether the job passes or fails: a notification for Dami, and an agent message to you and to the lead. Exit 0 is the only success. Read the log before claiming anything from a run. `CMD` must not contain a single quote, and double quotes inside it need a backslash.
 
 Record the commit hash in the job's output. A killed run restarts from scratch.
 

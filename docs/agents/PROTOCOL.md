@@ -45,7 +45,7 @@ If two of these conflict, stop and ask Dami. Don't pick one yourself.
 
 ## 2. Session start (every session, every agent)
 
-1. Read this protocol, `CLAUDE_PART_B.md`, `docs/agents/BOARD.md`, `docs/agents/HANDOFF.md`, and the last 5 entries of `experiments/LOG.md`.
+1. Read this protocol, `CLAUDE_PART_B.md`, `docs/agents/BOARD.md`, `docs/agents/HANDOFF.md`, your role's `docs/agents/handoff/<role>.md`, and the last 5 entries of `experiments/LOG.md`.
 2. Run `git status`, `git log --oneline -10`, and `git worktree list`. Confirm which branch you're on and whether origin is ahead or behind.
 3. Check the BOARD for **claims.** If the task or branch you're about to touch is claimed by another agent, don't touch it. Ask Dami.
 4. **Claim your task** on the BOARD (section 3.1), commit, and push the BOARD change before starting work.
@@ -70,8 +70,8 @@ One row per active task. Update it at the start and end of every session, and wh
 - **Status:** `claimed`, `in progress`, `blocked`, `ready for merge`, `merged`, `stopped at gate`.
 - Remove a row only after its work is merged and logged.
 
-### 3.2 `docs/agents/HANDOFF.md`: where the last session stopped
-Overwrite it at the end of every session (git keeps the history). Template:
+### 3.2 Handoff files: where each role stopped
+Each role keeps its own file, `docs/agents/handoff/<role>.md` (for example `lead.md`, `cert.md`, `metrics.md`, `xcheck.md`), so any agent, Claude Code or Cursor, can take over that role cold. The agent holding a role overwrites that file at every commit and at the end of every session (git keeps the history), and edits no other role's file. `docs/agents/HANDOFF.md` is the lead's overview: one line per role with a link to its file, the current next step, and what is waiting on Dami. Every role file uses this template:
 
 ```
 # Handoff
@@ -251,7 +251,7 @@ Rules for reports:
 1. Finish or cleanly pause the current step. Don't leave half-edited files uncommitted.
 2. Run the tests (section 4). Commit with the agent trailer.
 3. Update the BOARD row, and append LOG entries for any run or decision.
-4. Overwrite `docs/agents/HANDOFF.md` using the template.
+4. Overwrite your role's `docs/agents/handoff/<role>.md` using the template. The lead also updates the overview in `docs/agents/HANDOFF.md`.
 5. Push your branch.
 6. Post the section 8 report to Dami.
 
@@ -261,7 +261,7 @@ Rules for reports:
 
 ## 12. Picking up the other agent's work
 
-- **Trust the files, verify the code.** Start from HANDOFF "Next step". Before building on a commit you didn't make, read its diff and run its tests.
+- **Trust the files, verify the code.** Start from the "Next step" in the role's handoff file. Before building on a commit you didn't make, read its diff and run its tests.
 - **Don't redo or restyle** another agent's finished work unless it's wrong. If it is wrong, report it with evidence (a failing test or a counterexample) and fix it only if the fix is inside your claimed task.
 - **Keep the same structure,** naming, file layout, and test style as the existing code, whichever agent wrote it.
 - **If HANDOFF and the repo disagree,** for example HANDOFF says pushed but it isn't, trust the repo, note the mismatch in your start note, and ask Dami if it matters.

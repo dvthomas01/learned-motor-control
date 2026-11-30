@@ -38,11 +38,26 @@ Implement the frozen interface in `src/gaingen/adaptive/interfaces.py`: `certifi
 
 Both run as long jobs (see Long runs) from a committed tree. The scripts refuse a dirty tree unless `--allow-dirty`, and a run made that way doesn't count. Outputs go to a new directory, `experiments/results/part_b/b3/`, written only by the scripts. Never edit an existing results file.
 
+Results files. You may commit files under `experiments/results/part_b/b3/`, and only there, if your own `scripts/part_b/b3_*.py` scripts wrote them in a counted run: a committed tree, no `--allow-dirty`, and the run's commit hash recorded inside each file. Nothing else under `experiments/results/` changes, including the 2026-11-06 files in `experiments/results/part_b/`.
+
 Results from stage 2 go into `docs/part_b_certificate.md` with the commit hash of the run.
+
+## Stage 2 additions (declared 2026-11-29, before any stage 2 run)
+
+These are part of B3 and go in the same report. Nothing here uses B4 cases, the 2026-11-06 pilot cases, or any split.
+
+1. A fourth candidate. Evaluate the dwell-time Lyapunov certificate in `certificate.py` next to the three approaches in 6.3, on the same criteria. State plainly that V = s^T P s is a Lyapunov function of the linear model, not the mechanism's physical energy, and say what that means for the paper's "energy-based" framing (section 1 and 6.3 of CLAUDE_PART_B.md).
+2. Model mismatch. The certificate is built at the nominal plant and the initial `J_L_hat`. The stage 2 nonlinear check must cover three settings, with the certificate still built at the nominal plant and the original `J_L_hat`:
+   1. plants drawn from the section 4.3 randomization ranges
+   2. the `test_dynamics` and `stress` plant settings from section 8 (parameters only; no split cases)
+   3. a payload change of ×0.5 and of ×2 partway through the schedule
+   Report the energy-increase result separately for each. Declare a `c_margin` grid in the script before running, and report the smallest grid value at which each setting is clean. Don't change `c_margin` in `configs/part_b/adaptive.yaml`; report it. These numbers are reported only. They don't choose `c_margin` or any other setting.
+3. Intervention diagnostic. On at least 1,000 random proposals drawn from a distribution you declare in the script (log-gain steps up to the 0.25 action limit in section 9, starting from gains that pass Part A's frozen check), report the fraction the projection changes and the median change in natural-log units. This is a property of the certificate alone.
+4. The old counterexample. Load `experiments/results/part_b/counterexample_trace.npz` read-only, and report whether each candidate certificate rejects at least one of its switches. The new CMA-ES search still runs, with its budget declared in the script.
 
 ## Done means
 
-Stage 1 and stage 2 both committed on `pb-cert`, with a final summary in your session covering: the recommended approach and why, the K_i proposal, the projection test results, the 1 ms timing, the nonlinear check result, the counterexample result, test counts, open questions, and anything you were unsure of. Then notify `[cert] done` and stop. B3 is a STOP milestone, so nothing you write counts as approved.
+Stage 1 and stage 2 both committed on `pb-cert`, with a final summary in your session covering: the recommended approach and why, the K_i proposal, the projection test results, the 1 ms timing, the nonlinear check result for each mismatch setting with its smallest clean `c_margin`, the intervention diagnostic, the old-trace rejection result for each candidate, the counterexample result, test counts, open questions, and anything you were unsure of. Then notify `[cert] done` and stop. B3 is a STOP milestone, so nothing you write counts as approved.
 
 ## Environment
 
@@ -60,6 +75,8 @@ PYTHONPATH=src "$PY" -m pytest -q      # full suite, about 1 minute
 - Edit only the files you own. If you need a change elsewhere, stop and describe it in a notification. Don't make it.
 - Write the failing test first, then the code. Run your own tests plus the Part A regression test before every commit.
 - Small commits with clear messages, on your branch only. Never touch CLAUDE.md, CLAUDE_PART_B.md, splits, tags, or results directories.
+- Commit to your branch after every meaningful step that passes your tests, and at least every 30 minutes of work. At each commit, overwrite your handoff file, `docs/agents/handoff/cert.md` (PROTOCOL.md section 3.2), in the same commit. You own that file and no other handoff file. A Cursor agent may take over this role when Claude Code credits run out, and it starts from that file.
+- End every commit message with the trailer `Agent: claude-code:cert` on its own line, and nothing else (no Co-authored-by line).
 - Nothing longer than about 10 minutes runs in your session. Long jobs go to the runs workspace (see below).
 - Don't change any definition, range, threshold, or interface. If the interface is wrong, notify the lead with the exact change you need and wait.
 - When done: run your full test set, commit, and post a final summary in your session: what you built, test counts, open questions, and anything you were unsure of. Then notify and stop.
@@ -79,11 +96,16 @@ To reach the lead directly, use `cmux agent message lead "<text>"`. Never type i
 
 ## Long runs
 
-Run every long job in the `runs` workspace with `nohup`, logged to a file outside the repos, ending with a notification. Start it from your worktree on a committed tree, so the output records your commit hash:
+Run every long job in the `runs` workspace with `nohup`, logged to a file outside the repos. Start it from your worktree on a committed tree, so the output records your commit hash. Set `JOB` (and `CMD` if the script takes arguments), then send:
 
 ```bash
-cmux send --workspace workspace:1000000004 "cd '/Users/damithomas/Documents/MEng Research/lmc-cert' && nohup sh -c 'PYTHONPATH=src \"/Users/damithomas/Documents/MEng Research/Learned Motor Control/.venv-arm/bin/python\" scripts/part_b/b3_<job>.py && cmux notify --title \"[runs] cert-<job> done\" --body \"/Users/damithomas/Documents/MEng Research/lmc-logs/cert-<job>.log\"' > '/Users/damithomas/Documents/MEng Research/lmc-logs/cert-<job>.log' 2>&1 &\n"
+JOB=<job>
+LOG="/Users/damithomas/Documents/MEng Research/lmc-logs/cert-$JOB.log"
+CMD="PYTHONPATH=src \"/Users/damithomas/Documents/MEng Research/Learned Motor Control/.venv-arm/bin/python\" scripts/part_b/b3_$JOB.py"
+cmux send --workspace workspace:1000000004 "cd '/Users/damithomas/Documents/MEng Research/lmc-cert' && nohup sh -c '$CMD; code=\$?; cmux notify --title \"[runs] cert-$JOB exit \$code\" --body \"$LOG\"; cmux agent message cert \"[runs] $JOB exit \$code, log $LOG\"; cmux agent message lead \"[runs] $JOB exit \$code, log $LOG\"' > '$LOG' 2>&1 &\n"
 ```
+
+The exit code is reported whether the job passes or fails: a notification for Dami, and an agent message to you and to the lead. Exit 0 is the only success. Read the log before claiming anything from a run. `CMD` must not contain a single quote, and double quotes inside it need a backslash.
 
 Record the commit hash in the job's output. A killed run restarts from scratch.
 
