@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
-from gaingen.adaptive.schedule import bumpless_deriv, expand_decisions
+from gaingen.adaptive.schedule import bumpless_switch, expand_decisions
 from gaingen.adaptive.sim import constant_schedule, simulate_schedule
 from gaingen.controller import pid_scalar
 from gaingen.sim import simulate_step
@@ -47,29 +48,29 @@ def test_changing_ki_does_not_jump_the_command():
     assert u_lo == u_hi
 
 
-def test_kp_or_kd_change_keeps_the_filtered_rate(cfg):
-    """On the switch sample the filtered rate is the one the old filter would have produced."""
+def test_kp_or_kd_change_keeps_the_filtered_rate_and_the_command(cfg):
+    """On a still switch sample the rate and the command both match the old gains (moving case: test_b1_fixes)."""
     dt = cfg.sim.dt_control
     N_d = cfg.controller.N_d
     # Build a nonzero derivative state with a real measurement increment.
-    integral, deriv, y_prev = 0.0, 0.0, 0.0
-    _, _, deriv = pid_scalar(integral, deriv, y_prev, 0.5, 0.02, 20.0, 5.0, 1.5, dt, N_d, np.inf)
+    _, _, deriv = pid_scalar(0.0, 0.0, 0.0, 0.5, 0.02, 20.0, 5.0, 1.5, dt, N_d, np.inf)
     assert deriv != 0.0
     kp_prev, kd_prev = 20.0, 1.5
-    _, _, old_out = pid_scalar(0.0, deriv, 0.02, 0.5, 0.02, kp_prev, 5.0, kd_prev, dt, N_d, np.inf)
+    u_old, _, old_out = pid_scalar(0.0, deriv, 0.02, 0.5, 0.02, kp_prev, 5.0, kd_prev, dt, N_d, np.inf)
     rate_old = -old_out / kd_prev
     for kp, kd in ((40.0, 1.5), (20.0, 4.0), (8.0, 0.4)):
-        state = bumpless_deriv(deriv, kp_prev, kd_prev, kp, kd, N_d, dt)
-        _, _, deriv_out = pid_scalar(0.0, state, 0.02, 0.5, 0.02, kp, 5.0, kd, dt, N_d, np.inf)
+        integral, state = bumpless_switch(0.0, deriv, 0.02, 0.5, 0.02, kp_prev, kd_prev, kp, kd, N_d, dt)
+        u_new, _, deriv_out = pid_scalar(integral, state, 0.02, 0.5, 0.02, kp, 5.0, kd, dt, N_d, np.inf)
         np.testing.assert_allclose(-deriv_out / kd, rate_old, rtol=1e-12)
+        np.testing.assert_allclose(u_new, u_old, rtol=1e-12)
 
 
-def test_bumpless_transfer_is_continuous_at_no_change(cfg):
+def test_bumpless_switch_is_continuous_at_no_change(cfg):
     dt = cfg.sim.dt_control
     N_d = cfg.controller.N_d
-    assert bumpless_deriv(0.37, 20.0, 1.5, 20.0, 1.5, N_d, dt) == 0.37
-    near = bumpless_deriv(0.37, 20.0, 1.5, 20.0 * (1 + 1e-9), 1.5, N_d, dt)
-    np.testing.assert_allclose(near, 0.37, rtol=1e-8)
+    assert bumpless_switch(0.2, 0.37, 0.01, 0.5, 0.01, 20.0, 1.5, 20.0, 1.5, N_d, dt) == (0.2, 0.37)
+    near = bumpless_switch(0.2, 0.37, 0.01, 0.5, 0.01, 20.0, 1.5, 20.0 * (1 + 1e-9), 1.5, N_d, dt)
+    np.testing.assert_allclose(near, (0.2, 0.37), rtol=1e-7)
 
 
 def test_chunk_boundary_applies_the_transfer(cfg):
@@ -92,23 +93,34 @@ def test_chunk_boundary_applies_the_transfer(cfg):
     np.testing.assert_array_equal(np.concatenate([first.y, rest.y], axis=1), whole.y)
 
 
-def test_payload_step_conserves_load_angular_momentum(cfg):
+@pytest.mark.parametrize("compliance", [False, True], ids=["rigid", "compliant"])
+def test_payload_step_conserves_angular_momentum(cfg, compliance):
+    """Rigid: (J_L + J_m N^2) omega_L is conserved and omega_m = N omega_L. Compliant: J_L omega_L, motor untouched."""
     plant = replace(
         cfg.plant,
-        friction=False, compliance=False, saturation=False,
+        friction=False, compliance=compliance, saturation=False,
         current_lag=False, voltage_limit=False, backlash=False,
-        b_m=0.0, b_L=0.0,
+        b_m=0.0, b_L=0.0, c_s=0.0,
     )
     short = replace(cfg, plant=plant, sim=replace(cfg.sim, horizon_s=cfg.sim.dt_control))
     n = short.sim.n_steps + 1
     assert n == 2
     J0, J1, omega0 = 0.05, 0.10, 2.0
     gains = np.array([[[4.0, 0.0, 0.2], [4.0, 0.0, 0.2]]])
-    state = np.array([[0.0, 0.0, 0.01, omega0]])
-    resp = simulate_schedule(
+    state = np.array([[plant.N * 0.01, plant.N * omega0, 0.01, omega0]])
+    states = np.zeros((1, n, 4))
+    simulate_schedule(
         gains, np.array([J1]), 0.01, short,
         J_profile=np.full((1, n), J1),
         initial_state=state,
         J_consistent=np.array([J0]),
-    )[0]
-    assert resp.x_final[0, 3] == omega0 * J0 / J1
+        states_out=states,
+    )
+    after = states[0, 0]
+    if compliance:
+        np.testing.assert_allclose(J1 * after[3], J0 * omega0, rtol=1e-15)
+        np.testing.assert_array_equal(after[:3], state[0, :3])
+    else:
+        J_ref = plant.J_m_reflected
+        np.testing.assert_allclose((J1 + J_ref) * after[3], (J0 + J_ref) * omega0, rtol=1e-12)
+        np.testing.assert_allclose(after[1], plant.N * after[3], rtol=1e-12)

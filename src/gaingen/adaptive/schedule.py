@@ -1,12 +1,10 @@
-"""Decision-rate gain schedules and bumpless derivative-state transfer.
+"""Decision-rate gain schedules and the bumpless switching rule.
 
 Gains are held for ``decision_period`` control steps. The integrator state is
 already in amperes, so a K_i change does not move the current command on that
-step. K_p and K_d also set the derivative-filter time constant. The stored
-derivative term is re-encoded in amperes at the new gains so that, on the
-switch sample, the filtered rate equals what the old filter would have
-produced. The map is linear in the state and is the identity when the gains
-do not change.
+step. At a K_p or K_d change, ``bumpless_switch`` sets the controller state so
+the command on the switch sample equals what the old gains would have produced,
+for any state, including a moving measurement (CLAUDE_PART_B.md section 4.1).
 """
 
 from __future__ import annotations
@@ -19,11 +17,14 @@ from numba import njit
 
 @njit(cache=True)
 def transfer_scale(kp_prev: float, kd_prev: float, kp: float, kd: float, N_d: float, dt: float) -> float:
-    """Factor on the ampere derivative state at a K_p or K_d change (dimensionless).
+    """Superseded derivative-only transfer factor (dimensionless). The simulator no longer uses it.
 
-    The filter update scales the stored state by a = Tf / (Tf + dt), with
-    Tf = K_d / (K_p N_d). The factor (K_d' / K_d) (a / a') makes the new
-    update's state term equal K_d' / K_d times the old one. It is 1 at no change.
+    This was the rule before 2026-11-29: scale the derivative state by
+    (K_d' / K_d) (a / a') with a = Tf / (Tf + dt), and nothing else. It matched
+    the old filter only when the measurement did not move on the switch sample.
+    The simulator now uses ``bumpless_switch``. Kept only because the B3 draft
+    model in ``gaingen.adaptive.certificate`` still imports it; that model has
+    to move to ``bumpless_switch``.
     """
     if kd_prev <= 0.0 or kd <= 0.0 or kp <= 0.0 or kp_prev <= 0.0:
         return 1.0
@@ -35,11 +36,30 @@ def transfer_scale(kp_prev: float, kd_prev: float, kp: float, kd: float, N_d: fl
 
 
 @njit(cache=True)
-def bumpless_deriv(deriv: float, kp_prev: float, kd_prev: float, kp: float, kd: float, N_d: float, dt: float) -> float:
-    """Ampere derivative state at the new gains; see ``transfer_scale``."""
+def bumpless_switch(integral, deriv, y_prev, r, y, kp_prev, kd_prev, kp, kd, N_d, dt):
+    """Controller state at a K_p or K_d change, so the command does not jump.
+
+    Called on the switch sample, before the PID step with the new gains.
+    integral and deriv are the ampere states, y_prev and y the previous and
+    current measurements (rad), r the reference (rad). With e = r - y and
+    dy = y - y_prev, the old gains would output D = (Tf deriv - K_d dy) / (Tf + dt)
+    with Tf = K_d / (K_p N_d). The derivative state is re-encoded so the new
+    filter outputs D' = (K_d' / K_d) D on this sample, the same filtered rate
+    (zero when K_d is 0). The integrator then takes the rest of the jump,
+    (K_p - K_p') e + (D - D'), so the command K_p' e + I' + D' equals the old
+    K_p e + I + D exactly. Returns (integral', deriv'). Identity with no change.
+    """
     if kp == kp_prev and kd == kd_prev:
-        return deriv
-    return deriv * transfer_scale(kp_prev, kd_prev, kp, kd, N_d, dt)
+        return integral, deriv
+    e = r - y
+    dy = y - y_prev
+    tf_prev = kd_prev / (kp_prev * N_d)
+    d_old = (tf_prev * deriv - kd_prev * dy) / (tf_prev + dt)
+    d_new = d_old * (kd / kd_prev) if kd_prev > 0.0 else 0.0
+    tf = kd / (kp * N_d)
+    deriv_new = (d_new * (tf + dt) + kd * dy) / tf if tf > 0.0 else 0.0
+    integral_new = integral + (kp_prev - kp) * e + (d_old - d_new)
+    return integral_new, deriv_new
 
 
 @njit(cache=True)

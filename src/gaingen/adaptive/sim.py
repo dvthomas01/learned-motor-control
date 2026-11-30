@@ -16,7 +16,7 @@ from gaingen.controller import pid_scalar, validate_gains
 from gaingen.plant import applied_current, clip_current, pack, rk4_scalar
 from gaingen.sim import StepResponse, _validate
 
-from gaingen.adaptive.schedule import bumpless_deriv, pid_ff_scalar
+from gaingen.adaptive.schedule import bumpless_switch, pid_ff_scalar
 
 
 def simulate_schedule(
@@ -173,8 +173,14 @@ def _simulate_varying_loop(schedule, J_profile, tau_profile, r, noise, use_noise
         for k in range(n):
             J = J_profile[b, k]
             if J != J_prev:
-                # J * omega_L is the load angular momentum, N·m·s.
-                x3 = x3 * (J_prev / J)
+                if p.compliance:
+                    # J * omega_L is the load angular momentum, N·m·s.
+                    x3 = x3 * (J_prev / J)
+                else:
+                    # Rigid coupling: (J + J_m N^2) omega_L is conserved and omega_m stays N omega_L.
+                    J_ref = p.J_m * p.N * p.N
+                    x3 = x3 * ((J_prev + J_ref) / (J + J_ref))
+                    x1 = p.N * x3
                 J_prev = J
             kp = schedule[b, k, 0]
             ki = schedule[b, k, 1]
@@ -187,7 +193,9 @@ def _simulate_varying_loop(schedule, J_profile, tau_profile, r, noise, use_noise
             if fresh and k == 0:
                 y_prev = meas
             if kp != kp_prev or kd != kd_prev:
-                deriv = bumpless_deriv(deriv, kp_prev, kd_prev, kp, kd, N_d, dt)
+                integral, deriv = bumpless_switch(
+                    integral, deriv, y_prev, r[b], meas, kp_prev, kd_prev, kp, kd, N_d, dt
+                )
                 kp_prev = kp
                 kd_prev = kd
             if feedforward[b] == 0.0:

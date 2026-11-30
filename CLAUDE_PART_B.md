@@ -62,6 +62,12 @@ All quantities in SI units. Angles are output-side unless named `_motor`. Every 
 - The controller accepts a gain schedule: gains per control step, shape `(batch, steps, 3)`, or gains updated every `decision_period` control steps and held in between.
 - **Default decision period: 20 control steps (20 ms, 50 Hz).** PID still runs at 1 kHz, and the physics still runs at 10 substeps per control step.
 - **Bumpless updates are required.** The integrator already accumulates `K_i * dt * e`, so a K_i change shouldn't jump the output. Confirm it. The derivative filter's time constant depends on `K_d / K_p`. Check whether changing either one makes the derivative output jump, and fix it if so. Both need tests.
+- **Bumpless means (Dami, 2026-11-29):** the commanded current is continuous across a gain change for any controller and plant state, including a moving measurement. The switching rule, applied on the switch sample k before the PID step with the new gains (`gaingen.adaptive.schedule.bumpless_switch`), with e = r - y_k, dy = y_k - y_{k-1}, Tf = K_d / (K_p N_d), and the old gains (K_p, K_d) and new gains (K_p', K_d'):
+  1. The old gains' derivative output on this sample: D = (Tf D_state - K_d dy) / (Tf + dt).
+  2. The new derivative output keeps the filtered rate: D' = (K_d' / K_d) D, or D' = 0 when K_d = 0.
+  3. The derivative state is re-encoded so the new filter produces D': D_state' = (D' (Tf' + dt) + K_d' dy) / Tf', or 0 when K_d' = 0.
+  4. The integrator absorbs the rest of the jump: I' = I + (K_p - K_p') e + (D - D').
+  Then K_p' e + I' + D' = K_p e + I + D, so the command on the switch sample is exactly what the old gains would have produced. A K_i change alone needs no adjustment, because K_i only enters the integrator update after the command. The rule is the identity when K_p and K_d don't change. The integrator adjustment in step 4 is part of the closed-loop dynamics the certificate (section 6) must analyze.
 - The fixed-gain path must stay **bit-identical** to Part A. Test it.
 
 ### 4.2 Disturbance events
