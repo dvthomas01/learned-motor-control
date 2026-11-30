@@ -265,3 +265,16 @@ Rules for reports:
 - **Don't redo or restyle** another agent's finished work unless it's wrong. If it is wrong, report it with evidence (a failing test or a counterexample) and fix it only if the fix is inside your claimed task.
 - **Keep the same structure,** naming, file layout, and test style as the existing code, whichever agent wrote it.
 - **If HANDOFF and the repo disagree,** for example HANDOFF says pushed but it isn't, trust the repo, note the mismatch in your start note, and ask Dami if it matters.
+
+---
+
+## 13. Relief agent and takeovers
+
+A Cursor agent may take over a named role (`lead`, `cert`, `metrics`, `xcheck`, or any role on the BOARD) when Claude Code credits run out.
+
+1. **Only after the session is stopped.** Cursor takes over a role only after Dami has stopped that role's Claude Code session. It works in that role's folder: the main checkout for `lead`, the role's worktree (for example `../lmc-cert`) for a worker.
+2. **Read first.** This protocol, `CLAUDE.md`, `CLAUDE_PART_B.md`, the role brief `docs/agents/<role>.md`, and `docs/agents/handoff/<role>.md`. Then run section 2.
+3. **Uncommitted changes left behind.** Run the role's tests and the Part A regression test. If they pass, commit the changes as `WIP from claude-code:<role>, picked up by cursor`, with the trailer `Agent: cursor:<role>`. If they fail, commit nothing: report the failing tests to Dami and wait.
+4. **Claim the role.** Switch the role's BOARD row to `cursor:<role>`. Cursor inherits exactly that role's file ownership, permissions, and STOP points, and nothing more. A relief worker never merges; a relief lead merges only as section 4 allows.
+5. **Handback.** Run section 11, overwrite `docs/agents/handoff/<role>.md`, set the BOARD row back to `claude-code:<role>`, and leave nothing uncommitted.
+6. **Returning Claude Code session.** It starts with section 2 and continues from `docs/agents/handoff/<role>.md`.
