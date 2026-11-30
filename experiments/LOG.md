@@ -21,6 +21,31 @@ Template:
 - Next step:
 ```
 
+## 2026-11-29  Merge pb-xcheck (independent cross-check for Part B, B10 item)
+- Agent: claude-code:lead
+- Commit: 4d9f825 (merge, --no-ff), branch head 0330c36  (clean tree: yes)
+- Config: configs/plant_sumitomo_final.yaml, configs/part_b/adaptive.yaml; cases from experiments/splits/sumitomo_final/validation.npz and its oracle tags only
+- Seeds: case seed 20261129
+- Question: Does an independent re-implementation (no shared code) agree with adaptive/sim.py and the section 5.1 pass rule on at least 500 cases, at the 99% target?
+- Result: 497/500 = 99.4%, run by default in tests/part_b/test_independent_b.py. Disagreements: cases 339 and 382 (backlash under-resolved at the main sim's 10 substeps; 339 agrees from 40, 382 from 160), case 123 (impact applied on the 1 ms grid: sampled 15.4 ms, applied 16 ms; hold peak 0.0515 against 0.05). The 60-case subset is a smoke test without an agreement assert (lead decision: one disagreement in 60 is below 99%, so the 500-case test is the gate). Certificate comparison skipped until cert's certificate_ok is on part-b. Full suite 619 pass, 1 skip; Part A regression pass. Diff review: fine to merge.
+- Next: substep study.
+
+## 2026-11-29  Merge pb-metrics (section 5.4 cost metrics, B1/B2 audit)
+- Agent: claude-code:lead
+- Commit: aea4164 (merge, --no-ff), branch head ab9c0c0  (clean tree: yes)
+- Config: none (code and tests only)
+- Question: Are the 5.4 cost metrics in, and do the B1 and B2 required tests check what the brief says?
+- Result: decision_time_s, count_simulated_episodes, plot_gain_trajectories added to src/gaingen/adaptive/metrics.py. Audit in docs/agents/b1_b2_audit.md: weak items got stronger tests in tests/part_b/test_audit_b1.py and test_audit_b2.py; both bugs it found are fixed in b8fd633. Full suite 607 pass, 0 xfail; Part A regression pass. Diff review: no code findings; two commits (85f88d2, 274d28a) carry a Co-Authored-By trailer written before the Agent-trailer rule, accepted as is. count_simulated_episodes does not see calls in child processes; note before B7 uses it.
+- Next: merge pb-xcheck.
+
+## 2026-11-29  Fix B1: bumpless switching and the rigid payload switch
+- Agent: claude-code:lead
+- Commit: b8fd633  (clean tree: yes)
+- Config: none (code, tests, and CLAUDE_PART_B.md section 4.1)
+- Question: Fix the two B1 bugs found by the metrics audit and xcheck: the K_p/K_d transfer matched the old filter only with a still measurement, and a rigid-plant payload switch broke omega_m = N omega_L.
+- Result: schedule.bumpless_switch implements Dami's definition (command continuous across a gain change for any state; derivative state re-encoded to keep the filtered rate; integrator absorbs the rest), written step by step in CLAUDE_PART_B.md 4.1. Rigid payload switch conserves (J_L + J_m N^2) omega_L. 36 new tests in tests/part_b/test_b1_fixes.py; full suite 546 pass; Part A regression pass; CodeRabbit 0 findings. Physics review after the fact (section 14 came later): math exact, call site and Part A path correct. It raised for Dami: with small K_i the absorbed P jump persists as a position offset (primary plant, K_p cut to 0.25x mid-move, K_i = 0: 226% overshoot, final error -0.905 rad); the integrator jump bypasses anti-windup when saturated; the B3 draft certificate still models the old rule; a payload decrease raises kinetic energy, as momentum conservation requires.
+- Next: substep study (scripts/part_b/b1_substeps.py) after pb-xcheck merges; then cert reruns stage 2 on the fixed B1.
+
 ## 2026-11-06  Part B feasibility pilot
 - Commit: 578d4b5 (part-b, dirty worktree). Part A tag part-a-results is e92e952.
 - Config: configs/part_b/pilot.yaml, configs/part_b/adaptive.yaml, configs/plant_sumitomo_final.yaml

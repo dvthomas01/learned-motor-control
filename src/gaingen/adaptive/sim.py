@@ -50,8 +50,9 @@ def simulate_schedule(
     sample, including the terminal sample. n is sim.n_steps + 1.
     J_L: (batch,) kg·m², used when J_profile is omitted.
     tau_profile: (batch, n) N·m on the output side. Omitted means a constant
-    zero torque. J_profile: (batch, n) kg·m². A change conserves load angular
-    momentum, J * omega_L.
+    zero torque. J_profile: (batch, n) kg·m². A change conserves angular
+    momentum: J * omega_L with compliance on, (J + J_m N^2) * omega_L with
+    compliance off, where omega_m is reset to N * omega_L.
     """
     schedule = np.ascontiguousarray(gain_schedule, dtype=np.float64)
     if schedule.ndim != 3 or schedule.shape[2] != 3:

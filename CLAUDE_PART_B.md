@@ -62,7 +62,7 @@ All quantities in SI units. Angles are output-side unless named `_motor`. Every 
 - The controller accepts a gain schedule: gains per control step, shape `(batch, steps, 3)`, or gains updated every `decision_period` control steps and held in between.
 - **Default decision period: 20 control steps (20 ms, 50 Hz).** PID still runs at 1 kHz, and the physics still runs at 10 substeps per control step.
 - **Bumpless updates are required.** The integrator already accumulates `K_i * dt * e`, so a K_i change shouldn't jump the output. Confirm it. The derivative filter's time constant depends on `K_d / K_p`. Check whether changing either one makes the derivative output jump, and fix it if so. Both need tests.
-- **Bumpless means (Dami, 2026-11-29):** the commanded current is continuous across a gain change for any controller and plant state, including a moving measurement. The switching rule, applied on the switch sample k before the PID step with the new gains (`gaingen.adaptive.schedule.bumpless_switch`), with e = r - y_k, dy = y_k - y_{k-1}, Tf = K_d / (K_p N_d), and the old gains (K_p, K_d) and new gains (K_p', K_d'):
+- **Bumpless means (Dami, 2026-11-29):** the commanded current is continuous across a gain change for any controller and plant state, including a moving measurement. The switching rule, applied on the switch sample k before the PID step with the new gains (`gaingen.adaptive.schedule.bumpless_switch`), with e = r - y_k, dy = y_k - y_{k-1}, the old gains (K_p, K_d) and new gains (K_p', K_d'), and the filter time constants Tf = K_d / (K_p N_d) and Tf' = K_d' / (K_p' N_d):
   1. The old gains' derivative output on this sample: D = (Tf D_state - K_d dy) / (Tf + dt).
   2. The new derivative output keeps the filtered rate: D' = (K_d' / K_d) D, or D' = 0 when K_d = 0.
   3. The derivative state is re-encoded so the new filter produces D': D_state' = (D' (Tf' + dt) + K_d' dy) / Tf', or 0 when K_d' = 0.
@@ -76,7 +76,7 @@ Sampled per episode, each behind a config flag, off by default:
 | Event | Definition | Training range (PLACEHOLDER) |
 |---|---|---|
 | Load-torque step | A constant torque switches on at time `t_d`, added to any existing load torque | magnitude fraction in [-0.3, 0.3] of rated output torque |
-| Payload change | Load inertia steps at `t_d` by a factor, conserving angular momentum | factor in [0.5, 2.0] |
+| Payload change | Load inertia steps at `t_d` by a factor, conserving angular momentum: `J_L omega_L` with compliance on (motor state unchanged), `(J_L + J_m N^2) omega_L` with compliance off (and `omega_m = N omega_L` kept) | factor in [0.5, 2.0] |
 | Impact | Torque pulse on the load | duration 5 to 20 ms, magnitude up to 1.0 x rated output torque |
 
 **Timing:** `t_d` is sampled either **during the move** (uniform in [0.05 s, `T_s_max`]) or **while holding** (uniform in [`T_s_max`, horizon minus 0.6 s]), with equal probability.
@@ -452,3 +452,4 @@ Append one line per decision: date, decision, who approved, commit.
 - 2026-11-29: The three B1 choices recorded on 2026-11-23 as pending review stand as written: feedforward `i_ff = -tau_ext_hat / (K_t N eta)`, the sign that holds the load in this repo's convention (section 4.4 writes it without the minus sign); the during-move event time is `T_s_max` when `T_s_max < 0.05 s`; and the randomization distributions (`tau_c` and current-bandwidth factors log-uniform; `zeta_s`, the `k_s` factor, and backlash uniform; `c_s` rebuilt from the drawn `zeta_s` and `k_s` at `J_L` nominal; gain ranges stay the base plant's ranges). Approved by Dami (Claude Code). Commit 416d571.
 - 2026-11-29: Leave c0293c0 unrewritten; future commits use only the Agent trailer. Approved by Dami (Cursor). Commit c0293c0.
 - 2026-11-29: Track CLAUDE.md on part-b, without the Abhishek sentence. Approved by Dami (Cursor). Commit e003b0c.
+- 2026-11-29: Bumpless means the commanded current is continuous across a gain change for any controller and plant state, including a moving measurement: the derivative output is rescaled for the new K_d, the derivative state is re-encoded for the new filter time constant, and the integrator absorbs the remaining P and D jump (section 4.1). A payload switch on a rigid plant conserves angular momentum and keeps the rigid coupling. Approved by Dami (Claude Code). Commit b8fd633.
