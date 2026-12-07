@@ -21,6 +21,21 @@ Template:
 - Next step:
 ```
 
+## 2026-11-29  Declared: B1 substep follow-up study (not yet run)
+- Agent: claude-code:lead
+- Commit: this entry is committed before the study runs. The run uses a new script, scripts/part_b/b1_substeps_followup.py, committed before it runs on a clean tree; the run gets its own entry.
+- Config: configs/plant_sumitomo_final.yaml, configs/part_b/adaptive.yaml, after the transfer term, payload rule, and impact grid changes are merged.
+- Seeds and cases: the same seeds and generators as the first study, regenerated under the final samplers (the impact sampler change can change the random stream, so individual cases may differ): xcheck's make_cases(500, 20261129) with its gain schedules, and make_cases(200, 20261136) with backlash uniform on [2, 4] arcmin. 700 cases. The 1 arcmin re-run of all 700 schedules is reported for Part A's limitations only and does not enter the rule.
+- Question: the smallest Part B substep count whose pass/fail matches a 160-substep reference.
+- Rule, declared by Dami 2026-11-29 before running: compare 10, 20, 40, and 80 substeps against 160. Choose the smallest count whose flip rate against 160 is at most 0.5% in every backlash bin with at least 50 cases. For every flipped case, report how far it was from its pass threshold. Report the table and timing, then wait for Dami's approval before changing the default.
+- Definitions, added by the lead before running (they pin down the rule, they don't change it):
+  - Bins: backlash in arcmin [0, 1), [1, 2), [2, 3), [3, 4], the last closed. A bin with fewer than 50 cases is reported but does not enter the rule. At about 90 cases a bin allows 0 flips; at about 320 it allows 1.
+  - Pass/fail: section 5.1 via episode_outcome (divergence and unsettled first, then the envelope or the holding rule, then per-segment linear stability; the certificate is not part of it), from the main simulator only. A flip is a case whose pass/fail at S substeps differs from its pass/fail at 160.
+  - Distance from the pass threshold, for every flipped case, at both the S run and the 160 run: the signed normalized margin of each criterion, (limit - measured) / limit for rise time, settling time, steady-state error, hold peak, and recovery time, and (OS_max - OS) / max(OS_max, 0.01) for overshoot, with the criterion that changed named. Positive means inside the limit. A flip caused by divergence, an unsettled run, or linear stability is reported by that name instead.
+  - Fallback: if none of 10, 20, 40, or 80 meets the rule, report it, keep 10, and ask Dami.
+- Result: pending.
+- Next: implement and merge the B1 revision, write and commit the follow-up script, run it.
+
 ## 2026-11-29  B1 substep study (backlash resolution)
 - Agent: claude-code:lead
 - Commit: 5308057  (clean tree: yes)

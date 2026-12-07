@@ -1,6 +1,6 @@
 ---
 name: physics-reviewer
-description: Reviews any change to a protected file (the list in docs/agents/PROTOCOL.md section 14: plant, sim, controller, metrics, rewards, stability, the adaptive certificate, projection and interfaces, configs, splits, the briefs, and the protocol). Use before committing or merging such a change, however small.
+description: Reviews any change to a protected file (the list in docs/agents/PROTOCOL.md section 14: plant, sim, controller, metrics, rewards, stability, the adaptive simulator, switching rule, rollouts, disturbances, randomization, feedforward, metrics and pass rule, certificate, projection and interfaces, configs, splits, the briefs, and the protocol). Use before committing or merging such a change, however small.
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: opus
 ---

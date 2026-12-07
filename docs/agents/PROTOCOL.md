@@ -290,6 +290,7 @@ Any change to one of these is tier 3 (Opus) and is reviewed by the `physics-revi
 
 - `src/gaingen/plant.py`, `src/gaingen/sim.py`, `src/gaingen/controller.py`, `src/gaingen/metrics.py`, `src/gaingen/rewards.py`, `src/gaingen/stability.py`
 - `src/gaingen/adaptive/certificate.py`, `src/gaingen/adaptive/projection.py` (once it exists), `src/gaingen/adaptive/interfaces.py`
+- every file in `src/gaingen/adaptive/` that computes motion, controller output, disturbances, randomization, feedforward, metrics, pass/fail, or rewards. Today that is `sim.py` (the Part B simulator), `schedule.py` (the switching rule and the feedforward PID step), `rollout.py` (closed-loop rollouts), `law.py` (the pilot's gain law), `rate_bound.py` (the pilot's projection), `disturbances.py`, `randomization.py`, `feedforward.py`, `metrics.py` (Part B metrics and the pass rule), and `criteria.py` (the pass rule wrapper). A new module of that kind, such as a Part B reward, joins the list when it is created.
 - everything under `configs/`
 - the splits: `src/gaingen/splits.py` and `experiments/splits/`
 - the briefs: `CLAUDE.md`, `CLAUDE_PART_B.md`, and the role briefs `docs/agents/<role>.md`
